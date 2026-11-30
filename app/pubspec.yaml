@@ -21,3 +21,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/googlesansflex/OFL.txt
+    - assets/fonts/googlesansflex/TRADEMARKS.txt
+  fonts:
+    - family: Google Sans Flex
+      fonts:
+        - asset: assets/fonts/googlesansflex/GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf
