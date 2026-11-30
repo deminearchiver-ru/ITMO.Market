@@ -22,9 +22,17 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/fonts/googlesans/OFL.txt
+    - assets/fonts/googlesans/TRADEMARKS.txt
     - assets/fonts/googlesansflex/OFL.txt
     - assets/fonts/googlesansflex/TRADEMARKS.txt
   fonts:
+    - family: Google Sans
+      fonts:
+        - asset: assets/fonts/googlesans/GoogleSans[GRAD,opsz,wght].ttf
+          style: normal
+        - asset: assets/fonts/googlesans/GoogleSans-Italic[GRAD,opsz,wght].ttf
+          style: italic
     - family: Google Sans Flex
       fonts:
         - asset: assets/fonts/googlesansflex/GoogleSansFlex[ROND,opsz,slnt,wdth,wght].ttf
