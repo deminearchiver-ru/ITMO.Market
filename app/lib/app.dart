@@ -4,6 +4,7 @@ import 'package:app/icons/search_spark.dart';
 import 'package:app/widgets/search_app_bar.dart';
 import 'package:flutter/gestures.dart';
 import 'package:skeletonizer/skeletonizer.dart';
+import 'package:toast/toast.dart';
 
 class App extends StatefulWidget {
   const new({super.key});
@@ -191,8 +192,10 @@ class _HomeScreenState extends State<HomeScreen> {
             onTap: () {},
             onActionPressed: () => setState(() {
               if (isInstalled) {
+                Toast.show("Opening ${app.id}...", cancelCurrent: true);
                 _installedAppIds.remove(app.id);
               } else {
+                Toast.show("Installing ${app.id}...", cancelCurrent: true);
                 _installedAppIds.add(app.id);
               }
             }),

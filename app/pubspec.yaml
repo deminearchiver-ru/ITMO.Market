@@ -17,6 +17,10 @@ dependencies:
   flutter:
     sdk: flutter
 
+  # Workspace dependencies
+  toast:
+    path: toast
+
   # Git dependencies
   animation:
     git:
