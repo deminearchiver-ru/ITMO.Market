@@ -9,6 +9,9 @@ environment:
   sdk: ^3.14.0
   flutter: ">=3.50.0"
 
+workspace:
+  - toast
+
 dependencies:
   # SDK dependencies
   flutter:
