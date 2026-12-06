@@ -22,12 +22,7 @@ class const MyIconPaint({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: MyIconPainter(
-      grad: grad,
-      opsz: opsz,
-      wght: wght,
-      color: color,
-    ),
+    painter: MyIconPainter(grad: grad, opsz: opsz, wght: wght, color: color),
     size: .infinite,
     isComplex: true,
     willChange: false,
@@ -56,11 +51,7 @@ final class const MyIconPainter({
   void paint(Canvas canvas, Size size) {
     if (color.a <= 0.0 || size.isEmpty) return;
 
-    final path = MyIconPath.create(
-      grad: grad,
-      opsz: opsz,
-      wght: wght,
-    );
+    final path = MyIconPath.create(grad: grad, opsz: opsz, wght: wght);
     final paint = Paint()
       ..style = .fill
       ..color = color;
