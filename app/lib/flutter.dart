@@ -2,36 +2,81 @@ library;
 
 // SDK packages
 
-export 'package:flutter/foundation.dart';
+export 'package:flutter/foundation.dart' hide clampDouble;
 
 export 'package:flutter/services.dart';
 
 export 'package:flutter/physics.dart';
 
-export 'package:flutter/rendering.dart';
+export 'package:flutter/rendering.dart'
+    hide
+        ChildLayoutHelper,
+        FlexParentData,
+        FloatingHeaderSnapConfiguration,
+        OverScrollHeaderStretchConfiguration,
+        PersistentHeaderShowOnScreenConfiguration,
+        RenderFlex,
+        RenderPadding;
 
 export 'package:material_ui/material_ui.dart'
     hide
+        // package:layout
+        // ---
+        Padding,
+        Align,
+        Center,
+        Flex,
+        Row,
+        Column,
+        Flexible,
+        Expanded,
+        Spacer,
+        // ---
+        // package:material
+        // ---
+        DynamicSchemeVariant,
+        // ---
+        WidgetStateProperty,
+        WidgetStatesConstraint,
+        WidgetStateMap,
+        WidgetStateMapper,
+        WidgetStatePropertyAll,
+        WidgetStatesController,
+        // ---
+        Material,
+        MaterialType,
+        // ---
+        Icon,
+        IconTheme,
+        IconThemeData,
+        // ---
+        // Force migration to Material Symbols
+        Icons,
+        AnimatedIcons,
+        // ---
+        CircularProgressIndicator,
+        LinearProgressIndicator,
+        ProgressIndicator,
+        // ---
+        Checkbox,
+        CheckboxTheme,
+        CheckboxThemeData,
+        // ---
+        Switch,
+        SwitchTheme,
+        SwitchThemeData,
         // ---
         CornerRounding,
         RoundedPolygon,
         MaterialShapes,
-        MaterialShapeBorder,
-        // ---
-        ColorScheme,
-        TextTheme,
-        Typography;
+        MaterialShapeBorder;
 
 // Third-party packages
 
 export 'package:meta/meta.dart';
+export 'package:layout/layout.dart';
+export 'package:material/material.dart';
 export 'package:linked_layouts/linked_layouts.dart';
 export 'package:touch_targets/touch_targets.dart';
-export 'package:material_3p/material_color_utilities.dart';
-export 'package:material_3p/material_shapes.dart';
 
 // Adjacent libraries
-
-export 'src/theme/color_scheme.dart';
-export 'src/theme/text_theme.dart';
-export 'src/theme/typography.dart';
