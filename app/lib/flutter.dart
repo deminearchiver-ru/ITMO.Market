@@ -53,6 +53,7 @@ export 'package:material_ui/material_ui.dart'
         // Force migration to Material Symbols
         Icons,
         AnimatedIcons,
+        PlatformAdaptiveIcons,
         // ---
         CircularProgressIndicator,
         LinearProgressIndicator,
@@ -75,7 +76,15 @@ export 'package:material_ui/material_ui.dart'
 
 export 'package:meta/meta.dart';
 export 'package:layout/layout.dart';
-export 'package:material/material.dart';
+export 'package:material/material.dart'
+    hide
+        GoogleSymbols,
+        GoogleSymbolsOutlined,
+        GoogleSymbolsRounded,
+        GoogleSymbolsSharp,
+        LuminousSymbols,
+        MaterialSymbols,
+        Symbols;
 export 'package:linked_layouts/linked_layouts.dart';
 export 'package:touch_targets/touch_targets.dart';
 
