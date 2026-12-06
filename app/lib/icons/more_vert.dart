@@ -1,8 +1,52 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/widgets.dart';
+import 'package:app/flutter.dart';
+
+class const MoreVertIcon({
+  super.key,
+  final double? fill,
+  final double? grade,
+  final double? opticalSize,
+  final double? roundness,
+  final double? weight,
+  final double? size,
+  final Color? color,
+  final String? semanticLabel,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+
+    final size = this.size ?? iconTheme.size;
+    var color = this.color ?? iconTheme.color;
+    final opacity = iconTheme.opacity;
+    if (opacity != 1.0) {
+      color = color.withValues(alpha: color.a * opacity);
+    }
+
+    final grade = this.grade ?? iconTheme.grade;
+    final opticalSize = this.opticalSize ?? iconTheme.opticalSize;
+    final weight = this.weight ?? iconTheme.weight;
+
+    return Semantics(
+      label: semanticLabel,
+      child: ExcludeSemantics(
+        child: SizedBox.square(
+          dimension: size,
+          child: Align.center(
+            child: MoreVertIconPaint(
+              grad: grade,
+              opsz: opticalSize,
+              wght: weight,
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// A theme-independent paint primitive widget that renders the `more_vert` variable icon.
-class const MyIconPaint({
+class const MoreVertIconPaint({
   super.key,
 
   /// The `GRAD` axis.
@@ -22,7 +66,12 @@ class const MyIconPaint({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: MyIconPainter(grad: grad, opsz: opsz, wght: wght, color: color),
+    painter: MoreVertIconPainter(
+      grad: grad,
+      opsz: opsz,
+      wght: wght,
+      color: color,
+    ),
     size: .infinite,
     isComplex: true,
     willChange: false,
@@ -31,7 +80,7 @@ class const MyIconPaint({
 
 /// A [CustomPainter] that paints the `more_vert` variable icon.
 @immutable
-final class const MyIconPainter({
+final class const MoreVertIconPainter({
   /// The `GRAD` axis.
   final double grad = 0.0,
 
@@ -51,7 +100,7 @@ final class const MyIconPainter({
   void paint(Canvas canvas, Size size) {
     if (color.a <= 0.0 || size.isEmpty) return;
 
-    final path = MyIconPath.create(grad: grad, opsz: opsz, wght: wght);
+    final path = MoreVertIconPath.create(grad: grad, opsz: opsz, wght: wght);
     final paint = Paint()
       ..style = .fill
       ..color = color;
@@ -70,7 +119,7 @@ final class const MyIconPainter({
   }
 
   @override
-  bool shouldRepaint(MyIconPainter oldDelegate) =>
+  bool shouldRepaint(MoreVertIconPainter oldDelegate) =>
       grad != oldDelegate.grad ||
       opsz != oldDelegate.opsz ||
       wght != oldDelegate.wght ||
@@ -79,7 +128,7 @@ final class const MyIconPainter({
 
 // dart format off
 /// An extension type on [Path] representing the normalized `(0, 0, 1, 1)` vector outline of the `more_vert` variable icon.
-extension type MyIconPath._(Path _) implements Path {
+extension type MoreVertIconPath._(Path _) implements Path {
   /// Creates a new normalized `(0, 0, 1, 1)` [Path] for the `more_vert` variable icon.
   factory create({
     /// The `GRAD` axis.

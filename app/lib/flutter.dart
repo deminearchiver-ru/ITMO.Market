@@ -75,7 +75,7 @@ export 'package:material_ui/material_ui.dart'
 // Third-party packages
 
 export 'package:meta/meta.dart';
-export 'package:layout/layout.dart';
+export 'package:layout/layout.dart' hide SliverHeader;
 export 'package:material/material.dart'
     hide
         GoogleSymbols,
@@ -89,3 +89,9 @@ export 'package:linked_layouts/linked_layouts.dart';
 export 'package:touch_targets/touch_targets.dart';
 
 // Adjacent libraries
+
+export 'theme/legacy.dart';
+export 'theme/typography.dart';
+export 'widgets/pull_to_refresh.dart';
+export 'widgets/search_app_bar.dart';
+export 'widgets/sliver_header.dart';

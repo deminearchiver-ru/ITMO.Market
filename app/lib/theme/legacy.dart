@@ -252,6 +252,16 @@ abstract final class LegacyThemeFactory {
           color: .text,
         ),
       ),
+      searchBarTheme: SearchBarThemeData(
+        backgroundColor: WidgetStatePropertyAll(
+          colorTheme.surfaceContainerHighest,
+        ),
+        elevation: WidgetStatePropertyAll(elevationTheme.level0),
+        overlayColor: WidgetStateLayerColor(
+          color: WidgetStatePropertyAll(colorTheme.onSurface),
+          opacity: stateTheme.asWidgetStateLayerOpacity,
+        ),
+      ),
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
           for (final value in TargetPlatform.values)
