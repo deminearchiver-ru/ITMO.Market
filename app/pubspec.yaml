@@ -9,15 +9,56 @@ environment:
   sdk: ^3.14.0
   flutter: ">=3.50.0"
 
+workspace:
+  - toast
+
 dependencies:
+  # SDK dependencies
   flutter:
     sdk: flutter
+
+  # Workspace dependencies
+  toast:
+    path: toast
+
+  # Git dependencies
+  animation:
+    git:
+      url: https://github.com/deminearchiver/dart-flutter-packages.git
+      ref: c21767cda62b42fcefc701cdef8095e3f3ec6008
+      path: packages/framework/animation
+  layout:
+    git:
+      url: https://github.com/deminearchiver/dart-flutter-packages.git
+      ref: c21767cda62b42fcefc701cdef8095e3f3ec6008
+      path: packages/framework/layout
+  material:
+    git:
+      url: https://github.com/deminearchiver/dart-flutter-packages.git
+      ref: c21767cda62b42fcefc701cdef8095e3f3ec6008
+      path: packages/framework/material
+
+  # Hosted dependencies
+  freezed_annotation: ^3.1.0
+  json_annotation: ^4.12.0
+  linked_layouts: ^0.7.1
+  material_3p: ^0.6.6
   material_ui: ^1.12.0
+  meta: ^1.19.0
+  skeletonizer: ^3.0.0
+  sliver_passthrough: ^1.0.0
+  touch_targets: ^0.5.0
 
 dev_dependencies:
+  # SDK dependencies
   flutter_test:
     sdk: flutter
+
+  # Hosted dependencies
+  build_runner: ^2.17.1
   deminearchiver_lints: ^3.1.0
+  freezed: ^4.0.3
+  json_serializable: ^6.15.2
 
 flutter:
   uses-material-design: true

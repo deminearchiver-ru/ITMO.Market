@@ -1,12 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:app/app.dart';
+import 'package:app/flutter.dart';
 
 void main() {
-  runApp(const MainApp());
-}
-
-class const MainApp({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => const MaterialApp(
-    home: Scaffold(body: Center(child: Text("Hello World!"))),
-  );
+  runApp(const App());
 }

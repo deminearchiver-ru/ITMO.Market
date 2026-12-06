@@ -1,0 +1,35 @@
+name: toast
+description: Local Android toast plugin using Kotlin, JNI, and JNIgen.
+version: 0.0.1
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  # SDK dependencies
+  flutter:
+    sdk: flutter
+
+  # Hosted dependencies
+  jni: ^1.2.1
+  jni_flutter: ^1.1.0
+  plugin_platform_interface: ^2.1.8
+
+dev_dependencies:
+  # SDK dependencies
+  flutter_test:
+    sdk: flutter
+
+  # Hosted dependencies
+  deminearchiver_lints: ^3.1.0
+  jnigen: ^1.1.1
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        ffiPlugin: true
+        dartPluginClass: ToastAndroid
