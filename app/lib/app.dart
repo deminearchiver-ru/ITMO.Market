@@ -504,81 +504,89 @@ class _HomeAppBarState extends State<HomeAppBar> {
         return SizedBox(
           width: .infinity,
           height: _extent,
-          child: Padding(
-            padding: .only(top: _padding.top),
-            child: Flex.vertical(
-              crossAxisAlignment: .stretch,
-              children: [
-                SizedBox(
-                  height: _height,
-                  child: Flex.horizontal(
-                    children: [
-                      const SizedBox(width: 24.0),
-                      Flexible.tight(
-                        child: Text(
-                          "ITMO.Market",
-                          style: typescaleTheme.titleLargeEmphasized
-                              .copyWith(
-                                font: ["Google Sans Flex"],
-                                wght: 1000.0,
-                                wdth: 100.0,
-                                rond: 100.0,
-                              )
-                              .toTextStyle(color: colorTheme.primary),
-                        ),
-                      ),
-                      SizedTouchTarget(
-                        minimumSize: const .square(48.0),
-                        child: FilledButton(
-                          style: LegacyThemeFactory.createButtonStyle(
-                            colorTheme: colorTheme,
-                            elevationTheme: elevationTheme,
-                            shapeTheme: shapeTheme,
-                            stateTheme: stateTheme,
-                            typescaleTheme: typescaleTheme,
-                            color: .filled,
-                            containerColor: colorTheme.surfaceContainerHighest,
-                            contentColor: colorTheme.onSurfaceVariant,
-                            tapTargetSize: .shrinkWrap,
-                          ),
-                          onPressed: () {},
-                          child: const Flex.horizontal(
-                            mainAxisSize: .min,
-                            spacing: 8.0,
-                            children: [
-                              const SearchSparkIcon(opticalSize: 20.0),
-                              const Text("Search"),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8.0),
-                      SizedTouchTarget(
-                        minimumSize: const .square(48.0),
-                        child: IconButton(
-                          style: LegacyThemeFactory.createIconButtonStyle(
-                            colorTheme: colorTheme,
-                            elevationTheme: elevationTheme,
-                            shapeTheme: shapeTheme,
-                            stateTheme: stateTheme,
-                            color: .standard,
-                            tapTargetSize: .shrinkWrap,
-                          ),
-                          onPressed: () {},
-                          icon: MoreVertIcon(),
-                        ),
-                      ),
-                      const SizedBox(width: 8.0),
-                    ],
-                  ),
-                ),
-                if (_bottom case final bottom?)
+          child: Surface(
+            color: colorTheme.surfaceContainer,
+            child: Padding(
+              padding: .only(top: _padding.top),
+              child: Flex.vertical(
+                crossAxisAlignment: .stretch,
+                children: [
+                  // SizedBox(
+                  //   height: _height,
+                  //   child: SearchAppBarRowLayout(searchBar: SearchBar()),
+                  // ),
                   SizedBox(
-                    width: .infinity,
-                    height: _bottomHeight,
-                    child: bottom,
+                    height: _height,
+                    child: Flex.horizontal(
+                      children: [
+                        const SizedBox(width: 24.0),
+                        Flexible.tight(
+                          child: Text(
+                            "ITMO.Market",
+                            style: typescaleTheme.titleLargeEmphasized
+                                .copyWith(
+                                  font: ["Google Sans Flex"],
+                                  wght: 1000.0,
+                                  wdth: 100.0,
+                                  rond: 100.0,
+                                )
+                                .toTextStyle(color: colorTheme.primary),
+                          ),
+                        ),
+                        SizedTouchTarget(
+                          minimumSize: const .square(48.0),
+                          child: FilledButton(
+                            style: LegacyThemeFactory.createButtonStyle(
+                              colorTheme: colorTheme,
+                              elevationTheme: elevationTheme,
+                              shapeTheme: shapeTheme,
+                              stateTheme: stateTheme,
+                              typescaleTheme: typescaleTheme,
+                              color: .filled,
+                              containerColor:
+                                  colorTheme.surfaceContainerHighest,
+                              contentColor: colorTheme.onSurfaceVariant,
+                              tapTargetSize: .shrinkWrap,
+                            ),
+                            onPressed: () {},
+                            child: const Flex.horizontal(
+                              mainAxisSize: .min,
+                              spacing: 8.0,
+                              children: [
+                                const SearchSparkIcon(opticalSize: 20.0),
+                                const Text("Search"),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                        SizedTouchTarget(
+                          minimumSize: const .square(48.0),
+                          child: IconButton(
+                            style: LegacyThemeFactory.createIconButtonStyle(
+                              colorTheme: colorTheme,
+                              elevationTheme: elevationTheme,
+                              shapeTheme: shapeTheme,
+                              stateTheme: stateTheme,
+                              color: .standard,
+                              tapTargetSize: .shrinkWrap,
+                            ),
+                            onPressed: () {},
+                            icon: MoreVertIcon(),
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                      ],
+                    ),
                   ),
-              ],
+                  if (_bottom case final bottom?)
+                    SizedBox(
+                      width: .infinity,
+                      height: _bottomHeight,
+                      child: bottom,
+                    ),
+                ],
+              ),
             ),
           ),
         );
