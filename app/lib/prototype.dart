@@ -146,7 +146,7 @@ class _PrototypeAppState extends State<PrototypeApp> {
     return _buildThemes(context, appBuilder);
   }
 
-  static const _variant = DynamicSchemeVariant.cmf;
+  static const _variant = DynamicSchemeVariant.vibrant;
   static const _platform = DynamicSchemePlatform.phone;
   static const _specVersion = DynamicSchemeSpecVersion.spec2026;
   static const _typography = TypographyDefaults.expressive2026;
