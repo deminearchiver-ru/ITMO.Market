@@ -1,11 +1,14 @@
 {
   "recommendations": [
+    "astral-sh.ty",
+    "charliermarsh.ruff",
     "dart-code.dart-code",
     "dart-code.flutter",
     "editorconfig.editorconfig",
     "esbenp.prettier-vscode",
     "fill-labs.dependi",
     "jetbrains.kotlin-server",
-    "redhat.vscode-yaml"
+    "redhat.vscode-yaml",
+    "tamasfe.even-better-toml"
   ]
 }
