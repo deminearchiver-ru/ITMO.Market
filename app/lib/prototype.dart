@@ -1180,28 +1180,34 @@ class _StoreScreenState extends State<StoreScreen> {
                           ),
                           SizedTouchTarget(
                             minimumSize: const .square(48.0),
-                            child: FilledButton(
+                            child: TextButton(
                               style: LegacyThemeFactory.createButtonStyle(
                                 colorTheme: colorTheme,
                                 elevationTheme: elevationTheme,
                                 shapeTheme: shapeTheme,
                                 stateTheme: stateTheme,
                                 typescaleTheme: typescaleTheme,
-                                size: .small,
-                                color: .tonal,
+                                size: .extraSmall,
+                                color: .text,
                                 tapTargetSize: .shrinkWrap,
                               ),
                               onPressed: _openCategories,
                               child: const Flex.horizontal(
                                 mainAxisSize: .min,
-                                spacing: 8.0,
+                                spacing: 4.0,
                                 children: [
                                   Icon(
                                     MaterialSymbols.category_rounded,
-                                    size: 20.0,
+                                    fill: 1.0,
                                     opticalSize: 20.0,
+                                    size: 20.0,
                                   ),
                                   Text("Categories"),
+                                  Icon(
+                                    MaterialSymbols.chevron_forward_rounded,
+                                    opticalSize: 20.0,
+                                    size: 20.0,
+                                  ),
                                 ],
                               ),
                             ),
