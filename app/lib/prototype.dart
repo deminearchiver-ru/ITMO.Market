@@ -1,6 +1,9 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
+import 'package:app/flutter.dart';
+import 'package:flutter/gestures.dart';
+import 'package:material/material.dart' show MaterialSymbols;
+import 'package:toast/toast.dart';
 
 void main() => runApp(const PrototypeApp());
 
@@ -20,38 +23,146 @@ class _PrototypeAppState extends State<PrototypeApp> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => _InstallStoreScope(
-    notifier: _installStore,
-    child: MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: "ITMO.Market",
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0277FF)),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0277FF),
-          brightness: .dark,
+  SingleChildWidget _buildTypefaceTheme(BuildContext context) =>
+      TypefaceTheme.mergeWithData(data: _typography.typeface);
+
+  List<SingleChildWidget> _buildReferenceThemes(BuildContext context) => [
+    _buildTypefaceTheme(context),
+  ];
+
+  SingleChildWidget _buildColorTheme(BuildContext context) =>
+      SingleChildBuilder(
+        builder: (_, child) {
+          final brightness = MediaQuery.platformBrightnessOf(context);
+          final highContrast = MediaQuery.highContrastOf(context);
+          final contrastLevel = highContrast ? 1.0 : 0.0;
+
+          final colorTheme = ColorThemeData.fromSeed(
+            sourceColor: .fromArgb(0xFF0277FF),
+            brightness: brightness,
+            contrastLevel: contrastLevel,
+            variant: _variant,
+            platform: _platform,
+            specVersion: _specVersion,
+          );
+
+          return ColorTheme.replaceWithData(
+            data: colorTheme,
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+      );
+
+  SingleChildWidget _buildSpringTheme(BuildContext context) =>
+      const SpringTheme.replaceWithData(data: .defaultsExpressive());
+
+  SingleChildWidget _buildTypescaleTheme(BuildContext context) =>
+      TypescaleTheme.mergeWithData(data: _typography.typescale);
+
+  List<SingleChildWidget> _buildSystemThemes(BuildContext context) => [
+    _buildColorTheme(context),
+    _buildSpringTheme(context),
+    _buildTypescaleTheme(context),
+  ];
+
+  List<SingleChildWidget> _buildComponentThemes(BuildContext context) => [];
+
+  List<SingleChildWidget> _buildLegacyThemes(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return [
+      SingleChildBuilder(
+        builder: (context, child) => Theme(
+          data: LegacyThemeFactory.createTheme(
+            colorTheme: colorTheme,
+            elevationTheme: elevationTheme,
+            shapeTheme: shapeTheme,
+            stateTheme: stateTheme,
+            typescaleTheme: typescaleTheme,
+            scaffoldBackgroundColor: colorTheme.surfaceContainer,
+          ),
+          child: child ?? const SizedBox.shrink(),
         ),
       ),
+    ];
+  }
+
+  Widget _buildThemes(BuildContext context, Widget child) {
+    final builders = <List<SingleChildWidget> Function(BuildContext context)>[
+      _buildReferenceThemes,
+      _buildSystemThemes,
+      _buildComponentThemes,
+      _buildLegacyThemes,
+    ];
+    return Nested(
+      children: [
+        for (final builder in builders)
+          SingleChildBuilder(
+            builder: (context, child) =>
+                Nested(children: builder(context), child: child),
+          ),
+      ],
+      child: child,
+    );
+  }
+
+  Widget _buildNavigatorWrapper(BuildContext context, Widget? child) {
+    if (child == null) return const SizedBox.shrink();
+    final colorTheme = ColorTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return DefaultLocalizedTextStyle(
+      style: typescaleTheme.bodyLarge.toTextStyle(color: colorTheme.onSurface),
+      child: TouchGroup(child: child),
+    );
+  }
+
+  Widget _buildApp(BuildContext context) => _InstallStoreScope(
+    notifier: _installStore,
+    child: RawMaterialApp(
+      // Debugging
+      debugShowCheckedModeBanner: false,
+      scrollBehavior: kDebugMode
+          ? const MaterialScrollBehavior().copyWith(
+              dragDevices: PointerDeviceKind.values.toSet(),
+            )
+          : null,
+
+      // Localization
+      title: "ITMO.Market",
+
+      // Navigation
+      builder: _buildNavigatorWrapper,
       home: const OnboardingScreen(),
     ),
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final appBuilder = Builder(key: GlobalObjectKey(this), builder: _buildApp);
+    return _buildThemes(context, appBuilder);
+  }
+
+  static const _variant = DynamicSchemeVariant.cmf;
+  static const _platform = DynamicSchemePlatform.phone;
+  static const _specVersion = DynamicSchemeSpecVersion.spec2026;
+  static const _typography = TypographyDefaults.expressive2026;
 }
 
 // ---------------------------------------------------------------------------
 // Simple data models (mirrors server/src/main.py) & static prototype data
 // ---------------------------------------------------------------------------
 
-class const _Category({
+class const PrototypeCategory({
   required final int id,
   required final String name,
   required final String slug,
   required final IconData icon,
 });
 
-class const _AppItem({
+class const PrototypeAppItem({
   required final int id,
   required final String name,
   required final String developer,
@@ -66,122 +177,122 @@ class const _AppItem({
   required final IconData icon,
 });
 
-const _categories = <_Category>[
-  _Category(
+const _categories = <PrototypeCategory>[
+  PrototypeCategory(
     id: 1,
     name: "Finance",
     slug: "finance",
-    icon: Icons.account_balance_wallet_outlined,
+    icon: MaterialSymbols.account_balance_wallet_rounded,
   ),
-  _Category(
+  PrototypeCategory(
     id: 2,
     name: "Tools",
     slug: "tools",
-    icon: Icons.build_outlined,
+    icon: MaterialSymbols.build_rounded,
   ),
-  _Category(
+  PrototypeCategory(
     id: 3,
     name: "Games",
     slug: "games",
-    icon: Icons.sports_esports_outlined,
+    icon: MaterialSymbols.sports_esports_rounded,
   ),
-  _Category(
+  PrototypeCategory(
     id: 4,
     name: "Government",
     slug: "government",
-    icon: Icons.account_balance_outlined,
+    icon: MaterialSymbols.account_balance_rounded,
   ),
-  _Category(
+  PrototypeCategory(
     id: 5,
     name: "Transport",
     slug: "transport",
-    icon: Icons.directions_transit_outlined,
+    icon: MaterialSymbols.directions_transit_rounded,
   ),
 ];
 
-const _apps = <_AppItem>[
-  _AppItem(
+const _apps = <PrototypeAppItem>[
+  PrototypeAppItem(
     id: 1,
     name: "PayFlow",
     developer: "PayFlow LLC",
     categorySlug: "finance",
     shortDescription: "Instant transfers, cards, and spending insights.",
     fullDescription:
-        "Manage everyday payments, virtual cards, and monthly budgets in one place. "
-        "Track expenses by category, split bills with friends, and receive real-time "
-        "notifications for every transaction.",
+        "Manage everyday payments, virtual cards, and monthly budgets in one "
+        "place. Track expenses by category, split bills with friends, and "
+        "receive real-time notifications for every transaction.",
     ageRating: 6,
     versionName: "4.2.0",
     sizeKb: 48200,
     screenshotCount: 4,
     color: Color(0xFF0F766E),
-    icon: Icons.credit_card,
+    icon: MaterialSymbols.credit_card_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 2,
     name: "CoinVault",
     developer: "Nordic FinTech",
     categorySlug: "finance",
     shortDescription: "Savings goals and currency converter.",
     fullDescription:
-        "Set automatic savings targets, monitor exchange rates, and plan recurring "
-        "payments with a clean, distraction-free interface.",
+        "Set automatic savings targets, monitor exchange rates, and plan "
+        "recurring payments with a clean, distraction-free interface.",
     ageRating: 12,
     versionName: "2.8.1",
     sizeKb: 31500,
     screenshotCount: 3,
     color: Color(0xFFB45309),
-    icon: Icons.savings,
+    icon: MaterialSymbols.savings_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 3,
     name: "ITMO.Campus",
     developer: "ITMO University",
     categorySlug: "tools",
     shortDescription: "Schedule, campus map, and digital student ID.",
     fullDescription:
-        "Everything needed for campus life: up-to-date class timetables, building "
-        "navigation, exam grades, and quick digital pass access.",
+        "Everything needed for campus life: up-to-date class timetables, "
+        "building navigation, exam grades, and quick digital pass access.",
     ageRating: 0,
     versionName: "3.5.0",
     sizeKb: 26400,
     screenshotCount: 4,
     color: Color(0xFF1D4ED8),
-    icon: Icons.school,
+    icon: MaterialSymbols.school_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 4,
     name: "QuickScan",
     developer: "ToolBox Studio",
     categorySlug: "tools",
     shortDescription: "Fast QR, barcode, and document scanner.",
     fullDescription:
-        "Scan QR codes, Wi-Fi credentials, and paper documents directly to PDF. "
-        "Works completely offline with automatic edge detection.",
+        "Scan QR codes, Wi-Fi credentials, and paper documents directly to "
+        "PDF. Works completely offline with automatic edge detection.",
     ageRating: 0,
     versionName: "1.9.4",
     sizeKb: 14800,
     screenshotCount: 3,
     color: Color(0xFF4338CA),
-    icon: Icons.qr_code_scanner,
+    icon: MaterialSymbols.qr_code_scanner_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 5,
     name: "Pixel Quest",
     developer: "PixelForge Games",
     categorySlug: "games",
     shortDescription: "Turn-based dungeon crawler with procedural floors.",
     fullDescription:
-        "Explore randomly generated dungeons, collect relics, and master tactical "
-        "turn-based combat across dozens of hand-crafted biomes.",
+        "Explore randomly generated dungeons, collect relics, and master "
+        "tactical turn-based combat across dozens of hand-crafted biomes.",
     ageRating: 12,
     versionName: "1.4.2",
     sizeKb: 89300,
     screenshotCount: 5,
     color: Color(0xFF7E22CE),
-    icon: Icons.castle,
+    icon: MaterialSymbols.castle_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 6,
     name: "Block 2048",
     developer: "SimplePlay",
@@ -195,41 +306,41 @@ const _apps = <_AppItem>[
     sizeKb: 12100,
     screenshotCount: 3,
     color: Color(0xFFC2410C),
-    icon: Icons.grid_view_rounded,
+    icon: MaterialSymbols.grid_view_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 7,
     name: "CivicHub",
     developer: "Digital Services Agency",
     categorySlug: "government",
     shortDescription: "Digital documents, appointments, and public forms.",
     fullDescription:
-        "Book municipal appointments, store verified digital certificates, and track "
-        "application statuses securely from your phone.",
+        "Book municipal appointments, store verified digital certificates, and "
+        "track application statuses securely from your phone.",
     ageRating: 6,
     versionName: "6.0.3",
     sizeKb: 54700,
     screenshotCount: 4,
     color: Color(0xFF0066CC),
-    icon: Icons.verified_user,
+    icon: MaterialSymbols.verified_user_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 8,
     name: "TaxBuddy",
     developer: "Public Finance Lab",
     categorySlug: "government",
     shortDescription: "Simple receipts and self-employed tax reminders.",
     fullDescription:
-        "Issue digital receipts in seconds, view annual income summaries, and get "
-        "timely reminders before filing deadlines.",
+        "Issue digital receipts in seconds, view annual income summaries, and "
+        "get timely reminders before filing deadlines.",
     ageRating: 16,
     versionName: "2.3.0",
     sizeKb: 22900,
     screenshotCount: 3,
     color: Color(0xFF0369A1),
-    icon: Icons.receipt_long,
+    icon: MaterialSymbols.receipt_long_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 9,
     name: "CityRoute",
     developer: "MetroMaps Inc.",
@@ -243,27 +354,27 @@ const _apps = <_AppItem>[
     sizeKb: 63400,
     screenshotCount: 4,
     color: Color(0xFF15803D),
-    icon: Icons.map,
+    icon: MaterialSymbols.map_rounded,
   ),
-  _AppItem(
+  PrototypeAppItem(
     id: 10,
     name: "RailPass",
     developer: "Transit Tickets Corp.",
     categorySlug: "transport",
     shortDescription: "Train timetables, seat maps, and mobile tickets.",
     fullDescription:
-        "Search suburban and intercity rail routes, pick seats on interactive car "
-        "diagrams, and keep boarding passes ready offline.",
+        "Search suburban and intercity rail routes, pick seats on interactive "
+        "car diagrams, and keep boarding passes ready offline.",
     ageRating: 8,
     versionName: "3.0.7",
     sizeKb: 37600,
     screenshotCount: 3,
     color: Color(0xFFB91C1C),
-    icon: Icons.train,
+    icon: MaterialSymbols.train_rounded,
   ),
 ];
 
-_Category _categoryBySlug(String slug) => _categories.firstWhere(
+PrototypeCategory _categoryBySlug(String slug) => _categories.firstWhere(
   (category) => category.slug == slug,
   orElse: () => _categories.first,
 );
@@ -271,7 +382,7 @@ _Category _categoryBySlug(String slug) => _categories.firstWhere(
 int _appCountForCategory(String slug) =>
     _apps.where((app) => app.categorySlug == slug).length;
 
-List<_AppItem> _similarAppsFor(_AppItem current) {
+List<PrototypeAppItem> _similarAppsFor(PrototypeAppItem current) {
   final sameCategory = _apps.where(
     (app) => app.id != current.id && app.categorySlug == current.categorySlug,
   );
@@ -337,91 +448,174 @@ class _InstallStore extends ChangeNotifier {
 class _InstallStoreScope extends InheritedNotifier<_InstallStore> {
   const new({required super.notifier, required super.child});
 
-  static _InstallStore of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_InstallStoreScope>()!.notifier!;
+  static _InstallStore of(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_InstallStoreScope>()!
+      .notifier!;
 }
 
 // ---------------------------------------------------------------------------
-// Shared screen-state helpers (Content / Loading / Error)
+// Shared screen-state helpers (Content / Loading / Error) + MenuAnchor
 // ---------------------------------------------------------------------------
 
-enum _ScreenState { content, loading, error }
-
-class _ScreenStateMenu extends StatelessWidget {
-  const new({required this.current, required this.onChanged});
-
-  final _ScreenState current;
-  final ValueChanged<_ScreenState> onChanged;
-
-  @override
-  Widget build(BuildContext context) => PopupMenuButton<_ScreenState>(
-    tooltip: "Preview screen state",
-    icon: const Icon(Icons.tune),
-    initialValue: current,
-    onSelected: onChanged,
-    itemBuilder: (context) => const [
-      PopupMenuItem(value: .content, child: Text("State: Content")),
-      PopupMenuItem(value: .loading, child: Text("State: Loading")),
-      PopupMenuItem(value: .error, child: Text("State: Error")),
-    ],
-  );
+enum _ScreenState(final String label) {
+  content("State: Content"),
+  loading("State: Loading"),
+  error("State: Error"),
 }
 
-class _LoadingStateView extends StatelessWidget {
-  const new({this.label = "Loading..."});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: .min,
-      spacing: 16.0,
-      children: [
-        const CircularProgressIndicator(),
-        Text(label),
-      ],
-    ),
-  );
-}
-
-class _ErrorStateView extends StatelessWidget {
-  const new({
-    required this.onRetry,
-    this.message = "Something went wrong. Please try again.",
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-
+class const _ScreenStateMenu({
+  required final _ScreenState current,
+  required final ValueChanged<_ScreenState> onChanged,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Center(
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+
+    return MenuAnchor(
+      style: LegacyThemeFactory.createMenuStyle(
+        colorTheme: colorTheme,
+        elevationTheme: elevationTheme,
+        shapeTheme: shapeTheme,
+      ),
+      builder: (context, controller, child) => SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: IconButton(
+          style: LegacyThemeFactory.createIconButtonStyle(
+            colorTheme: colorTheme,
+            elevationTheme: elevationTheme,
+            shapeTheme: shapeTheme,
+            stateTheme: stateTheme,
+            color: .standard,
+            tapTargetSize: .shrinkWrap,
+          ),
+          tooltip: "Preview screen state",
+          onPressed: () {
+            if (controller.isOpen) {
+              controller.close();
+            } else {
+              controller.open();
+            }
+          },
+          icon: const MoreVertIcon(),
+        ),
+      ),
+      menuChildren: [
+        for (var i = 0; i < _ScreenState.values.length; i++)
+          MenuItemButton(
+            style: LegacyThemeFactory.createMenuButtonStyle(
+              colorTheme: colorTheme,
+              elevationTheme: elevationTheme,
+              shapeTheme: shapeTheme,
+              stateTheme: stateTheme,
+              typescaleTheme: typescaleTheme,
+              isFirst: i == 0,
+              isLast: i == _ScreenState.values.length - 1,
+              isSelected: _ScreenState.values[i] == current,
+            ),
+            onPressed: () => onChanged(_ScreenState.values[i]),
+            leadingIcon: _ScreenState.values[i] == current
+                ? const Icon(MaterialSymbols.check_rounded)
+                : const SizedBox.square(dimension: 24.0),
+            child: Text(_ScreenState.values[i].label),
+          ),
+      ],
+    );
+  }
+}
+
+class const _LoadingStateView({final String label = "Loading..."})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return Align.center(
+      child: Flex.vertical(
+        mainAxisSize: .min,
+        crossAxisAlignment: .center,
+        spacing: 16.0,
+        children: [
+          const LoadingIndicator.contained(progress: null),
+          Text(
+            label,
+            style: typescaleTheme.bodyMedium.toTextStyle(
+              color: colorTheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class const _ErrorStateView({required final VoidCallback onRetry})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return Align.center(
       child: Padding(
         padding: const .all(24.0),
-        child: Column(
+        child: Flex.vertical(
           mainAxisSize: .min,
+          crossAxisAlignment: .center,
           spacing: 12.0,
           children: [
-            Icon(Icons.error_outline, size: 48.0, color: colorScheme.error),
+            SizedBox.square(
+              dimension: 64.0,
+              child: Surface(
+                clipBehavior: .antiAlias,
+                shape: shapeTheme.applyCorner(corner: shapeTheme.cornerFull),
+                color: colorTheme.errorContainer,
+                child: Align.center(
+                  child: Icon(
+                    MaterialSymbols.error_rounded,
+                    size: 32.0,
+                    opticalSize: 32.0,
+                    color: colorTheme.onErrorContainer,
+                  ),
+                ),
+              ),
+            ),
             Text(
               "Failed to load data",
-              style: textTheme.titleMedium,
+              style: typescaleTheme.titleMedium.toTextStyle(
+                color: colorTheme.onSurface,
+              ),
               textAlign: .center,
             ),
             Text(
-              message,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+              "Something went wrong. Please try again.",
+              style: typescaleTheme.bodyMedium.toTextStyle(
+                color: colorTheme.onSurfaceVariant,
               ),
               textAlign: .center,
             ),
             const SizedBox(height: 4.0),
-            FilledButton.tonal(
-              onPressed: onRetry,
-              child: const Text("Retry"),
+            SizedTouchTarget(
+              minimumSize: const .square(48.0),
+              child: FilledButton(
+                style: LegacyThemeFactory.createButtonStyle(
+                  colorTheme: colorTheme,
+                  elevationTheme: elevationTheme,
+                  shapeTheme: shapeTheme,
+                  stateTheme: stateTheme,
+                  typescaleTheme: typescaleTheme,
+                  size: .small,
+                  color: .tonal,
+                  tapTargetSize: .shrinkWrap,
+                ),
+                onPressed: onRetry,
+                child: const Text("Retry"),
+              ),
             ),
           ],
         ),
@@ -431,6 +625,134 @@ class _ErrorStateView extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
+// Reusable Sliver App Bar (wired to SliverHeader + pull-to-refresh bottom)
+// ---------------------------------------------------------------------------
+
+class const _PrototypeAppBar({
+  required final Widget title,
+  final Widget? leading,
+  final List<Widget> actions = const [],
+  final PreferredSizeWidget? bottom,
+}) extends StatefulWidget {
+  @override
+  State<_PrototypeAppBar> createState() => _PrototypeAppBarState();
+}
+
+class _PrototypeAppBarState extends State<_PrototypeAppBar> {
+  late EdgeInsets _padding;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _padding = MediaQuery.paddingOf(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomHeight = widget.bottom?.preferredSize.height ?? 0.0;
+    final extent = _padding.top + _height + bottomHeight;
+    return SliverHeader(
+      minExtent: extent,
+      maxExtent: extent,
+      pinned: true,
+      builder: (context, shrinkOffset, overlapsContent) {
+        final colorTheme = ColorTheme.of(context);
+        return SizedBox(
+          width: .infinity,
+          height: extent,
+          child: Surface(
+            color: colorTheme.surfaceContainer,
+            child: Padding(
+              padding: .fromLTRB(
+                _padding.left,
+                _padding.top,
+                _padding.right,
+                0.0,
+              ),
+              child: Flex.vertical(
+                crossAxisAlignment: .stretch,
+                children: [
+                  SizedBox(
+                    height: _height,
+                    child: Flex.horizontal(
+                      children: [
+                        if (widget.leading case final leading?) ...[
+                          const SizedBox(width: 8.0),
+                          leading,
+                          const SizedBox(width: 8.0),
+                        ] else
+                          const SizedBox(width: 24.0),
+                        Flexible.tight(child: widget.title),
+                        for (final action in widget.actions) ...[
+                          const SizedBox(width: 8.0),
+                          action,
+                        ],
+                        const SizedBox(width: 8.0),
+                      ],
+                    ),
+                  ),
+                  if (widget.bottom case final bottom?)
+                    SizedBox(
+                      width: .infinity,
+                      height: bottomHeight,
+                      child: bottom,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static const _height = 64.0;
+}
+
+class const _BackIconButton({required final VoidCallback onPressed})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    return SizedTouchTarget(
+      minimumSize: const .square(48.0),
+      child: IconButton(
+        style: LegacyThemeFactory.createIconButtonStyle(
+          colorTheme: colorTheme,
+          elevationTheme: elevationTheme,
+          shapeTheme: shapeTheme,
+          stateTheme: stateTheme,
+          color: .standard,
+          tapTargetSize: .shrinkWrap,
+        ),
+        tooltip: "Back",
+        onPressed: onPressed,
+        icon: const Icon(MaterialSymbols.arrow_back_rounded),
+      ),
+    );
+  }
+}
+
+PreferredSizeWidget _buildPullToRefreshBottom(
+  BuildContext context,
+  DefaultPullToRefreshController controller,
+) => buildBottomPullToRefresh(
+  context: context,
+  states: controller,
+  child: Align.center(
+    child: PullToRefreshFadeTransition(
+      states: controller,
+      endFraction: 0.4,
+      dismissedScale: 0.4,
+      child: PullToRefreshLoadingIndicator(states: controller),
+    ),
+  ),
+);
+
+// ---------------------------------------------------------------------------
 // 1. Onboarding Screen
 // ---------------------------------------------------------------------------
 
@@ -438,65 +760,88 @@ class OnboardingScreen extends StatelessWidget {
   const new({super.key});
 
   void _openStore(BuildContext context) {
-    unawaited(
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => const StoreScreen()),
-      ),
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(builder: (_) => const StoreScreen()),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final padding = MediaQuery.paddingOf(context);
+
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const .all(24.0),
-          child: Column(
-            crossAxisAlignment: .stretch,
-            children: [
-              const Spacer(),
-              Center(
-                child: Container(
-                  width: 96.0,
-                  height: 96.0,
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: .circular(28.0),
+      body: Padding(
+        padding: .fromLTRB(
+          padding.left + 24.0,
+          padding.top + 24.0,
+          padding.right + 24.0,
+          padding.bottom + 24.0,
+        ),
+        child: Flex.vertical(
+          crossAxisAlignment: .stretch,
+          children: [
+            const Flexible.tight(child: SizedBox.shrink()),
+            Align.center(
+              child: SizedBox.square(
+                dimension: 96.0,
+                child: Surface(
+                  clipBehavior: .antiAlias,
+                  shape: shapeTheme.applyCorner(
+                    corner: shapeTheme.cornerExtraLarge,
                   ),
-                  child: Icon(
-                    Icons.storefront_rounded,
-                    size: 52.0,
-                    color: colorScheme.onPrimaryContainer,
+                  color: colorTheme.primaryContainer,
+                  child: Align.center(
+                    child: Icon(
+                      MaterialSymbols.storefront_rounded,
+                      size: 48.0,
+                      opticalSize: 48.0,
+                      color: colorTheme.onPrimaryContainer,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 24.0),
-              Text(
-                "Welcome to ITMO.Market",
-                style: textTheme.headlineMedium?.copyWith(fontWeight: .bold),
-                textAlign: .center,
+            ),
+            const SizedBox(height: 24.0),
+            Text(
+              "Welcome to ITMO.Market",
+              style: typescaleTheme.headlineMediumEmphasized.toTextStyle(
+                color: colorTheme.onSurface,
               ),
-              const SizedBox(height: 12.0),
-              Text(
-                "Discover, download, and manage Android apps across Finance, "
-                "Tools, Games, Government, and Transport.",
-                style: textTheme.bodyLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              textAlign: .center,
+            ),
+            const SizedBox(height: 12.0),
+            Text(
+              "Discover, download, and manage Android apps across Finance, "
+              "Tools, Games, Government, and Transport.",
+              style: typescaleTheme.bodyLarge.toTextStyle(
+                color: colorTheme.onSurfaceVariant,
+              ),
+              textAlign: .center,
+            ),
+            const Flexible.tight(child: SizedBox.shrink()),
+            SizedTouchTarget(
+              minimumSize: const .square(48.0),
+              child: FilledButton(
+                style: LegacyThemeFactory.createButtonStyle(
+                  colorTheme: colorTheme,
+                  elevationTheme: elevationTheme,
+                  shapeTheme: shapeTheme,
+                  stateTheme: stateTheme,
+                  typescaleTheme: typescaleTheme,
+                  size: .medium,
+                  color: .filled,
+                  tapTargetSize: .shrinkWrap,
                 ),
-                textAlign: .center,
-              ),
-              const Spacer(),
-              FilledButton(
                 onPressed: () => _openStore(context),
-                child: const Padding(
-                  padding: .symmetric(vertical: 12.0),
-                  child: Text("Explore Apps"),
-                ),
+                child: const Text("Explore Apps"),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -510,17 +855,24 @@ class OnboardingScreen extends StatelessWidget {
 class StoreScreen extends StatefulWidget {
   const new({super.key, this.category});
 
-  final _Category? category;
+  final PrototypeCategory? category;
 
   @override
   State<StoreScreen> createState() => _StoreScreenState();
 }
 
 class _StoreScreenState extends State<StoreScreen> {
+  final _searchController = TextEditingController();
   _ScreenState _screenState = .content;
   String _searchQuery = "";
 
-  List<_AppItem> get _filteredApps => _apps.where((app) {
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<PrototypeAppItem> get _filteredApps => _apps.where((app) {
     if (widget.category case final category?
         when app.categorySlug != category.slug) {
       return false;
@@ -532,151 +884,287 @@ class _StoreScreenState extends State<StoreScreen> {
   }).toList();
 
   Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await Future<void>.delayed(const Duration(milliseconds: 800));
     if (mounted) {
       setState(() => _screenState = .content);
     }
   }
 
   void _openCategories() {
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const CategoriesScreen()),
-      ),
-    );
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const CategoriesScreen()));
   }
 
-  void _openAppDetail(_AppItem app) {
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => AppDetailScreen(app: app)),
-      ),
-    );
+  void _openAppDetail(PrototypeAppItem app) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => AppDetailScreen(app: app)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final padding = MediaQuery.paddingOf(context);
     final apps = _filteredApps;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.category?.name ?? "ITMO.Market"),
-        actions: [
-          if (widget.category == null)
-            TextButton.icon(
-              onPressed: _openCategories,
-              icon: const Icon(Icons.category_outlined),
-              label: const Text("Categories"),
-            ),
-          _ScreenStateMenu(
-            current: _screenState,
-            onChanged: (state) => setState(() => _screenState = state),
+      body: DefaultPullToRefresh(
+        onRefresh: _onRefresh,
+        builder: (context, controller) => CustomScrollView(
+          physics: AlwaysScrollableScrollPhysics(
+            parent: controller.createScrollPhysics(),
           ),
-        ],
-      ),
-      body: switch (_screenState) {
-        .loading => const _LoadingStateView(label: "Loading apps..."),
-        .error => _ErrorStateView(
-          onRetry: () => setState(() => _screenState = .content),
-        ),
-        .content => RefreshIndicator(
-          onRefresh: _onRefresh,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const .fromLTRB(16.0, 8.0, 16.0, 8.0),
-                  child: SearchBar(
-                    hintText: "Search apps",
-                    leading: const Icon(Icons.search),
-                    elevation: const WidgetStatePropertyAll(0.0),
-                    onChanged: (value) => setState(() => _searchQuery = value),
+          slivers: [
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => _PrototypeAppBar(
+                leading: widget.category != null
+                    ? _BackIconButton(onPressed: () => Navigator.pop(context))
+                    : null,
+                title: switch (widget.category) {
+                  final category? => Text(
+                    category.name,
+                    style: typescaleTheme.titleLarge.toTextStyle(
+                      color: colorTheme.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: .ellipsis,
                   ),
-                ),
+                  null => Text(
+                    "ITMO.Market",
+                    style: typescaleTheme.titleLargeEmphasized
+                        .copyWith(
+                          font: ["Google Sans Flex"],
+                          wght: 1000.0,
+                          wdth: 100.0,
+                          rond: 100.0,
+                        )
+                        .toTextStyle(color: colorTheme.primary),
+                  ),
+                },
+                actions: [
+                  if (widget.category == null)
+                    SizedTouchTarget(
+                      minimumSize: const .square(48.0),
+                      child: FilledButton(
+                        style: LegacyThemeFactory.createButtonStyle(
+                          colorTheme: colorTheme,
+                          elevationTheme: elevationTheme,
+                          shapeTheme: shapeTheme,
+                          stateTheme: stateTheme,
+                          typescaleTheme: typescaleTheme,
+                          size: .small,
+                          color: .filled,
+                          containerColor: colorTheme.surfaceContainerHighest,
+                          contentColor: colorTheme.onSurfaceVariant,
+                          tapTargetSize: .shrinkWrap,
+                        ),
+                        onPressed: _openCategories,
+                        child: const Flex.horizontal(
+                          mainAxisSize: .min,
+                          spacing: 8.0,
+                          children: [
+                            Icon(
+                              MaterialSymbols.category_rounded,
+                              size: 20.0,
+                              opticalSize: 20.0,
+                            ),
+                            Text("Categories"),
+                          ],
+                        ),
+                      ),
+                    ),
+                  _ScreenStateMenu(
+                    current: _screenState,
+                    onChanged: (state) => setState(() => _screenState = state),
+                  ),
+                ],
+                bottom: _buildPullToRefreshBottom(context, controller),
               ),
-              if (apps.isEmpty)
+            ),
+            ...switch (_screenState) {
+              .loading => [
                 const SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(child: Text("No apps found.")),
-                )
-              else
-                SliverPadding(
-                  padding: const .fromLTRB(16.0, 4.0, 16.0, 24.0),
-                  sliver: SliverList.separated(
-                    itemCount: apps.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8.0),
-                    itemBuilder: (context, index) {
-                      final app = apps[index];
-                      return _AppListCard(
-                        app: app,
-                        onTap: () => _openAppDetail(app),
-                      );
-                    },
+                  child: _LoadingStateView(label: "Loading apps..."),
+                ),
+              ],
+              .error => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _ErrorStateView(
+                    onRetry: () => setState(() => _screenState = .content),
                   ),
                 ),
-            ],
-          ),
+              ],
+              .content => [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: .fromLTRB(
+                      padding.left + 8.0,
+                      4.0,
+                      padding.right + 8.0,
+                      8.0,
+                    ),
+                    child: _PrototypeSearchField(
+                      controller: _searchController,
+                      query: _searchQuery,
+                      onChanged: (value) =>
+                          setState(() => _searchQuery = value),
+                      onClear: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = "");
+                      },
+                    ),
+                  ),
+                ),
+                if (apps.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Align.center(
+                      child: Text(
+                        "No apps found.",
+                        style: typescaleTheme.bodyLarge.toTextStyle(
+                          color: colorTheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: .fromLTRB(
+                      padding.left + 8.0,
+                      0.0,
+                      padding.right + 8.0,
+                      padding.bottom + 16.0,
+                    ),
+                    sliver: SliverList.separated(
+                      itemCount: apps.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+                      itemBuilder: (context, index) {
+                        final app = apps[index];
+                        return _AppListItem(
+                          key: ValueKey(app.id),
+                          app: app,
+                          isFirst: index == 0,
+                          isLast: index == apps.length - 1,
+                          onTap: () => _openAppDetail(app),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            },
+          ],
         ),
-      },
+      ),
     );
   }
 }
 
-class _AppListCard extends StatelessWidget {
-  const new({required this.app, required this.onTap});
+class const _PrototypeSearchField({
+  required final TextEditingController controller,
+  required final String query,
+  required final ValueChanged<String> onChanged,
+  required final VoidCallback onClear,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return SizedBox(
+      width: .infinity,
+      height: 56.0,
+      child: Surface(
+        clipBehavior: .antiAlias,
+        shape: shapeTheme.applyCorner(corner: shapeTheme.cornerFull),
+        color: colorTheme.surfaceContainerHighest,
+        child: Flex.horizontal(
+          children: [
+            const SizedBox(width: 16.0),
+            SearchSparkIcon(
+              opticalSize: 20.0,
+              size: 20.0,
+              color: colorTheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12.0),
+            Flexible.tight(
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                style: typescaleTheme.bodyLarge.toTextStyle(
+                  color: colorTheme.onSurface,
+                ),
+                decoration: InputDecoration(
+                  border: .none,
+                  isDense: true,
+                  hintText: "Search apps",
+                  hintStyle: typescaleTheme.bodyLarge.toTextStyle(
+                    color: colorTheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+            if (query.isNotEmpty) ...[
+              SizedTouchTarget(
+                minimumSize: const .square(48.0),
+                child: IconButton(
+                  style: LegacyThemeFactory.createIconButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    color: .standard,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  tooltip: "Clear search",
+                  onPressed: onClear,
+                  icon: const Icon(MaterialSymbols.close_rounded),
+                ),
+              ),
+              const SizedBox(width: 4.0),
+            ] else
+              const SizedBox(width: 16.0),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-  final _AppItem app;
-  final VoidCallback onTap;
-
+class const _AppListItem({
+  super.key,
+  required final PrototypeAppItem app,
+  final bool isFirst = false,
+  final bool isLast = false,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final category = _categoryBySlug(app.categorySlug);
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return Card.filled(
-      clipBehavior: .antiAlias,
-      margin: .zero,
-      child: InkWell(
+    return ListItemContainer(
+      isFirst: isFirst,
+      isLast: isLast,
+      child: ListItemInteraction(
         onTap: onTap,
-        child: Padding(
-          padding: const .all(12.0),
-          child: Row(
-            spacing: 12.0,
-            children: [
-              _AppIconTile(app: app, size: 56.0),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: .start,
-                  spacing: 2.0,
-                  children: [
-                    Text(
-                      category.name,
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.primary,
-                      ),
-                      maxLines: 1,
-                      overflow: .ellipsis,
-                    ),
-                    Text(
-                      app.name,
-                      style: textTheme.titleMedium,
-                      maxLines: 1,
-                      overflow: .ellipsis,
-                    ),
-                    Text(
-                      app.shortDescription,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 2,
-                      overflow: .ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              _InstallActionButton(app: app, compact: true),
-            ],
+        child: ListItemLayout(
+          leading: _AppIconTile(app: app, size: 56.0),
+          overline: Text(category.name, maxLines: 1, overflow: .ellipsis),
+          label: Text(app.name, maxLines: 1, overflow: .ellipsis),
+          supporting: Text(
+            app.shortDescription,
+            maxLines: 2,
+            overflow: .ellipsis,
           ),
+          trailing: _InstallActionButton(app: app, compact: true),
         ),
       ),
     );
@@ -698,64 +1186,127 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   _ScreenState _screenState = .content;
 
   Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await Future<void>.delayed(const Duration(milliseconds: 800));
     if (mounted) {
       setState(() => _screenState = .content);
     }
   }
 
-  void _openCategory(_Category category) {
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => StoreScreen(category: category),
-        ),
-      ),
+  void _openCategory(PrototypeCategory category) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => StoreScreen(category: category)),
     );
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text("Categories"),
-      actions: [
-        _ScreenStateMenu(
-          current: _screenState,
-          onChanged: (state) => setState(() => _screenState = state),
-        ),
-      ],
-    ),
-    body: switch (_screenState) {
-      .loading => const _LoadingStateView(label: "Loading categories..."),
-      .error => _ErrorStateView(
-        onRetry: () => setState(() => _screenState = .content),
-      ),
-      .content => RefreshIndicator(
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final padding = MediaQuery.paddingOf(context);
+
+    return Scaffold(
+      body: DefaultPullToRefresh(
         onRefresh: _onRefresh,
-        child: ListView.separated(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const .all(16.0),
-          itemCount: _categories.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8.0),
-          itemBuilder: (context, index) {
-            final category = _categories[index];
-            final count = _appCountForCategory(category.slug);
-            return Card.filled(
-              clipBehavior: .antiAlias,
-              margin: .zero,
-              child: ListTile(
-                leading: CircleAvatar(child: Icon(category.icon)),
-                title: Text(category.name),
-                subtitle: Text(count == 1 ? "1 app" : "$count apps"),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => _openCategory(category),
+        builder: (context, controller) => CustomScrollView(
+          physics: AlwaysScrollableScrollPhysics(
+            parent: controller.createScrollPhysics(),
+          ),
+          slivers: [
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => _PrototypeAppBar(
+                leading: _BackIconButton(
+                  onPressed: () => Navigator.pop(context),
+                ),
+                title: Text(
+                  "Categories",
+                  style: typescaleTheme.titleLarge.toTextStyle(
+                    color: colorTheme.onSurface,
+                  ),
+                ),
+                actions: [
+                  _ScreenStateMenu(
+                    current: _screenState,
+                    onChanged: (state) => setState(() => _screenState = state),
+                  ),
+                ],
+                bottom: _buildPullToRefreshBottom(context, controller),
               ),
-            );
-          },
+            ),
+            ...switch (_screenState) {
+              .loading => [
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _LoadingStateView(label: "Loading categories..."),
+                ),
+              ],
+              .error => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _ErrorStateView(
+                    onRetry: () => setState(() => _screenState = .content),
+                  ),
+                ),
+              ],
+              .content => [
+                SliverPadding(
+                  padding: .fromLTRB(
+                    padding.left + 8.0,
+                    4.0,
+                    padding.right + 8.0,
+                    padding.bottom + 16.0,
+                  ),
+                  sliver: SliverList.separated(
+                    itemCount: _categories.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+                    itemBuilder: (context, index) {
+                      final category = _categories[index];
+                      final count = _appCountForCategory(category.slug);
+                      return ListItemContainer(
+                        isFirst: index == 0,
+                        isLast: index == _categories.length - 1,
+                        child: ListItemInteraction(
+                          onTap: () => _openCategory(category),
+                          child: ListItemLayout(
+                            leading: SizedBox.square(
+                              dimension: 40.0,
+                              child: Surface(
+                                clipBehavior: .antiAlias,
+                                shape: shapeTheme.applyCorner(
+                                  corner: shapeTheme.cornerFull,
+                                ),
+                                color: colorTheme.secondaryContainer,
+                                child: Align.center(
+                                  child: Icon(
+                                    category.icon,
+                                    size: 20.0,
+                                    opticalSize: 20.0,
+                                    color: colorTheme.onSecondaryContainer,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            label: Text(category.name),
+                            supporting: Text(
+                              count == 1 ? "1 app" : "$count apps",
+                            ),
+                            trailing: const Icon(
+                              MaterialSymbols.chevron_right_rounded,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            },
+          ],
         ),
       ),
-    },
-  );
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -765,7 +1316,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 class AppDetailScreen extends StatefulWidget {
   const new({super.key, required this.app});
 
-  final _AppItem app;
+  final PrototypeAppItem app;
 
   @override
   State<AppDetailScreen> createState() => _AppDetailScreenState();
@@ -775,189 +1326,300 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
   _ScreenState _screenState = .content;
 
   Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await Future<void>.delayed(const Duration(milliseconds: 800));
     if (mounted) {
       setState(() => _screenState = .content);
     }
   }
 
   void _openScreenshots(int initialIndex) {
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => FullscreenScreenshotsScreen(
-            app: widget.app,
-            initialIndex: initialIndex,
-          ),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FullscreenScreenshotsScreen(
+          app: widget.app,
+          initialIndex: initialIndex,
         ),
       ),
     );
   }
 
-  void _openSimilarApp(_AppItem app) {
-    unawaited(
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => AppDetailScreen(app: app)),
-      ),
-    );
+  void _openSimilarApp(PrototypeAppItem app) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => AppDetailScreen(app: app)));
   }
 
   @override
   Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final padding = MediaQuery.paddingOf(context);
     final app = widget.app;
     final category = _categoryBySlug(app.categorySlug);
     final similarApps = _similarAppsFor(app);
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
     final sizeMb = (app.sizeKb / 1024.0).toStringAsFixed(1);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(app.name),
-        actions: [
-          _ScreenStateMenu(
-            current: _screenState,
-            onChanged: (state) => setState(() => _screenState = state),
+      body: DefaultPullToRefresh(
+        onRefresh: _onRefresh,
+        builder: (context, controller) => CustomScrollView(
+          physics: AlwaysScrollableScrollPhysics(
+            parent: controller.createScrollPhysics(),
           ),
-        ],
-      ),
-      body: switch (_screenState) {
-        .loading => const _LoadingStateView(label: "Loading app details..."),
-        .error => _ErrorStateView(
-          onRetry: () => setState(() => _screenState = .content),
-        ),
-        .content => RefreshIndicator(
-          onRefresh: _onRefresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const .only(bottom: 32.0),
-            children: [
-              Padding(
-                padding: const .fromLTRB(16.0, 12.0, 16.0, 0.0),
-                child: Row(
-                  crossAxisAlignment: .start,
-                  spacing: 16.0,
-                  children: [
-                    _AppIconTile(app: app, size: 76.0),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: .start,
-                        spacing: 4.0,
-                        children: [
-                          Text(app.name, style: textTheme.headlineSmall),
-                          Text(
-                            app.developer,
-                            style: textTheme.titleSmall?.copyWith(
-                              color: colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: 4.0),
-                          Wrap(
-                            spacing: 8.0,
-                            runSpacing: 6.0,
-                            children: [
-                              _MetaBadge(label: category.name),
-                              _MetaBadge(label: "${app.ageRating}+"),
-                              _MetaBadge(label: "v${app.versionName}"),
-                              _MetaBadge(label: "$sizeMb MB"),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+          slivers: [
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => _PrototypeAppBar(
+                leading: _BackIconButton(
+                  onPressed: () => Navigator.pop(context),
                 ),
+                title: Text(
+                  app.name,
+                  style: typescaleTheme.titleLarge.toTextStyle(
+                    color: colorTheme.onSurface,
+                  ),
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                ),
+                actions: [
+                  _ScreenStateMenu(
+                    current: _screenState,
+                    onChanged: (state) => setState(() => _screenState = state),
+                  ),
+                ],
+                bottom: _buildPullToRefreshBottom(context, controller),
               ),
-              Padding(
-                padding: const .all(16.0),
-                child: _InstallActionButton(app: app, compact: false),
-              ),
-              Padding(
-                padding: const .symmetric(horizontal: 16.0),
-                child: Text("Screenshots", style: textTheme.titleMedium),
-              ),
-              const SizedBox(height: 12.0),
-              SizedBox(
-                height: 220.0,
-                child: ListView.separated(
-                  scrollDirection: .horizontal,
-                  padding: const .symmetric(horizontal: 16.0),
-                  itemCount: app.screenshotCount,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12.0),
-                  itemBuilder: (context, index) => _ScreenshotPreviewCard(
-                    app: app,
-                    index: index,
-                    onTap: () => _openScreenshots(index),
+            ),
+            ...switch (_screenState) {
+              .loading => [
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _LoadingStateView(label: "Loading app details..."),
+                ),
+              ],
+              .error => [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _ErrorStateView(
+                    onRetry: () => setState(() => _screenState = .content),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20.0),
-              Padding(
-                padding: const .symmetric(horizontal: 16.0),
-                child: Column(
-                  crossAxisAlignment: .start,
-                  spacing: 8.0,
-                  children: [
-                    Text("About this app", style: textTheme.titleMedium),
-                    Text(
-                      app.fullDescription,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+              ],
+              .content => [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: .fromLTRB(
+                      padding.left + 8.0,
+                      4.0,
+                      padding.right + 8.0,
+                      16.0,
+                    ),
+                    child: Surface(
+                      clipBehavior: .antiAlias,
+                      shape: shapeTheme.applyCorner(
+                        corner: shapeTheme.cornerLarge,
+                      ),
+                      color: colorTheme.surface,
+                      child: Padding(
+                        padding: const .all(16.0),
+                        child: Flex.vertical(
+                          crossAxisAlignment: .stretch,
+                          spacing: 16.0,
+                          children: [
+                            Flex.horizontal(
+                              crossAxisAlignment: .start,
+                              spacing: 16.0,
+                              children: [
+                                _AppIconTile(app: app, size: 76.0),
+                                Flexible.tight(
+                                  child: Flex.vertical(
+                                    crossAxisAlignment: .start,
+                                    spacing: 4.0,
+                                    children: [
+                                      Text(
+                                        app.name,
+                                        style: typescaleTheme
+                                            .headlineSmallEmphasized
+                                            .toTextStyle(
+                                              color: colorTheme.onSurface,
+                                            ),
+                                      ),
+                                      Text(
+                                        app.developer,
+                                        style: typescaleTheme.titleSmall
+                                            .toTextStyle(
+                                              color: colorTheme.primary,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 4.0),
+                                      Wrap(
+                                        spacing: 8.0,
+                                        runSpacing: 6.0,
+                                        children: [
+                                          _MetaBadge(label: category.name),
+                                          _MetaBadge(
+                                            label: "${app.ageRating}+",
+                                          ),
+                                          _MetaBadge(
+                                            label: "v${app.versionName}",
+                                          ),
+                                          _MetaBadge(label: "$sizeMb MB"),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            _InstallActionButton(app: app, compact: false),
+                          ],
+                        ),
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 24.0),
-              Padding(
-                padding: const .symmetric(horizontal: 16.0),
-                child: Text("Similar apps", style: textTheme.titleMedium),
-              ),
-              const SizedBox(height: 12.0),
-              SizedBox(
-                height: 184.0,
-                child: ListView.separated(
-                  scrollDirection: .horizontal,
-                  padding: const .symmetric(horizontal: 16.0),
-                  itemCount: similarApps.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12.0),
-                  itemBuilder: (context, index) {
-                    final similar = similarApps[index];
-                    return _SimilarAppCard(
-                      app: similar,
-                      onTap: () => _openSimilarApp(similar),
-                    );
-                  },
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: .fromLTRB(
+                      padding.left + 16.0,
+                      0.0,
+                      padding.right + 16.0,
+                      12.0,
+                    ),
+                    child: Text(
+                      "Screenshots",
+                      style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                        color: colorTheme.onSurface,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 220.0,
+                    child: ListView.separated(
+                      scrollDirection: .horizontal,
+                      padding: .fromLTRB(
+                        padding.left + 8.0,
+                        0.0,
+                        padding.right + 8.0,
+                        0.0,
+                      ),
+                      itemCount: app.screenshotCount,
+                      separatorBuilder: (_, _) => const SizedBox(width: 8.0),
+                      itemBuilder: (context, index) => _ScreenshotPreviewCard(
+                        app: app,
+                        index: index,
+                        onTap: () => _openScreenshots(index),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: .fromLTRB(
+                      padding.left + 8.0,
+                      16.0,
+                      padding.right + 8.0,
+                      16.0,
+                    ),
+                    child: Surface(
+                      clipBehavior: .antiAlias,
+                      shape: shapeTheme.applyCorner(
+                        corner: shapeTheme.cornerLarge,
+                      ),
+                      color: colorTheme.surface,
+                      child: Padding(
+                        padding: const .all(16.0),
+                        child: Flex.vertical(
+                          crossAxisAlignment: .start,
+                          spacing: 8.0,
+                          children: [
+                            Text(
+                              "About this app",
+                              style: typescaleTheme.titleMediumEmphasized
+                                  .toTextStyle(color: colorTheme.onSurface),
+                            ),
+                            Text(
+                              app.fullDescription,
+                              style: typescaleTheme.bodyMedium.toTextStyle(
+                                color: colorTheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: .fromLTRB(
+                      padding.left + 16.0,
+                      0.0,
+                      padding.right + 16.0,
+                      12.0,
+                    ),
+                    child: Text(
+                      "Similar apps",
+                      style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                        color: colorTheme.onSurface,
+                      ),
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: .only(bottom: padding.bottom + 24.0),
+                    child: SizedBox(
+                      height: 196.0,
+                      child: ListView.separated(
+                        scrollDirection: .horizontal,
+                        padding: .fromLTRB(
+                          padding.left + 8.0,
+                          0.0,
+                          padding.right + 8.0,
+                          0.0,
+                        ),
+                        itemCount: similarApps.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8.0),
+                        itemBuilder: (context, index) {
+                          final similar = similarApps[index];
+                          return _SimilarAppCard(
+                            app: similar,
+                            onTap: () => _openSimilarApp(similar),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            },
+          ],
         ),
-      },
+      ),
     );
   }
 }
 
-class _MetaBadge extends StatelessWidget {
-  const new({required this.label});
-
-  final String label;
-
+class const _MetaBadge({required final String label}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest,
-        borderRadius: .circular(8.0),
-      ),
+    final colorTheme = ColorTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return Surface(
+      clipBehavior: .antiAlias,
+      shape: shapeTheme.applyCorner(corner: shapeTheme.cornerSmall),
+      color: colorTheme.surfaceContainerHighest,
       child: Padding(
         padding: const .symmetric(horizontal: 8.0, vertical: 4.0),
         child: Text(
           label,
-          style: textTheme.labelSmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+          style: typescaleTheme.labelSmall.toTextStyle(
+            color: colorTheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -965,34 +1627,43 @@ class _MetaBadge extends StatelessWidget {
   }
 }
 
-class _ScreenshotPreviewCard extends StatelessWidget {
-  const new({required this.app, required this.index, required this.onTap});
-
-  final _AppItem app;
-  final int index;
-  final VoidCallback onTap;
-
+class const _ScreenshotPreviewCard({
+  required final PrototypeAppItem app,
+  required final int index,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final shape = shapeTheme.applyCorner(corner: shapeTheme.cornerLarge);
     return SizedBox(
       width: 132.0,
-      child: Material(
-        color: app.color.withValues(alpha: 0.14),
-        borderRadius: .circular(16.0),
+      child: Surface(
         clipBehavior: .antiAlias,
+        shape: shape,
+        color: app.color.withValues(alpha: 0.14),
         child: InkWell(
+          customBorder: shape,
+          overlayColor: WidgetStateLayerColor(
+            color: WidgetStatePropertyAll(app.color),
+            opacity: stateTheme.asWidgetStateLayerOpacity,
+          ),
           onTap: onTap,
           child: Padding(
             padding: const .all(12.0),
-            child: Column(
+            child: Flex.vertical(
               mainAxisAlignment: .center,
+              crossAxisAlignment: .center,
               spacing: 8.0,
               children: [
-                Icon(app.icon, size: 36.0, color: app.color),
+                Icon(app.icon, size: 36.0, opticalSize: 36.0, color: app.color),
                 Text(
                   "Screenshot ${index + 1}",
-                  style: textTheme.labelMedium?.copyWith(color: app.color),
+                  style: typescaleTheme.labelMedium.toTextStyle(
+                    color: app.color,
+                  ),
                   textAlign: .center,
                 ),
               ],
@@ -1004,46 +1675,55 @@ class _ScreenshotPreviewCard extends StatelessWidget {
   }
 }
 
-class _SimilarAppCard extends StatelessWidget {
-  const new({required this.app, required this.onTap});
-
-  final _AppItem app;
-  final VoidCallback onTap;
-
+class const _SimilarAppCard({
+  required final PrototypeAppItem app,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final category = _categoryBySlug(app.categorySlug);
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
+    final colorTheme = ColorTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final shape = shapeTheme.applyCorner(corner: shapeTheme.cornerLarge);
     return SizedBox(
-      width: 152.0,
-      child: Card.filled(
+      width: 160.0,
+      child: Surface(
         clipBehavior: .antiAlias,
-        margin: .zero,
+        shape: shape,
+        color: colorTheme.surface,
         child: InkWell(
+          customBorder: shape,
+          overlayColor: WidgetStateLayerColor(
+            color: WidgetStatePropertyAll(colorTheme.onSurface),
+            opacity: stateTheme.asWidgetStateLayerOpacity,
+          ),
           onTap: onTap,
           child: Padding(
             padding: const .all(12.0),
-            child: Column(
+            child: Flex.vertical(
               crossAxisAlignment: .start,
               children: [
                 _AppIconTile(app: app, size: 48.0),
                 const SizedBox(height: 10.0),
                 Text(
                   app.name,
-                  style: textTheme.titleSmall,
+                  style: typescaleTheme.titleSmall.toTextStyle(
+                    color: colorTheme.onSurface,
+                  ),
                   maxLines: 1,
                   overflow: .ellipsis,
                 ),
                 Text(
                   category.name,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                  style: typescaleTheme.labelSmall.toTextStyle(
+                    color: colorTheme.onSurfaceVariant,
                   ),
                   maxLines: 1,
                   overflow: .ellipsis,
                 ),
-                const Spacer(),
+                const Flexible.tight(child: SizedBox.shrink()),
                 SizedBox(
                   width: .infinity,
                   child: _InstallActionButton(app: app, compact: true),
@@ -1064,7 +1744,7 @@ class _SimilarAppCard extends StatelessWidget {
 class FullscreenScreenshotsScreen extends StatefulWidget {
   const new({super.key, required this.app, required this.initialIndex});
 
-  final _AppItem app;
+  final PrototypeAppItem app;
   final int initialIndex;
 
   @override
@@ -1092,22 +1772,87 @@ class _FullscreenScreenshotsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final app = widget.app;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        title: Text("${_currentIndex + 1} / ${app.screenshotCount}"),
-      ),
-      body: PageView.builder(
-        controller: _pageController,
-        itemCount: app.screenshotCount,
-        onPageChanged: (index) => setState(() => _currentIndex = index),
-        itemBuilder: (context, index) => _ZoomableScreenshotPage(
-          app: app,
-          index: index,
-        ),
+    final highContrast = MediaQuery.highContrastOf(context);
+    final darkColorTheme = ColorThemeData.fromSeed(
+      sourceColor: .fromArgb(0xFF0277FF),
+      brightness: .dark,
+      contrastLevel: highContrast ? 1.0 : 0.0,
+      variant: DynamicSchemeVariant.cmf,
+      platform: DynamicSchemePlatform.phone,
+      specVersion: DynamicSchemeSpecVersion.spec2026,
+    );
+
+    return ColorTheme.replaceWithData(
+      data: darkColorTheme,
+      child: Builder(
+        builder: (context) {
+          final colorTheme = ColorTheme.of(context);
+          final elevationTheme = ElevationTheme.of(context);
+          final shapeTheme = ShapeTheme.of(context);
+          final stateTheme = StateTheme.of(context);
+          final typescaleTheme = TypescaleTheme.of(context);
+          final padding = MediaQuery.paddingOf(context);
+          final app = widget.app;
+          return Theme(
+            data: LegacyThemeFactory.createTheme(
+              colorTheme: colorTheme,
+              elevationTheme: elevationTheme,
+              shapeTheme: shapeTheme,
+              stateTheme: stateTheme,
+              typescaleTheme: typescaleTheme,
+              scaffoldBackgroundColor: colorTheme.surfaceContainerLowest,
+            ),
+            child: DefaultLocalizedTextStyle(
+              style: typescaleTheme.bodyLarge.toTextStyle(
+                color: colorTheme.onSurface,
+              ),
+              child: Scaffold(
+                body: Flex.vertical(
+                  crossAxisAlignment: .stretch,
+                  children: [
+                    Padding(
+                      padding: .fromLTRB(
+                        padding.left + 8.0,
+                        padding.top,
+                        padding.right + 16.0,
+                        0.0,
+                      ),
+                      child: SizedBox(
+                        height: 64.0,
+                        child: Flex.horizontal(
+                          spacing: 8.0,
+                          children: [
+                            _BackIconButton(
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                            Flexible.tight(
+                              child: Text(
+                                "${_currentIndex + 1} / ${app.screenshotCount}",
+                                style: typescaleTheme.titleLarge.toTextStyle(
+                                  color: colorTheme.onSurface,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Flexible.tight(
+                      child: PageView.builder(
+                        controller: _pageController,
+                        itemCount: app.screenshotCount,
+                        onPageChanged: (index) =>
+                            setState(() => _currentIndex = index),
+                        itemBuilder: (context, index) =>
+                            _ZoomableScreenshotPage(app: app, index: index),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1116,7 +1861,7 @@ class _FullscreenScreenshotsScreenState
 class _ZoomableScreenshotPage extends StatefulWidget {
   const new({required this.app, required this.index});
 
-  final _AppItem app;
+  final PrototypeAppItem app;
   final int index;
 
   @override
@@ -1148,11 +1893,17 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
 
   @override
   Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final padding = MediaQuery.paddingOf(context);
     final app = widget.app;
-    final textTheme = Theme.of(context).textTheme;
+
     return Stack(
       children: [
-        Center(
+        Align.center(
           child: InteractiveViewer(
             transformationController: _transformController,
             minScale: 1.0,
@@ -1162,50 +1913,85 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
             ),
             child: AspectRatio(
               aspectRatio: 9.0 / 16.0,
-              child: Container(
-                margin: const .all(24.0),
-                decoration: BoxDecoration(
+              child: Padding(
+                padding: const .all(24.0),
+                child: Surface(
+                  clipBehavior: .antiAlias,
+                  shape: shapeTheme.applyCorner(
+                    corner: shapeTheme.cornerExtraLarge,
+                  ),
                   color: app.color,
-                  borderRadius: .circular(24.0),
-                ),
-                child: Column(
-                  mainAxisAlignment: .center,
-                  spacing: 12.0,
-                  children: [
-                    Icon(app.icon, size: 72.0, color: Colors.white),
-                    Text(
-                      app.name,
-                      style: textTheme.headlineSmall?.copyWith(
+                  child: Flex.vertical(
+                    mainAxisAlignment: .center,
+                    crossAxisAlignment: .center,
+                    spacing: 12.0,
+                    children: [
+                      Icon(
+                        app.icon,
+                        size: 72.0,
+                        opticalSize: 48.0,
                         color: Colors.white,
                       ),
-                    ),
-                    Text(
-                      "Screenshot ${widget.index + 1}",
-                      style: textTheme.titleMedium?.copyWith(
-                        color: Colors.white70,
+                      Text(
+                        app.name,
+                        style: typescaleTheme.headlineSmallEmphasized
+                            .toTextStyle(color: Colors.white),
                       ),
-                    ),
-                  ],
+                      Text(
+                        "Screenshot ${widget.index + 1}",
+                        style: typescaleTheme.titleMedium.toTextStyle(
+                          color: Colors.white.withValues(alpha: 0.78),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
         Positioned(
-          right: 16.0,
-          bottom: 24.0,
-          child: Row(
+          right: padding.right + 16.0,
+          bottom: padding.bottom + 24.0,
+          child: Flex.horizontal(
+            mainAxisSize: .min,
             spacing: 8.0,
             children: [
-              IconButton.filledTonal(
-                tooltip: "Zoom out",
-                onPressed: _scale > 1.0 ? () => _setScale(_scale - 0.5) : null,
-                icon: const Icon(Icons.zoom_out),
+              SizedTouchTarget(
+                minimumSize: const .square(48.0),
+                child: IconButton(
+                  style: LegacyThemeFactory.createIconButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    color: .tonal,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  tooltip: "Zoom out",
+                  onPressed: _scale > 1.0
+                      ? () => _setScale(_scale - 0.5)
+                      : null,
+                  icon: const Icon(MaterialSymbols.zoom_out_rounded),
+                ),
               ),
-              IconButton.filledTonal(
-                tooltip: "Zoom in",
-                onPressed: _scale < 4.0 ? () => _setScale(_scale + 0.5) : null,
-                icon: const Icon(Icons.zoom_in),
+              SizedTouchTarget(
+                minimumSize: const .square(48.0),
+                child: IconButton(
+                  style: LegacyThemeFactory.createIconButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    color: .tonal,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  tooltip: "Zoom in",
+                  onPressed: _scale < 4.0
+                      ? () => _setScale(_scale + 0.5)
+                      : null,
+                  icon: const Icon(MaterialSymbols.zoom_in_rounded),
+                ),
               ),
             ],
           ),
@@ -1219,94 +2005,175 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
 // Reusable UI components (App icon + 5-state Download/Install button)
 // ---------------------------------------------------------------------------
 
-class _AppIconTile extends StatelessWidget {
-  const new({required this.app, required this.size});
-
-  final _AppItem app;
-  final double size;
-
+class const _AppIconTile({
+  required final PrototypeAppItem app,
+  required final double size,
+}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: app.color,
-      borderRadius: .circular(size * 0.24),
-    ),
-    child: Icon(app.icon, size: size * 0.52, color: Colors.white),
-  );
+  Widget build(BuildContext context) {
+    final shapeTheme = ShapeTheme.of(context);
+    final corner = size >= 72.0
+        ? shapeTheme.cornerLarge
+        : shapeTheme.cornerMedium;
+    return SizedBox.square(
+      dimension: size,
+      child: Surface(
+        clipBehavior: .antiAlias,
+        shape: shapeTheme.applyCorner(corner: corner),
+        color: app.color,
+        child: Align.center(
+          child: Icon(
+            app.icon,
+            size: size * 0.52,
+            opticalSize: (size * 0.52).clamp(20.0, 48.0),
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _InstallActionButton extends StatelessWidget {
-  const new({required this.app, required this.compact});
-
-  final _AppItem app;
-  final bool compact;
-
-  void _showOpenSnackBar(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text("Opening ${app.name}...")));
-  }
+class const _InstallActionButton({
+  required final PrototypeAppItem app,
+  required final bool compact,
+}) extends StatelessWidget {
+  void _openApp() => Toast.show("Opening ${app.name}...", cancelCurrent: true);
 
   @override
   Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
     final store = _InstallStoreScope.of(context);
     final status = store.statusOf(app.id);
 
+    ButtonStyle buttonStyle({
+      required ButtonColor color,
+      ButtonSize size = .small,
+    }) => LegacyThemeFactory.createButtonStyle(
+      colorTheme: colorTheme,
+      elevationTheme: elevationTheme,
+      shapeTheme: shapeTheme,
+      stateTheme: stateTheme,
+      typescaleTheme: typescaleTheme,
+      size: size,
+      color: color,
+      tapTargetSize: .shrinkWrap,
+    );
+
     if (compact) {
-      return switch (status) {
-        .notInstalled => FilledButton.tonal(
-          onPressed: () => store.startDownload(app.id),
-          child: const Text("Download"),
-        ),
-        .downloading => OutlinedButton(
-          onPressed: () => store.cancelDownload(app.id),
-          child: const Text("Cancel"),
-        ),
-        .downloaded => FilledButton(
-          onPressed: () => store.install(app.id),
-          child: const Text("Install"),
-        ),
-        .installed => FilledButton.tonal(
-          onPressed: () => _showOpenSnackBar(context),
-          child: const Text("Open"),
-        ),
-      };
+      return SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: switch (status) {
+          .notInstalled => FilledButton(
+            style: buttonStyle(color: .tonal),
+            onPressed: () => store.startDownload(app.id),
+            child: const Text("Download"),
+          ),
+          .downloading => OutlinedButton(
+            style: buttonStyle(color: .outlined),
+            onPressed: () => store.cancelDownload(app.id),
+            child: const Text("Cancel"),
+          ),
+          .downloaded => FilledButton(
+            style: buttonStyle(color: .filled),
+            onPressed: () => store.install(app.id),
+            child: const Text("Install"),
+          ),
+          .installed => OutlinedButton(
+            style: buttonStyle(color: .outlined),
+            onPressed: _openApp,
+            child: const Text("Open"),
+          ),
+        },
+      );
     }
 
     return switch (status) {
-      .notInstalled => FilledButton.icon(
-        onPressed: () => store.startDownload(app.id),
-        icon: const Icon(Icons.download),
-        label: const Text("Download"),
-      ),
-      .downloading => OutlinedButton.icon(
-        onPressed: () => store.cancelDownload(app.id),
-        icon: const SizedBox.square(
-          dimension: 16.0,
-          child: CircularProgressIndicator(strokeWidth: 2.0),
+      .notInstalled => SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: FilledButton(
+          style: buttonStyle(color: .filled, size: .medium),
+          onPressed: () => store.startDownload(app.id),
+          child: const Flex.horizontal(
+            mainAxisSize: .min,
+            spacing: 8.0,
+            children: [
+              Icon(
+                MaterialSymbols.download_rounded,
+                size: 20.0,
+                opticalSize: 20.0,
+              ),
+              Text("Download"),
+            ],
+          ),
         ),
-        label: const Text("Cancel"),
       ),
-      .downloaded => FilledButton.icon(
-        onPressed: () => store.install(app.id),
-        icon: const Icon(Icons.install_mobile),
-        label: const Text("Install"),
+      .downloading => SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: OutlinedButton(
+          style: buttonStyle(color: .outlined, size: .medium),
+          onPressed: () => store.cancelDownload(app.id),
+          child: Flex.horizontal(
+            mainAxisSize: .min,
+            spacing: 10.0,
+            children: [
+              SizedBox.square(
+                dimension: 18.0,
+                child: CircularProgressIndicator(
+                  value: null,
+                  strokeWidth: 2.0,
+                  color: colorTheme.onSurfaceVariant,
+                ),
+              ),
+              const Text("Cancel"),
+            ],
+          ),
+        ),
       ),
-      .installed => Row(
+      .downloaded => SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: FilledButton(
+          style: buttonStyle(color: .filled, size: .medium),
+          onPressed: () => store.install(app.id),
+          child: const Flex.horizontal(
+            mainAxisSize: .min,
+            spacing: 8.0,
+            children: [
+              Icon(
+                MaterialSymbols.install_mobile_rounded,
+                size: 20.0,
+                opticalSize: 20.0,
+              ),
+              Text("Install"),
+            ],
+          ),
+        ),
+      ),
+      .installed => Flex.horizontal(
         spacing: 12.0,
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => store.uninstall(app.id),
-              child: const Text("Uninstall"),
+          Flexible.tight(
+            child: SizedTouchTarget(
+              minimumSize: const .square(48.0),
+              child: OutlinedButton(
+                style: buttonStyle(color: .outlined, size: .medium),
+                onPressed: () => store.uninstall(app.id),
+                child: const Text("Uninstall"),
+              ),
             ),
           ),
-          Expanded(
-            child: FilledButton(
-              onPressed: () => _showOpenSnackBar(context),
-              child: const Text("Open"),
+          Flexible.tight(
+            child: SizedTouchTarget(
+              minimumSize: const .square(48.0),
+              child: FilledButton(
+                style: buttonStyle(color: .filled, size: .medium),
+                onPressed: _openApp,
+                child: const Text("Open"),
+              ),
             ),
           ),
         ],
