@@ -710,6 +710,214 @@ class _PrototypeAppBarState extends State<_PrototypeAppBar> {
   static const _height = 64.0;
 }
 
+class const _SearchSliverAppBar({
+  final Widget? leading,
+  required final Widget searchBar,
+  final Widget? trailing,
+  final PreferredSizeWidget? bottom,
+}) extends StatefulWidget {
+  @override
+  State<_SearchSliverAppBar> createState() => _SearchSliverAppBarState();
+}
+
+class _SearchSliverAppBarState extends State<_SearchSliverAppBar> {
+  late EdgeInsets _padding;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _padding = MediaQuery.paddingOf(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomHeight = widget.bottom?.preferredSize.height ?? 0.0;
+    final extent = _padding.top + _height + bottomHeight;
+    return SliverHeader(
+      minExtent: extent,
+      maxExtent: extent,
+      pinned: true,
+      builder: (context, shrinkOffset, overlapsContent) {
+        final colorTheme = ColorTheme.of(context);
+        return SizedBox(
+          width: .infinity,
+          height: extent,
+          child: Surface(
+            color: colorTheme.surfaceContainer,
+            child: Padding(
+              padding: .fromLTRB(
+                _padding.left + 8.0,
+                _padding.top,
+                _padding.right + 8.0,
+                0.0,
+              ),
+              child: Flex.vertical(
+                crossAxisAlignment: .stretch,
+                children: [
+                  SizedBox(
+                    height: _height,
+                    child: SearchAppBarRowLayout(
+                      leading: switch (widget.leading) {
+                        final leading? => Padding(
+                          padding: const .only(right: 8.0),
+                          child: leading,
+                        ),
+                        null => null,
+                      },
+                      searchBar: widget.searchBar,
+                      trailing: switch (widget.trailing) {
+                        final trailing? => Padding(
+                          padding: const .only(left: 8.0),
+                          child: trailing,
+                        ),
+                        null => null,
+                      },
+                    ),
+                  ),
+                  if (widget.bottom case final bottom?)
+                    SizedBox(
+                      width: .infinity,
+                      height: bottomHeight,
+                      child: bottom,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static const _height = 64.0;
+}
+
+class const _SearchBar({
+  required final String hintText,
+  required final VoidCallback onTap,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    final shape = shapeTheme.applyCorner(corner: shapeTheme.cornerFull);
+    return SizedBox(
+      height: 56.0,
+      child: Surface(
+        clipBehavior: .antiAlias,
+        shape: shape,
+        color: colorTheme.surfaceContainerHighest,
+        child: InkWell(
+          customBorder: shape,
+          overlayColor: WidgetStateLayerColor(
+            color: WidgetStatePropertyAll(colorTheme.onSurface),
+            opacity: stateTheme.asWidgetStateLayerOpacity,
+          ),
+          onTap: onTap,
+          child: Flex.horizontal(
+            children: [
+              const SizedBox(width: 16.0),
+              SearchSparkIcon(
+                opticalSize: 20.0,
+                size: 20.0,
+                color: colorTheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12.0),
+              Flexible.tight(
+                child: Text(
+                  hintText,
+                  style: typescaleTheme.bodyLarge.toTextStyle(
+                    color: colorTheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: .ellipsis,
+                ),
+              ),
+              const SizedBox(width: 16.0),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _FilterInputBar({
+  required final TextEditingController controller,
+  required final String query,
+  required final String hintText,
+  required final ValueChanged<String> onChanged,
+  required final VoidCallback onClear,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return SizedBox(
+      height: 56.0,
+      child: Surface(
+        clipBehavior: .antiAlias,
+        shape: shapeTheme.applyCorner(corner: shapeTheme.cornerFull),
+        color: colorTheme.surfaceContainerHighest,
+        child: Flex.horizontal(
+          children: [
+            const SizedBox(width: 16.0),
+            SearchSparkIcon(
+              opticalSize: 20.0,
+              size: 20.0,
+              color: colorTheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12.0),
+            Flexible.tight(
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                textInputAction: .search,
+                style: typescaleTheme.bodyLarge.toTextStyle(
+                  color: colorTheme.onSurface,
+                ),
+                decoration: InputDecoration(
+                  border: .none,
+                  isDense: true,
+                  hintText: hintText,
+                  hintStyle: typescaleTheme.bodyLarge.toTextStyle(
+                    color: colorTheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+            if (query.isNotEmpty) ...[
+              SizedTouchTarget(
+                minimumSize: const .square(48.0),
+                child: IconButton(
+                  style: LegacyThemeFactory.createIconButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    color: .standard,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  tooltip: "Clear filter",
+                  onPressed: onClear,
+                  icon: const Icon(MaterialSymbols.close_rounded),
+                ),
+              ),
+              const SizedBox(width: 4.0),
+            ] else
+              const SizedBox(width: 16.0),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class const _BackIconButton({required final VoidCallback onPressed})
     extends StatelessWidget {
   @override
@@ -863,32 +1071,27 @@ class StoreScreen extends StatefulWidget {
 }
 
 class _StoreScreenState extends State<StoreScreen> {
-  final _searchController = TextEditingController();
   _ScreenState _screenState = .content;
-  String _searchQuery = "";
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  List<PrototypeAppItem> get _filteredApps => _apps.where((app) {
-    if (widget.category case final category?
-        when app.categorySlug != category.slug) {
-      return false;
-    }
-    if (_searchQuery.trim().isEmpty) return true;
-    final q = _searchQuery.trim().toLowerCase();
-    return app.name.toLowerCase().contains(q) ||
-        app.shortDescription.toLowerCase().contains(q);
-  }).toList();
+  List<PrototypeAppItem> get _visibleApps => switch (widget.category) {
+    final category? =>
+      _apps.where((app) => app.categorySlug == category.slug).toList(),
+    null => _apps,
+  };
 
   Future<void> _onRefresh() async {
     await Future<void>.delayed(const Duration(milliseconds: 800));
     if (mounted) {
       setState(() => _screenState = .content);
     }
+  }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AppSearchScreen(category: widget.category),
+      ),
+    );
   }
 
   void _openCategories() {
@@ -911,7 +1114,7 @@ class _StoreScreenState extends State<StoreScreen> {
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
-    final apps = _filteredApps;
+    final apps = _visibleApps;
 
     return Scaffold(
       body: DefaultPullToRefresh(
@@ -923,68 +1126,21 @@ class _StoreScreenState extends State<StoreScreen> {
           slivers: [
             ListenableBuilder(
               listenable: controller,
-              builder: (context, _) => _PrototypeAppBar(
+              builder: (context, _) => _SearchSliverAppBar(
                 leading: widget.category != null
                     ? _BackIconButton(onPressed: () => Navigator.pop(context))
                     : null,
-                title: switch (widget.category) {
-                  final category? => Text(
-                    category.name,
-                    style: typescaleTheme.titleLarge.toTextStyle(
-                      color: colorTheme.onSurface,
-                    ),
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                  ),
-                  null => Text(
-                    "ITMO.Market",
-                    style: typescaleTheme.titleLargeEmphasized
-                        .copyWith(
-                          font: ["Google Sans Flex"],
-                          wght: 1000.0,
-                          wdth: 100.0,
-                          rond: 100.0,
-                        )
-                        .toTextStyle(color: colorTheme.primary),
-                  ),
-                },
-                actions: [
-                  if (widget.category == null)
-                    SizedTouchTarget(
-                      minimumSize: const .square(48.0),
-                      child: FilledButton(
-                        style: LegacyThemeFactory.createButtonStyle(
-                          colorTheme: colorTheme,
-                          elevationTheme: elevationTheme,
-                          shapeTheme: shapeTheme,
-                          stateTheme: stateTheme,
-                          typescaleTheme: typescaleTheme,
-                          size: .small,
-                          color: .filled,
-                          containerColor: colorTheme.surfaceContainerHighest,
-                          contentColor: colorTheme.onSurfaceVariant,
-                          tapTargetSize: .shrinkWrap,
-                        ),
-                        onPressed: _openCategories,
-                        child: const Flex.horizontal(
-                          mainAxisSize: .min,
-                          spacing: 8.0,
-                          children: [
-                            Icon(
-                              MaterialSymbols.category_rounded,
-                              size: 20.0,
-                              opticalSize: 20.0,
-                            ),
-                            Text("Categories"),
-                          ],
-                        ),
-                      ),
-                    ),
-                  _ScreenStateMenu(
-                    current: _screenState,
-                    onChanged: (state) => setState(() => _screenState = state),
-                  ),
-                ],
+                searchBar: _SearchBar(
+                  hintText: switch (widget.category) {
+                    final category? => "Search in ${category.name}",
+                    null => "Search apps",
+                  },
+                  onTap: _openSearch,
+                ),
+                trailing: _ScreenStateMenu(
+                  current: _screenState,
+                  onChanged: (state) => setState(() => _screenState = state),
+                ),
                 bottom: _buildPullToRefreshBottom(context, controller),
               ),
             ),
@@ -1007,20 +1163,69 @@ class _StoreScreenState extends State<StoreScreen> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: .fromLTRB(
-                      padding.left + 8.0,
-                      4.0,
-                      padding.right + 8.0,
+                      padding.left + 16.0,
                       8.0,
+                      padding.right + 16.0,
+                      12.0,
                     ),
-                    child: _PrototypeSearchField(
-                      controller: _searchController,
-                      query: _searchQuery,
-                      onChanged: (value) =>
-                          setState(() => _searchQuery = value),
-                      onClear: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = "");
-                      },
+                    child: Flex.horizontal(
+                      spacing: 12.0,
+                      children: [
+                        Flexible.tight(
+                          child: switch (widget.category) {
+                            final category? => Text(
+                              category.name,
+                              style: typescaleTheme.headlineSmallEmphasized
+                                  .toTextStyle(color: colorTheme.onSurface),
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                            ),
+                            null => Text(
+                              "ITMO.Market",
+                              style: typescaleTheme.titleLargeEmphasized
+                                  .copyWith(
+                                    font: ["Google Sans Flex"],
+                                    wght: 1000.0,
+                                    wdth: 100.0,
+                                    rond: 100.0,
+                                  )
+                                  .toTextStyle(color: colorTheme.primary),
+                            ),
+                          },
+                        ),
+                        if (widget.category == null)
+                          SizedTouchTarget(
+                            minimumSize: const .square(48.0),
+                            child: FilledButton(
+                              style: LegacyThemeFactory.createButtonStyle(
+                                colorTheme: colorTheme,
+                                elevationTheme: elevationTheme,
+                                shapeTheme: shapeTheme,
+                                stateTheme: stateTheme,
+                                typescaleTheme: typescaleTheme,
+                                size: .small,
+                                color: .filled,
+                                containerColor:
+                                    colorTheme.surfaceContainerHighest,
+                                contentColor: colorTheme.onSurfaceVariant,
+                                tapTargetSize: .shrinkWrap,
+                              ),
+                              onPressed: _openCategories,
+                              child: const Flex.horizontal(
+                                mainAxisSize: .min,
+                                spacing: 8.0,
+                                children: [
+                                  Icon(
+                                    MaterialSymbols.category_rounded,
+                                    size: 20.0,
+                                    opticalSize: 20.0,
+                                  ),
+                                  Text("Categories"),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
@@ -1068,12 +1273,74 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 }
 
-class const _PrototypeSearchField({
-  required final TextEditingController controller,
-  required final String query,
-  required final ValueChanged<String> onChanged,
-  required final VoidCallback onClear,
-}) extends StatelessWidget {
+// ---------------------------------------------------------------------------
+// 2b. App Search View (opened by tapping the Search Bar on StoreScreen)
+// ---------------------------------------------------------------------------
+
+class AppSearchScreen extends StatefulWidget {
+  const new({super.key, this.category});
+
+  final PrototypeCategory? category;
+
+  @override
+  State<AppSearchScreen> createState() => _AppSearchScreenState();
+}
+
+class _AppSearchScreenState extends State<AppSearchScreen> {
+  final _searchController = TextEditingController();
+  String _query = "";
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<PrototypeAppItem> get _scopedApps => switch (widget.category) {
+    final category? =>
+      _apps.where((app) => app.categorySlug == category.slug).toList(),
+    null => _apps,
+  };
+
+  List<String> get _suggestions => switch (widget.category) {
+    final category? =>
+      _apps
+          .where((app) => app.categorySlug == category.slug)
+          .map((app) => app.name)
+          .toList(),
+    null => const ["Finance", "Campus", "Scanner", "Games", "Maps"],
+  };
+
+  List<PrototypeAppItem> get _results {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    return _scopedApps.where((app) {
+      final category = _categoryBySlug(app.categorySlug);
+      return app.name.toLowerCase().contains(q) ||
+          app.developer.toLowerCase().contains(q) ||
+          app.shortDescription.toLowerCase().contains(q) ||
+          category.name.toLowerCase().contains(q);
+    }).toList();
+  }
+
+  void _applySuggestion(String suggestion) {
+    _searchController
+      ..text = suggestion
+      ..selection = TextSelection.collapsed(offset: suggestion.length);
+    setState(() => _query = suggestion);
+  }
+
+  void _clearQuery() {
+    _searchController.clear();
+    setState(() => _query = "");
+  }
+
+  void _openAppDetail(PrototypeAppItem app) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => AppDetailScreen(app: app)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorTheme = ColorTheme.of(context);
@@ -1081,61 +1348,189 @@ class const _PrototypeSearchField({
     final shapeTheme = ShapeTheme.of(context);
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
-    return SizedBox(
-      width: .infinity,
-      height: 56.0,
-      child: Surface(
-        clipBehavior: .antiAlias,
-        shape: shapeTheme.applyCorner(corner: shapeTheme.cornerFull),
-        color: colorTheme.surfaceContainerHighest,
-        child: Flex.horizontal(
-          children: [
-            const SizedBox(width: 16.0),
-            SearchSparkIcon(
-              opticalSize: 20.0,
-              size: 20.0,
-              color: colorTheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 12.0),
-            Flexible.tight(
-              child: TextField(
-                controller: controller,
-                onChanged: onChanged,
-                style: typescaleTheme.bodyLarge.toTextStyle(
-                  color: colorTheme.onSurface,
-                ),
-                decoration: InputDecoration(
-                  border: .none,
-                  isDense: true,
-                  hintText: "Search apps",
-                  hintStyle: typescaleTheme.bodyLarge.toTextStyle(
-                    color: colorTheme.onSurfaceVariant,
-                  ),
+    final padding = MediaQuery.paddingOf(context);
+    final trimmedQuery = _query.trim();
+    final results = _results;
+    final suggestions = _suggestions;
+
+    return Scaffold(
+      backgroundColor: colorTheme.surfaceContainerHigh,
+      body: Flex.vertical(
+        crossAxisAlignment: .stretch,
+        children: [
+          Surface(
+            color: colorTheme.surfaceContainerHigh,
+            child: Padding(
+              padding: .fromLTRB(
+                padding.left + 8.0,
+                padding.top,
+                padding.right + 8.0,
+                0.0,
+              ),
+              child: SizedBox(
+                height: 64.0,
+                child: Flex.horizontal(
+                  spacing: 8.0,
+                  children: [
+                    _BackIconButton(onPressed: () => Navigator.pop(context)),
+                    Flexible.tight(
+                      child: TextField(
+                        controller: _searchController,
+                        autofocus: true,
+                        textInputAction: .search,
+                        onChanged: (value) => setState(() => _query = value),
+                        style: typescaleTheme.bodyLarge.toTextStyle(
+                          color: colorTheme.onSurface,
+                        ),
+                        decoration: InputDecoration(
+                          border: .none,
+                          isDense: true,
+                          hintText: switch (widget.category) {
+                            final category? => "Search in ${category.name}",
+                            null => "Search apps",
+                          },
+                          hintStyle: typescaleTheme.bodyLarge.toTextStyle(
+                            color: colorTheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_query.isNotEmpty)
+                      SizedTouchTarget(
+                        minimumSize: const .square(48.0),
+                        child: IconButton(
+                          style: LegacyThemeFactory.createIconButtonStyle(
+                            colorTheme: colorTheme,
+                            elevationTheme: elevationTheme,
+                            shapeTheme: shapeTheme,
+                            stateTheme: stateTheme,
+                            color: .standard,
+                            tapTargetSize: .shrinkWrap,
+                          ),
+                          tooltip: "Clear search",
+                          onPressed: _clearQuery,
+                          icon: const Icon(MaterialSymbols.close_rounded),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
-            if (query.isNotEmpty) ...[
-              SizedTouchTarget(
-                minimumSize: const .square(48.0),
-                child: IconButton(
-                  style: LegacyThemeFactory.createIconButtonStyle(
-                    colorTheme: colorTheme,
-                    elevationTheme: elevationTheme,
-                    shapeTheme: shapeTheme,
-                    stateTheme: stateTheme,
-                    color: .standard,
-                    tapTargetSize: .shrinkWrap,
+          ),
+          const Divider(height: 1.0),
+          Flexible.tight(
+            child: trimmedQuery.isEmpty
+                ? CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: .fromLTRB(
+                            padding.left + 16.0,
+                            16.0,
+                            padding.right + 16.0,
+                            8.0,
+                          ),
+                          child: Text(
+                            "Suggestions",
+                            style: typescaleTheme.titleSmall.toTextStyle(
+                              color: colorTheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: .fromLTRB(
+                          padding.left + 8.0,
+                          0.0,
+                          padding.right + 8.0,
+                          padding.bottom + 16.0,
+                        ),
+                        sliver: SliverList.separated(
+                          itemCount: suggestions.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 2.0),
+                          itemBuilder: (context, index) {
+                            final suggestion = suggestions[index];
+                            return ListItemContainer(
+                              isFirst: index == 0,
+                              isLast: index == suggestions.length - 1,
+                              child: ListItemInteraction(
+                                onTap: () => _applySuggestion(suggestion),
+                                child: ListItemLayout(
+                                  leading: const SearchSparkIcon(
+                                    opticalSize: 20.0,
+                                    size: 20.0,
+                                  ),
+                                  label: Text(
+                                    suggestion,
+                                    maxLines: 1,
+                                    overflow: .ellipsis,
+                                  ),
+                                  trailing: const Icon(
+                                    MaterialSymbols.north_west_rounded,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  )
+                : results.isEmpty
+                ? Align.center(
+                    child: Padding(
+                      padding: const .all(24.0),
+                      child: Flex.vertical(
+                        mainAxisSize: .min,
+                        crossAxisAlignment: .center,
+                        spacing: 12.0,
+                        children: [
+                          SearchSparkIcon(
+                            opticalSize: 32.0,
+                            size: 32.0,
+                            color: colorTheme.onSurfaceVariant,
+                          ),
+                          Text(
+                            'No apps found for "$trimmedQuery".',
+                            style: typescaleTheme.bodyLarge.toTextStyle(
+                              color: colorTheme.onSurfaceVariant,
+                            ),
+                            textAlign: .center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : CustomScrollView(
+                    slivers: [
+                      SliverPadding(
+                        padding: .fromLTRB(
+                          padding.left + 8.0,
+                          12.0,
+                          padding.right + 8.0,
+                          padding.bottom + 16.0,
+                        ),
+                        sliver: SliverList.separated(
+                          itemCount: results.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 2.0),
+                          itemBuilder: (context, index) {
+                            final app = results[index];
+                            return _AppListItem(
+                              key: ValueKey(app.id),
+                              app: app,
+                              isFirst: index == 0,
+                              isLast: index == results.length - 1,
+                              onTap: () => _openAppDetail(app),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                  tooltip: "Clear search",
-                  onPressed: onClear,
-                  icon: const Icon(MaterialSymbols.close_rounded),
-                ),
-              ),
-              const SizedBox(width: 4.0),
-            ] else
-              const SizedBox(width: 16.0),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1184,7 +1579,23 @@ class CategoriesScreen extends StatefulWidget {
 }
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
+  final _filterController = TextEditingController();
   _ScreenState _screenState = .content;
+  String _filterQuery = "";
+
+  @override
+  void dispose() {
+    _filterController.dispose();
+    super.dispose();
+  }
+
+  List<PrototypeCategory> get _filteredCategories {
+    final q = _filterQuery.trim().toLowerCase();
+    if (q.isEmpty) return _categories;
+    return _categories
+        .where((category) => category.name.toLowerCase().contains(q))
+        .toList();
+  }
 
   Future<void> _onRefresh() async {
     await Future<void>.delayed(const Duration(milliseconds: 800));
@@ -1205,6 +1616,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final shapeTheme = ShapeTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
+    final categories = _filteredCategories;
 
     return Scaffold(
       body: DefaultPullToRefresh(
@@ -1216,22 +1628,24 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           slivers: [
             ListenableBuilder(
               listenable: controller,
-              builder: (context, _) => _PrototypeAppBar(
+              builder: (context, _) => _SearchSliverAppBar(
                 leading: _BackIconButton(
                   onPressed: () => Navigator.pop(context),
                 ),
-                title: Text(
-                  "Categories",
-                  style: typescaleTheme.titleLarge.toTextStyle(
-                    color: colorTheme.onSurface,
-                  ),
+                searchBar: _FilterInputBar(
+                  controller: _filterController,
+                  query: _filterQuery,
+                  hintText: "Filter categories",
+                  onChanged: (value) => setState(() => _filterQuery = value),
+                  onClear: () {
+                    _filterController.clear();
+                    setState(() => _filterQuery = "");
+                  },
                 ),
-                actions: [
-                  _ScreenStateMenu(
-                    current: _screenState,
-                    onChanged: (state) => setState(() => _screenState = state),
-                  ),
-                ],
+                trailing: _ScreenStateMenu(
+                  current: _screenState,
+                  onChanged: (state) => setState(() => _screenState = state),
+                ),
                 bottom: _buildPullToRefreshBottom(context, controller),
               ),
             ),
@@ -1251,56 +1665,85 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 ),
               ],
               .content => [
-                SliverPadding(
-                  padding: .fromLTRB(
-                    padding.left + 8.0,
-                    4.0,
-                    padding.right + 8.0,
-                    padding.bottom + 16.0,
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: .fromLTRB(
+                      padding.left + 16.0,
+                      8.0,
+                      padding.right + 16.0,
+                      12.0,
+                    ),
+                    child: Text(
+                      "Categories",
+                      style: typescaleTheme.headlineSmallEmphasized.toTextStyle(
+                        color: colorTheme.onSurface,
+                      ),
+                    ),
                   ),
-                  sliver: SliverList.separated(
-                    itemCount: _categories.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 2.0),
-                    itemBuilder: (context, index) {
-                      final category = _categories[index];
-                      final count = _appCountForCategory(category.slug);
-                      return ListItemContainer(
-                        isFirst: index == 0,
-                        isLast: index == _categories.length - 1,
-                        child: ListItemInteraction(
-                          onTap: () => _openCategory(category),
-                          child: ListItemLayout(
-                            leading: SizedBox.square(
-                              dimension: 40.0,
-                              child: Surface(
-                                clipBehavior: .antiAlias,
-                                shape: shapeTheme.applyCorner(
-                                  corner: shapeTheme.cornerFull,
-                                ),
-                                color: colorTheme.secondaryContainer,
-                                child: Align.center(
-                                  child: Icon(
-                                    category.icon,
-                                    size: 20.0,
-                                    opticalSize: 20.0,
-                                    color: colorTheme.onSecondaryContainer,
+                ),
+                if (categories.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Align.center(
+                      child: Text(
+                        "No matching categories.",
+                        style: typescaleTheme.bodyLarge.toTextStyle(
+                          color: colorTheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SliverPadding(
+                    padding: .fromLTRB(
+                      padding.left + 8.0,
+                      0.0,
+                      padding.right + 8.0,
+                      padding.bottom + 16.0,
+                    ),
+                    sliver: SliverList.separated(
+                      itemCount: categories.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+                      itemBuilder: (context, index) {
+                        final category = categories[index];
+                        final count = _appCountForCategory(category.slug);
+                        return ListItemContainer(
+                          isFirst: index == 0,
+                          isLast: index == categories.length - 1,
+                          child: ListItemInteraction(
+                            onTap: () => _openCategory(category),
+                            child: ListItemLayout(
+                              leading: SizedBox.square(
+                                dimension: 40.0,
+                                child: Surface(
+                                  clipBehavior: .antiAlias,
+                                  shape: shapeTheme.applyCorner(
+                                    corner: shapeTheme.cornerFull,
+                                  ),
+                                  color: colorTheme.secondaryContainer,
+                                  child: Align.center(
+                                    child: Icon(
+                                      category.icon,
+                                      size: 20.0,
+                                      opticalSize: 20.0,
+                                      color: colorTheme.onSecondaryContainer,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            label: Text(category.name),
-                            supporting: Text(
-                              count == 1 ? "1 app" : "$count apps",
-                            ),
-                            trailing: const Icon(
-                              MaterialSymbols.chevron_right_rounded,
+                              label: Text(category.name),
+                              supporting: Text(
+                                count == 1 ? "1 app" : "$count apps",
+                              ),
+                              trailing: const Icon(
+                                MaterialSymbols.chevron_right_rounded,
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
-                ),
               ],
             },
           ],
