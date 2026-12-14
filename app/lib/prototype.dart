@@ -792,52 +792,34 @@ class _SearchSliverAppBarState extends State<_SearchSliverAppBar> {
   static const _height = 64.0;
 }
 
-class const _SearchBar({
-  required final String hintText,
-  required final VoidCallback onTap,
-}) extends StatelessWidget {
+class const _SearchButton({required final VoidCallback onPressed})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
-    final shape = shapeTheme.applyCorner(corner: shapeTheme.cornerFull);
-    return SizedBox(
-      height: 56.0,
-      child: Surface(
-        clipBehavior: .antiAlias,
-        shape: shape,
-        color: colorTheme.surfaceContainerHighest,
-        child: InkWell(
-          customBorder: shape,
-          overlayColor: WidgetStateLayerColor(
-            color: WidgetStatePropertyAll(colorTheme.onSurface),
-            opacity: stateTheme.asWidgetStateLayerOpacity,
-          ),
-          onTap: onTap,
-          child: Flex.horizontal(
-            children: [
-              const SizedBox(width: 16.0),
-              SearchSparkIcon(
-                opticalSize: 20.0,
-                size: 20.0,
-                color: colorTheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 12.0),
-              Flexible.tight(
-                child: Text(
-                  hintText,
-                  style: typescaleTheme.bodyLarge.toTextStyle(
-                    color: colorTheme.onSurfaceVariant,
-                  ),
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                ),
-              ),
-              const SizedBox(width: 16.0),
-            ],
-          ),
+    return SizedTouchTarget(
+      minimumSize: const .square(48.0),
+      child: FilledButton(
+        style: LegacyThemeFactory.createButtonStyle(
+          colorTheme: colorTheme,
+          elevationTheme: elevationTheme,
+          shapeTheme: shapeTheme,
+          stateTheme: stateTheme,
+          typescaleTheme: typescaleTheme,
+          color: .filled,
+          containerColor: colorTheme.surfaceContainerHighest,
+          contentColor: colorTheme.onSurfaceVariant,
+          tapTargetSize: .shrinkWrap,
+        ),
+        onPressed: onPressed,
+        child: const Flex.horizontal(
+          mainAxisSize: .min,
+          spacing: 8.0,
+          children: [SearchSparkIcon(opticalSize: 20.0), Text("Search")],
         ),
       ),
     );
@@ -1126,21 +1108,38 @@ class _StoreScreenState extends State<StoreScreen> {
           slivers: [
             ListenableBuilder(
               listenable: controller,
-              builder: (context, _) => _SearchSliverAppBar(
+              builder: (context, _) => _PrototypeAppBar(
                 leading: widget.category != null
                     ? _BackIconButton(onPressed: () => Navigator.pop(context))
                     : null,
-                searchBar: _SearchBar(
-                  hintText: switch (widget.category) {
-                    final category? => "Search in ${category.name}",
-                    null => "Search apps",
-                  },
-                  onTap: _openSearch,
-                ),
-                trailing: _ScreenStateMenu(
-                  current: _screenState,
-                  onChanged: (state) => setState(() => _screenState = state),
-                ),
+                title: switch (widget.category) {
+                  final category? => Text(
+                    category.name,
+                    style: typescaleTheme.titleLarge.toTextStyle(
+                      color: colorTheme.onSurface,
+                    ),
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                  ),
+                  null => Text(
+                    "ITMO.Market",
+                    style: typescaleTheme.titleLargeEmphasized
+                        .copyWith(
+                          font: ["Google Sans Flex"],
+                          wght: 1000.0,
+                          wdth: 100.0,
+                          rond: 100.0,
+                        )
+                        .toTextStyle(color: colorTheme.primary),
+                  ),
+                },
+                actions: [
+                  _SearchButton(onPressed: _openSearch),
+                  _ScreenStateMenu(
+                    current: _screenState,
+                    onChanged: (state) => setState(() => _screenState = state),
+                  ),
+                ],
                 bottom: _buildPullToRefreshBottom(context, controller),
               ),
             ),
@@ -1160,40 +1159,25 @@ class _StoreScreenState extends State<StoreScreen> {
                 ),
               ],
               .content => [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: .fromLTRB(
-                      padding.left + 16.0,
-                      8.0,
-                      padding.right + 16.0,
-                      12.0,
-                    ),
-                    child: Flex.horizontal(
-                      spacing: 12.0,
-                      children: [
-                        Flexible.tight(
-                          child: switch (widget.category) {
-                            final category? => Text(
-                              category.name,
-                              style: typescaleTheme.headlineSmallEmphasized
+                if (widget.category == null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: .fromLTRB(
+                        padding.left + 16.0,
+                        4.0,
+                        padding.right + 16.0,
+                        8.0,
+                      ),
+                      child: Flex.horizontal(
+                        spacing: 12.0,
+                        children: [
+                          Flexible.tight(
+                            child: Text(
+                              "Apps",
+                              style: typescaleTheme.titleMediumEmphasized
                                   .toTextStyle(color: colorTheme.onSurface),
-                              maxLines: 1,
-                              overflow: .ellipsis,
                             ),
-                            null => Text(
-                              "ITMO.Market",
-                              style: typescaleTheme.titleLargeEmphasized
-                                  .copyWith(
-                                    font: ["Google Sans Flex"],
-                                    wght: 1000.0,
-                                    wdth: 100.0,
-                                    rond: 100.0,
-                                  )
-                                  .toTextStyle(color: colorTheme.primary),
-                            ),
-                          },
-                        ),
-                        if (widget.category == null)
+                          ),
                           SizedTouchTarget(
                             minimumSize: const .square(48.0),
                             child: FilledButton(
@@ -1204,10 +1188,7 @@ class _StoreScreenState extends State<StoreScreen> {
                                 stateTheme: stateTheme,
                                 typescaleTheme: typescaleTheme,
                                 size: .small,
-                                color: .filled,
-                                containerColor:
-                                    colorTheme.surfaceContainerHighest,
-                                contentColor: colorTheme.onSurfaceVariant,
+                                color: .tonal,
                                 tapTargetSize: .shrinkWrap,
                               ),
                               onPressed: _openCategories,
@@ -1225,10 +1206,10 @@ class _StoreScreenState extends State<StoreScreen> {
                               ),
                             ),
                           ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 if (apps.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -1245,7 +1226,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   SliverPadding(
                     padding: .fromLTRB(
                       padding.left + 8.0,
-                      0.0,
+                      widget.category == null ? 0.0 : 4.0,
                       padding.right + 8.0,
                       padding.bottom + 16.0,
                     ),
@@ -1274,7 +1255,7 @@ class _StoreScreenState extends State<StoreScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// 2b. App Search View (opened by tapping the Search Bar on StoreScreen)
+// 2b. App Search View (opened by tapping the Search button on StoreScreen)
 // ---------------------------------------------------------------------------
 
 class AppSearchScreen extends StatefulWidget {
