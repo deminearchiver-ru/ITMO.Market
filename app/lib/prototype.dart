@@ -476,6 +476,7 @@ class const _ScreenStateMenu({
     final typescaleTheme = TypescaleTheme.of(context);
 
     return MenuAnchor(
+      animated: true,
       style: LegacyThemeFactory.createMenuStyle(
         colorTheme: colorTheme,
         elevationTheme: elevationTheme,
