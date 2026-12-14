@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app/flutter.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material/material.dart' show MaterialSymbols;
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
 
 void main() => runApp(const PrototypeApp());
@@ -550,31 +551,6 @@ class const _ScreenStateMenu({
   }
 }
 
-class const _LoadingStateView({final String label = "Loading..."})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colorTheme = ColorTheme.of(context);
-    final typescaleTheme = TypescaleTheme.of(context);
-    return Align.center(
-      child: Flex.vertical(
-        mainAxisSize: .min,
-        crossAxisAlignment: .center,
-        spacing: 16.0,
-        children: [
-          const LoadingIndicator.contained(progress: null),
-          Text(
-            label,
-            style: typescaleTheme.bodyMedium.toTextStyle(
-              color: colorTheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class const _ErrorStateView({required final VoidCallback onRetry})
     extends StatelessWidget {
   @override
@@ -1084,7 +1060,7 @@ class _StoreScreenState extends State<StoreScreen> {
   };
 
   Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) {
       setState(() => _screenState = .content);
     }
@@ -1119,6 +1095,28 @@ class _StoreScreenState extends State<StoreScreen> {
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
     final apps = _visibleApps;
+    final Widget list = SliverPadding(
+      padding: .fromLTRB(
+        padding.left + 8.0,
+        widget.category == null ? 0.0 : 4.0,
+        padding.right + 8.0,
+        padding.bottom + 16.0,
+      ),
+      sliver: SliverList.separated(
+        itemCount: apps.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+        itemBuilder: (context, index) {
+          final app = apps[index];
+          return _AppListItem(
+            key: ValueKey(app.id),
+            app: app,
+            isFirst: index == 0,
+            isLast: index == apps.length - 1,
+            onTap: () => _openAppDetail(app),
+          );
+        },
+      ),
+    );
 
     return Scaffold(
       body: DefaultPullToRefresh(
@@ -1166,12 +1164,6 @@ class _StoreScreenState extends State<StoreScreen> {
               ),
             ),
             ...switch (_screenState) {
-              .loading => [
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _LoadingStateView(label: "Loading apps..."),
-                ),
-              ],
               .error => [
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -1180,7 +1172,7 @@ class _StoreScreenState extends State<StoreScreen> {
                   ),
                 ),
               ],
-              .content => [
+              .content || .loading => [
                 if (widget.category == null)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -1238,7 +1230,7 @@ class _StoreScreenState extends State<StoreScreen> {
                       ),
                     ),
                   ),
-                if (apps.isEmpty)
+                if (apps.isEmpty && _screenState != .loading)
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: Align.center(
@@ -1251,26 +1243,12 @@ class _StoreScreenState extends State<StoreScreen> {
                     ),
                   )
                 else
-                  SliverPadding(
-                    padding: .fromLTRB(
-                      padding.left + 8.0,
-                      widget.category == null ? 0.0 : 4.0,
-                      padding.right + 8.0,
-                      padding.bottom + 16.0,
-                    ),
-                    sliver: SliverList.separated(
-                      itemCount: apps.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 2.0),
-                      itemBuilder: (context, index) {
-                        final app = apps[index];
-                        return _AppListItem(
-                          key: ValueKey(app.id),
-                          app: app,
-                          isFirst: index == 0,
-                          isLast: index == apps.length - 1,
-                          onTap: () => _openAppDetail(app),
-                        );
-                      },
+                  ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) => SliverSkeletonizer(
+                      enabled:
+                          _screenState == .loading || controller.isRefreshing,
+                      child: list,
                     ),
                   ),
               ],
@@ -1615,7 +1593,9 @@ class const _AppListItem({
               ),
             ],
           ),
-          trailing: _InstallActionButton(app: app, compact: true),
+          trailing: Skeleton.ignore(
+            child: _InstallActionButton(app: app, compact: true),
+          ),
         ),
       ),
     );
@@ -1629,27 +1609,29 @@ class const _AppMetricBadge({required final Widget child})
     final colorTheme = ColorTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
-    return SizedBox(
-      height: 24.0,
-      child: Surface(
-        clipBehavior: .antiAlias,
-        shape: shapeTheme.applyCorner(corner: shapeTheme.cornerSmall),
-        color: colorTheme.surfaceContainerLow,
-        child: Padding(
-          padding: const .symmetric(horizontal: 6.0),
-          child: Align.center(
-            widthFactor: 1.0,
-            child: DefaultTextStyle.merge(
-              style: typescaleTheme.bodySmall.toTextStyle(
-                color: colorTheme.onSurfaceVariant,
-              ),
-              child: IconTheme.mergeWithData(
-                data: .from(
+    return Skeleton.unite(
+      child: SizedBox(
+        height: 24.0,
+        child: Surface(
+          clipBehavior: .antiAlias,
+          shape: shapeTheme.applyCorner(corner: shapeTheme.cornerSmall),
+          color: colorTheme.surfaceContainerLow,
+          child: Padding(
+            padding: const .symmetric(horizontal: 6.0),
+            child: Align.center(
+              widthFactor: 1.0,
+              child: DefaultTextStyle.merge(
+                style: typescaleTheme.bodySmall.toTextStyle(
                   color: colorTheme.onSurfaceVariant,
-                  size: 14.0,
-                  opticalSize: 20.0,
                 ),
-                child: child,
+                child: IconTheme.mergeWithData(
+                  data: .from(
+                    color: colorTheme.onSurfaceVariant,
+                    size: 14.0,
+                    opticalSize: 20.0,
+                  ),
+                  child: child,
+                ),
               ),
             ),
           ),
@@ -1690,7 +1672,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) {
       setState(() => _screenState = .content);
     }
@@ -1709,6 +1691,57 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
     final categories = _filteredCategories;
+
+    Widget buildCategoryList(List<PrototypeCategory> items) => SliverPadding(
+      padding: .fromLTRB(
+        padding.left + 8.0,
+        0.0,
+        padding.right + 8.0,
+        padding.bottom + 16.0,
+      ),
+      sliver: SliverList.separated(
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+        itemBuilder: (context, index) {
+          final category = items[index];
+          final count = _appCountForCategory(category.slug);
+          return ListItemContainer(
+            isFirst: index == 0,
+            isLast: index == items.length - 1,
+            child: ListItemInteraction(
+              onTap: () => _openCategory(category),
+              child: ListItemLayout(
+                leading: Skeleton.unite(
+                  child: SizedBox.square(
+                    dimension: 40.0,
+                    child: Surface(
+                      clipBehavior: .antiAlias,
+                      shape: shapeTheme.applyCorner(
+                        corner: shapeTheme.cornerFull,
+                      ),
+                      color: colorTheme.secondaryContainer,
+                      child: Align.center(
+                        child: Icon(
+                          category.icon,
+                          size: 20.0,
+                          opticalSize: 20.0,
+                          color: colorTheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                label: Text(category.name),
+                supporting: Text(count == 1 ? "1 app" : "$count apps"),
+                trailing: const Skeleton.ignore(
+                  child: Icon(MaterialSymbols.chevron_right_rounded),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
 
     return Scaffold(
       body: DefaultPullToRefresh(
@@ -1742,12 +1775,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
               ),
             ),
             ...switch (_screenState) {
-              .loading => [
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _LoadingStateView(label: "Loading categories..."),
-                ),
-              ],
               .error => [
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -1756,7 +1783,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   ),
                 ),
               ],
-              .content => [
+              .content || .loading => [
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: .fromLTRB(
@@ -1773,69 +1800,32 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                     ),
                   ),
                 ),
-                if (categories.isEmpty)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Align.center(
-                      child: Text(
-                        "No matching categories.",
-                        style: typescaleTheme.bodyLarge.toTextStyle(
-                          color: colorTheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: .fromLTRB(
-                      padding.left + 8.0,
-                      0.0,
-                      padding.right + 8.0,
-                      padding.bottom + 16.0,
-                    ),
-                    sliver: SliverList.separated(
-                      itemCount: categories.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 2.0),
-                      itemBuilder: (context, index) {
-                        final category = categories[index];
-                        final count = _appCountForCategory(category.slug);
-                        return ListItemContainer(
-                          isFirst: index == 0,
-                          isLast: index == categories.length - 1,
-                          child: ListItemInteraction(
-                            onTap: () => _openCategory(category),
-                            child: ListItemLayout(
-                              leading: SizedBox.square(
-                                dimension: 40.0,
-                                child: Surface(
-                                  clipBehavior: .antiAlias,
-                                  shape: shapeTheme.applyCorner(
-                                    corner: shapeTheme.cornerFull,
-                                  ),
-                                  color: colorTheme.secondaryContainer,
-                                  child: Align.center(
-                                    child: Icon(
-                                      category.icon,
-                                      size: 20.0,
-                                      opticalSize: 20.0,
-                                      color: colorTheme.onSecondaryContainer,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              label: Text(category.name),
-                              supporting: Text(
-                                count == 1 ? "1 app" : "$count apps",
-                              ),
-                              trailing: const Icon(
-                                MaterialSymbols.chevron_right_rounded,
-                              ),
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) {
+                    final isLoading =
+                        _screenState == .loading || controller.isRefreshing;
+                    if (!isLoading && categories.isEmpty) {
+                      return SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: Align.center(
+                          child: Text(
+                            "No matching categories.",
+                            style: typescaleTheme.bodyLarge.toTextStyle(
+                              color: colorTheme.onSurfaceVariant,
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
+                        ),
+                      );
+                    }
+                    return SliverSkeletonizer(
+                      enabled: isLoading,
+                      child: buildCategoryList(
+                        isLoading ? _categories : categories,
+                      ),
+                    );
+                  },
+                ),
               ],
             },
           ],
@@ -1862,7 +1852,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
   _ScreenState _screenState = .content;
 
   Future<void> _onRefresh() async {
-    await Future<void>.delayed(const Duration(milliseconds: 800));
+    await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) {
       setState(() => _screenState = .content);
     }
@@ -1895,6 +1885,183 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
     final category = _categoryBySlug(app.categorySlug);
     final similarApps = _similarAppsFor(app);
     final sizeMb = (app.sizeKb / 1024.0).toStringAsFixed(1);
+    final Widget detailContent = SliverList.list(
+      children: [
+        Padding(
+          padding: .fromLTRB(
+            padding.left + 8.0,
+            4.0,
+            padding.right + 8.0,
+            16.0,
+          ),
+          child: Surface(
+            clipBehavior: .antiAlias,
+            shape: shapeTheme.applyCorner(corner: shapeTheme.cornerLarge),
+            color: colorTheme.surface,
+            child: Padding(
+              padding: const .all(16.0),
+              child: Flex.vertical(
+                crossAxisAlignment: .stretch,
+                spacing: 16.0,
+                children: [
+                  Flex.horizontal(
+                    crossAxisAlignment: .start,
+                    spacing: 16.0,
+                    children: [
+                      _AppIconTile(app: app, size: 76.0),
+                      Flexible.tight(
+                        child: Flex.vertical(
+                          crossAxisAlignment: .start,
+                          spacing: 4.0,
+                          children: [
+                            Text(
+                              app.name,
+                              style: typescaleTheme.headlineSmallEmphasized
+                                  .toTextStyle(color: colorTheme.onSurface),
+                            ),
+                            Text(
+                              app.developer,
+                              style: typescaleTheme.titleSmall.toTextStyle(
+                                color: colorTheme.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 4.0),
+                            Wrap(
+                              spacing: 8.0,
+                              runSpacing: 6.0,
+                              children: [
+                                _MetaBadge(label: category.name),
+                                _MetaBadge(label: "${app.ageRating}+"),
+                                _MetaBadge(label: "v${app.versionName}"),
+                                _MetaBadge(label: "$sizeMb MB"),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  Skeleton.unite(
+                    child: _InstallActionButton(app: app, compact: false),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: .fromLTRB(
+            padding.left + 16.0,
+            0.0,
+            padding.right + 16.0,
+            12.0,
+          ),
+          child: Skeleton.keep(
+            child: Text(
+              "Screenshots",
+              style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                color: colorTheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          height: 220.0,
+          child: ListView.separated(
+            scrollDirection: .horizontal,
+            padding: .fromLTRB(
+              padding.left + 8.0,
+              0.0,
+              padding.right + 8.0,
+              0.0,
+            ),
+            itemCount: app.screenshotCount,
+            separatorBuilder: (_, _) => const SizedBox(width: 8.0),
+            itemBuilder: (context, index) => _ScreenshotPreviewCard(
+              app: app,
+              index: index,
+              onTap: () => _openScreenshots(index),
+            ),
+          ),
+        ),
+        Padding(
+          padding: .fromLTRB(
+            padding.left + 8.0,
+            16.0,
+            padding.right + 8.0,
+            16.0,
+          ),
+          child: Surface(
+            clipBehavior: .antiAlias,
+            shape: shapeTheme.applyCorner(corner: shapeTheme.cornerLarge),
+            color: colorTheme.surface,
+            child: Padding(
+              padding: const .all(16.0),
+              child: Flex.vertical(
+                crossAxisAlignment: .start,
+                spacing: 8.0,
+                children: [
+                  Skeleton.keep(
+                    child: Text(
+                      "About this app",
+                      style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                        color: colorTheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    app.fullDescription,
+                    style: typescaleTheme.bodyMedium.toTextStyle(
+                      color: colorTheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: .fromLTRB(
+            padding.left + 16.0,
+            0.0,
+            padding.right + 16.0,
+            12.0,
+          ),
+          child: Skeleton.keep(
+            child: Text(
+              "Similar apps",
+              style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                color: colorTheme.onSurface,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: .only(bottom: padding.bottom + 24.0),
+          child: SizedBox(
+            height: 196.0,
+            child: ListView.separated(
+              scrollDirection: .horizontal,
+              padding: .fromLTRB(
+                padding.left + 8.0,
+                0.0,
+                padding.right + 8.0,
+                0.0,
+              ),
+              itemCount: similarApps.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 8.0),
+              itemBuilder: (context, index) {
+                final similar = similarApps[index];
+                return _SimilarAppCard(
+                  app: similar,
+                  onTap: () => _openSimilarApp(similar),
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
 
     return Scaffold(
       body: DefaultPullToRefresh(
@@ -1928,12 +2095,6 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
               ),
             ),
             ...switch (_screenState) {
-              .loading => [
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _LoadingStateView(label: "Loading app details..."),
-                ),
-              ],
               .error => [
                 SliverFillRemaining(
                   hasScrollBody: false,
@@ -1942,193 +2103,13 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                   ),
                 ),
               ],
-              .content => [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: .fromLTRB(
-                      padding.left + 8.0,
-                      4.0,
-                      padding.right + 8.0,
-                      16.0,
-                    ),
-                    child: Surface(
-                      clipBehavior: .antiAlias,
-                      shape: shapeTheme.applyCorner(
-                        corner: shapeTheme.cornerLarge,
-                      ),
-                      color: colorTheme.surface,
-                      child: Padding(
-                        padding: const .all(16.0),
-                        child: Flex.vertical(
-                          crossAxisAlignment: .stretch,
-                          spacing: 16.0,
-                          children: [
-                            Flex.horizontal(
-                              crossAxisAlignment: .start,
-                              spacing: 16.0,
-                              children: [
-                                _AppIconTile(app: app, size: 76.0),
-                                Flexible.tight(
-                                  child: Flex.vertical(
-                                    crossAxisAlignment: .start,
-                                    spacing: 4.0,
-                                    children: [
-                                      Text(
-                                        app.name,
-                                        style: typescaleTheme
-                                            .headlineSmallEmphasized
-                                            .toTextStyle(
-                                              color: colorTheme.onSurface,
-                                            ),
-                                      ),
-                                      Text(
-                                        app.developer,
-                                        style: typescaleTheme.titleSmall
-                                            .toTextStyle(
-                                              color: colorTheme.primary,
-                                            ),
-                                      ),
-                                      const SizedBox(height: 4.0),
-                                      Wrap(
-                                        spacing: 8.0,
-                                        runSpacing: 6.0,
-                                        children: [
-                                          _MetaBadge(label: category.name),
-                                          _MetaBadge(
-                                            label: "${app.ageRating}+",
-                                          ),
-                                          _MetaBadge(
-                                            label: "v${app.versionName}",
-                                          ),
-                                          _MetaBadge(label: "$sizeMb MB"),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            _InstallActionButton(app: app, compact: false),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: .fromLTRB(
-                      padding.left + 16.0,
-                      0.0,
-                      padding.right + 16.0,
-                      12.0,
-                    ),
-                    child: Text(
-                      "Screenshots",
-                      style: typescaleTheme.titleMediumEmphasized.toTextStyle(
-                        color: colorTheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: SizedBox(
-                    height: 220.0,
-                    child: ListView.separated(
-                      scrollDirection: .horizontal,
-                      padding: .fromLTRB(
-                        padding.left + 8.0,
-                        0.0,
-                        padding.right + 8.0,
-                        0.0,
-                      ),
-                      itemCount: app.screenshotCount,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8.0),
-                      itemBuilder: (context, index) => _ScreenshotPreviewCard(
-                        app: app,
-                        index: index,
-                        onTap: () => _openScreenshots(index),
-                      ),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: .fromLTRB(
-                      padding.left + 8.0,
-                      16.0,
-                      padding.right + 8.0,
-                      16.0,
-                    ),
-                    child: Surface(
-                      clipBehavior: .antiAlias,
-                      shape: shapeTheme.applyCorner(
-                        corner: shapeTheme.cornerLarge,
-                      ),
-                      color: colorTheme.surface,
-                      child: Padding(
-                        padding: const .all(16.0),
-                        child: Flex.vertical(
-                          crossAxisAlignment: .start,
-                          spacing: 8.0,
-                          children: [
-                            Text(
-                              "About this app",
-                              style: typescaleTheme.titleMediumEmphasized
-                                  .toTextStyle(color: colorTheme.onSurface),
-                            ),
-                            Text(
-                              app.fullDescription,
-                              style: typescaleTheme.bodyMedium.toTextStyle(
-                                color: colorTheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: .fromLTRB(
-                      padding.left + 16.0,
-                      0.0,
-                      padding.right + 16.0,
-                      12.0,
-                    ),
-                    child: Text(
-                      "Similar apps",
-                      style: typescaleTheme.titleMediumEmphasized.toTextStyle(
-                        color: colorTheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: .only(bottom: padding.bottom + 24.0),
-                    child: SizedBox(
-                      height: 196.0,
-                      child: ListView.separated(
-                        scrollDirection: .horizontal,
-                        padding: .fromLTRB(
-                          padding.left + 8.0,
-                          0.0,
-                          padding.right + 8.0,
-                          0.0,
-                        ),
-                        itemCount: similarApps.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8.0),
-                        itemBuilder: (context, index) {
-                          final similar = similarApps[index];
-                          return _SimilarAppCard(
-                            app: similar,
-                            onTap: () => _openSimilarApp(similar),
-                          );
-                        },
-                      ),
-                    ),
+              .content || .loading => [
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) => SliverSkeletonizer(
+                    enabled:
+                        _screenState == .loading || controller.isRefreshing,
+                    child: detailContent,
                   ),
                 ),
               ],
@@ -2146,16 +2127,18 @@ class const _MetaBadge({required final String label}) extends StatelessWidget {
     final colorTheme = ColorTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
-    return Surface(
-      clipBehavior: .antiAlias,
-      shape: shapeTheme.applyCorner(corner: shapeTheme.cornerSmall),
-      color: colorTheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const .symmetric(horizontal: 8.0, vertical: 4.0),
-        child: Text(
-          label,
-          style: typescaleTheme.labelSmall.toTextStyle(
-            color: colorTheme.onSurfaceVariant,
+    return Skeleton.unite(
+      child: Surface(
+        clipBehavior: .antiAlias,
+        shape: shapeTheme.applyCorner(corner: shapeTheme.cornerSmall),
+        color: colorTheme.surfaceContainerHighest,
+        child: Padding(
+          padding: const .symmetric(horizontal: 8.0, vertical: 4.0),
+          child: Text(
+            label,
+            style: typescaleTheme.labelSmall.toTextStyle(
+              color: colorTheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
@@ -2174,35 +2157,42 @@ class const _ScreenshotPreviewCard({
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     final shape = shapeTheme.applyCorner(corner: shapeTheme.cornerLarge);
-    return SizedBox(
-      width: 132.0,
-      child: Surface(
-        clipBehavior: .antiAlias,
-        shape: shape,
-        color: app.color.withValues(alpha: 0.14),
-        child: InkWell(
-          customBorder: shape,
-          overlayColor: WidgetStateLayerColor(
-            color: WidgetStatePropertyAll(app.color),
-            opacity: stateTheme.asWidgetStateLayerOpacity,
-          ),
-          onTap: onTap,
-          child: Padding(
-            padding: const .all(12.0),
-            child: Flex.vertical(
-              mainAxisAlignment: .center,
-              crossAxisAlignment: .center,
-              spacing: 8.0,
-              children: [
-                Icon(app.icon, size: 36.0, opticalSize: 36.0, color: app.color),
-                Text(
-                  "Screenshot ${index + 1}",
-                  style: typescaleTheme.labelMedium.toTextStyle(
+    return Skeleton.unite(
+      child: SizedBox(
+        width: 132.0,
+        child: Surface(
+          clipBehavior: .antiAlias,
+          shape: shape,
+          color: app.color.withValues(alpha: 0.14),
+          child: InkWell(
+            customBorder: shape,
+            overlayColor: WidgetStateLayerColor(
+              color: WidgetStatePropertyAll(app.color),
+              opacity: stateTheme.asWidgetStateLayerOpacity,
+            ),
+            onTap: onTap,
+            child: Padding(
+              padding: const .all(12.0),
+              child: Flex.vertical(
+                mainAxisAlignment: .center,
+                crossAxisAlignment: .center,
+                spacing: 8.0,
+                children: [
+                  Icon(
+                    app.icon,
+                    size: 36.0,
+                    opticalSize: 36.0,
                     color: app.color,
                   ),
-                  textAlign: .center,
-                ),
-              ],
+                  Text(
+                    "Screenshot ${index + 1}",
+                    style: typescaleTheme.labelMedium.toTextStyle(
+                      color: app.color,
+                    ),
+                    textAlign: .center,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -2260,9 +2250,11 @@ class const _SimilarAppCard({
                   overflow: .ellipsis,
                 ),
                 const Flexible.tight(child: SizedBox.shrink()),
-                SizedBox(
-                  width: .infinity,
-                  child: _InstallActionButton(app: app, compact: true),
+                Skeleton.ignore(
+                  child: SizedBox(
+                    width: .infinity,
+                    child: _InstallActionButton(app: app, compact: true),
+                  ),
                 ),
               ],
             ),
@@ -2551,18 +2543,20 @@ class const _AppIconTile({
     final corner = size >= 72.0
         ? shapeTheme.cornerLarge
         : shapeTheme.cornerMedium;
-    return SizedBox.square(
-      dimension: size,
-      child: Surface(
-        clipBehavior: .antiAlias,
-        shape: shapeTheme.applyCorner(corner: corner),
-        color: app.color,
-        child: Align.center(
-          child: Icon(
-            app.icon,
-            size: size * 0.52,
-            opticalSize: (size * 0.52).clamp(20.0, 48.0),
-            color: Colors.white,
+    return Skeleton.unite(
+      child: SizedBox.square(
+        dimension: size,
+        child: Surface(
+          clipBehavior: .antiAlias,
+          shape: shapeTheme.applyCorner(corner: corner),
+          color: app.color,
+          child: Align.center(
+            child: Icon(
+              app.icon,
+              size: size * 0.52,
+              opticalSize: (size * 0.52).clamp(20.0, 48.0),
+              color: Colors.white,
+            ),
           ),
         ),
       ),
