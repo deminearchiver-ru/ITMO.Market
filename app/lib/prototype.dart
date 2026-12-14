@@ -170,6 +170,8 @@ class const PrototypeAppItem({
   required final String shortDescription,
   required final String fullDescription,
   required final int ageRating,
+  required final double rating,
+  required final String downloads,
   required final String versionName,
   required final int sizeKb,
   required final int screenshotCount,
@@ -222,6 +224,8 @@ const _apps = <PrototypeAppItem>[
         "place. Track expenses by category, split bills with friends, and "
         "receive real-time notifications for every transaction.",
     ageRating: 6,
+    rating: 4.8,
+    downloads: "10M+",
     versionName: "4.2.0",
     sizeKb: 48200,
     screenshotCount: 4,
@@ -238,6 +242,8 @@ const _apps = <PrototypeAppItem>[
         "Set automatic savings targets, monitor exchange rates, and plan "
         "recurring payments with a clean, distraction-free interface.",
     ageRating: 12,
+    rating: 4.6,
+    downloads: "1M+",
     versionName: "2.8.1",
     sizeKb: 31500,
     screenshotCount: 3,
@@ -254,6 +260,8 @@ const _apps = <PrototypeAppItem>[
         "Everything needed for campus life: up-to-date class timetables, "
         "building navigation, exam grades, and quick digital pass access.",
     ageRating: 0,
+    rating: 4.9,
+    downloads: "100K+",
     versionName: "3.5.0",
     sizeKb: 26400,
     screenshotCount: 4,
@@ -270,6 +278,8 @@ const _apps = <PrototypeAppItem>[
         "Scan QR codes, Wi-Fi credentials, and paper documents directly to "
         "PDF. Works completely offline with automatic edge detection.",
     ageRating: 0,
+    rating: 4.7,
+    downloads: "500K+",
     versionName: "1.9.4",
     sizeKb: 14800,
     screenshotCount: 3,
@@ -286,6 +296,8 @@ const _apps = <PrototypeAppItem>[
         "Explore randomly generated dungeons, collect relics, and master "
         "tactical turn-based combat across dozens of hand-crafted biomes.",
     ageRating: 12,
+    rating: 4.5,
+    downloads: "1M+",
     versionName: "1.4.2",
     sizeKb: 89300,
     screenshotCount: 5,
@@ -302,6 +314,8 @@ const _apps = <PrototypeAppItem>[
         "Slide matching tiles to reach 2048 and beyond. Includes undo support, "
         "daily leaderboards, and multiple grid sizes.",
     ageRating: 0,
+    rating: 4.4,
+    downloads: "5M+",
     versionName: "2.1.0",
     sizeKb: 12100,
     screenshotCount: 3,
@@ -318,6 +332,8 @@ const _apps = <PrototypeAppItem>[
         "Book municipal appointments, store verified digital certificates, and "
         "track application statuses securely from your phone.",
     ageRating: 6,
+    rating: 4.7,
+    downloads: "50M+",
     versionName: "6.0.3",
     sizeKb: 54700,
     screenshotCount: 4,
@@ -334,6 +350,8 @@ const _apps = <PrototypeAppItem>[
         "Issue digital receipts in seconds, view annual income summaries, and "
         "get timely reminders before filing deadlines.",
     ageRating: 16,
+    rating: 4.6,
+    downloads: "5M+",
     versionName: "2.3.0",
     sizeKb: 22900,
     screenshotCount: 3,
@@ -350,6 +368,8 @@ const _apps = <PrototypeAppItem>[
         "Plan bus, metro, and walking trips with real-time arrival estimates. "
         "Download city maps for reliable offline navigation anywhere.",
     ageRating: 0,
+    rating: 4.8,
+    downloads: "10M+",
     versionName: "5.1.2",
     sizeKb: 63400,
     screenshotCount: 4,
@@ -366,6 +386,8 @@ const _apps = <PrototypeAppItem>[
         "Search suburban and intercity rail routes, pick seats on interactive "
         "car diagrams, and keep boarding passes ready offline.",
     ageRating: 8,
+    rating: 4.5,
+    downloads: "1M+",
     versionName: "3.0.7",
     sizeKb: 37600,
     screenshotCount: 3,
@@ -1533,6 +1555,8 @@ class const _AppListItem({
   @override
   Widget build(BuildContext context) {
     final category = _categoryBySlug(app.categorySlug);
+    final colorTheme = ColorTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
     return ListItemContainer(
       isFirst: isFirst,
       isLast: isLast,
@@ -1540,14 +1564,95 @@ class const _AppListItem({
         onTap: onTap,
         child: ListItemLayout(
           leading: _AppIconTile(app: app, size: 56.0),
-          overline: Text(category.name, maxLines: 1, overflow: .ellipsis),
-          label: Text(app.name, maxLines: 1, overflow: .ellipsis),
-          supporting: Text(
-            app.shortDescription,
-            maxLines: 2,
-            overflow: .ellipsis,
+          label: Flex.vertical(
+            mainAxisSize: .min,
+            crossAxisAlignment: .start,
+            children: [
+              Text(
+                app.name,
+                style: typescaleTheme.bodyMedium.toTextStyle(
+                  color: colorTheme.onSurface,
+                ),
+                maxLines: 1,
+                overflow: .ellipsis,
+              ),
+              const SizedBox(height: 2.0),
+              Text(
+                "${app.developer} · ${category.name}",
+                style: typescaleTheme.bodySmall.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: .ellipsis,
+              ),
+              const SizedBox(height: 6.0),
+              Wrap(
+                spacing: 4.0,
+                runSpacing: 4.0,
+                children: [
+                  _AppMetricBadge(child: Text("${app.ageRating}+")),
+                  _AppMetricBadge(
+                    child: Flex.horizontal(
+                      mainAxisSize: .min,
+                      spacing: 2.0,
+                      children: [
+                        Text(app.rating.toStringAsFixed(1)),
+                        const Icon(MaterialSymbols.star_rounded, fill: 1.0),
+                      ],
+                    ),
+                  ),
+                  _AppMetricBadge(
+                    child: Flex.horizontal(
+                      mainAxisSize: .min,
+                      spacing: 2.0,
+                      children: [
+                        const Icon(MaterialSymbols.download_rounded),
+                        Text(app.downloads),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           trailing: _InstallActionButton(app: app, compact: true),
+        ),
+      ),
+    );
+  }
+}
+
+class const _AppMetricBadge({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return SizedBox(
+      height: 24.0,
+      child: Surface(
+        clipBehavior: .antiAlias,
+        shape: shapeTheme.applyCorner(corner: shapeTheme.cornerSmall),
+        color: colorTheme.surfaceContainerLow,
+        child: Padding(
+          padding: const .symmetric(horizontal: 6.0),
+          child: Align.center(
+            widthFactor: 1.0,
+            child: DefaultTextStyle.merge(
+              style: typescaleTheme.bodySmall.toTextStyle(
+                color: colorTheme.onSurfaceVariant,
+              ),
+              child: IconTheme.mergeWithData(
+                data: .from(
+                  color: colorTheme.onSurfaceVariant,
+                  size: 14.0,
+                  opticalSize: 20.0,
+                ),
+                child: child,
+              ),
+            ),
+          ),
         ),
       ),
     );
