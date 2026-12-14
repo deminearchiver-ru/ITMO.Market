@@ -1,6 +1,4 @@
 import 'package:app/flutter.dart';
-import 'package:app/icons/more_vert.dart';
-import 'package:app/icons/search_spark.dart';
 import 'package:app/widgets/search_app_bar.dart';
 import 'package:flutter/gestures.dart';
 import 'package:skeletonizer/skeletonizer.dart';

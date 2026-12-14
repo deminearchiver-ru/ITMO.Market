@@ -90,6 +90,8 @@ export 'package:touch_targets/touch_targets.dart';
 
 // Adjacent libraries
 
+export 'icons/google_symbols/more_vert.dart';
+export 'icons/google_symbols/search_spark.dart';
 export 'theme/legacy.dart';
 export 'theme/typography.dart';
 export 'widgets/pull_to_refresh.dart';
