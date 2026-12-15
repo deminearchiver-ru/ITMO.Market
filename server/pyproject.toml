@@ -10,6 +10,9 @@ dependencies = [
   "sqlalchemy>=2.1.10",
 ]
 
+[dependency-groups]
+dev = ["pytest>=9.2.0", "ruff>=0.17.7", "ty>=1.4.0"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -48,10 +51,3 @@ ignore = [
 
 [tool.fastapi]
 entrypoint = "src.main:app"
-
-[dependency-groups]
-dev = [
-    "pytest>=9.2.0",
-    "ruff>=0.17.7",
-    "ty>=1.4.0",
-]
