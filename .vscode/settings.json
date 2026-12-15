@@ -46,7 +46,7 @@
     }
   },
   "pylint.enabled": false,
-  "python-envs.workspaceSearchPaths": ["./**/.venv"],
+  "python-envs.workspaceSearchPaths": ["./server/.venv"],
   "python-envs.pythonProjects": [
     {
       "path": "server",
