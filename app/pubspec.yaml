@@ -25,17 +25,17 @@ dependencies:
   animation:
     git:
       url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: c21767cda62b42fcefc701cdef8095e3f3ec6008
+      ref: c0ebcdb056d325834231509e65a88e164105d761
       path: packages/framework/animation
   layout:
     git:
       url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: c21767cda62b42fcefc701cdef8095e3f3ec6008
+      ref: c0ebcdb056d325834231509e65a88e164105d761
       path: packages/framework/layout
   material:
     git:
       url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: c21767cda62b42fcefc701cdef8095e3f3ec6008
+      ref: c0ebcdb056d325834231509e65a88e164105d761
       path: packages/framework/material
 
   # Hosted dependencies
