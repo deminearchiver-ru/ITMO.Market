@@ -55,7 +55,12 @@ class _PrototypeAppState extends State<PrototypeApp> {
       );
 
   SingleChildWidget _buildSpringTheme(BuildContext context) =>
-      const SpringTheme.replaceWithData(data: .defaultsExpressive());
+      SingleChildBuilder(
+        builder: (context, child) => SpringTheme(
+          data: const .defaultsExpressive(),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      );
 
   SingleChildWidget _buildTypescaleTheme(BuildContext context) =>
       TypescaleTheme.mergeWithData(data: _typography.typescale);

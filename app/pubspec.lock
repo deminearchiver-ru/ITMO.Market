@@ -5,18 +5,18 @@ packages:
     dependency: transitive
     description:
       name: _fe_analyzer_shared
-      sha256: "1c5591cc6f252d5f440d96ab87c03e43504be552a3fa49d7cb7563f04c51fb0a"
+      sha256: "382eb47d696a0c17fe583f2542aa5492e0d52573c817d9e3ad626a02844e5a4e"
       url: "https://pub.dev"
     source: hosted
-    version: "111.0.0"
+    version: "112.0.0"
   analyzer:
     dependency: transitive
     description:
       name: analyzer
-      sha256: "6c39bd5486a310e56217bed7cb1691377959f31be4227e41750107db7e6dd55c"
+      sha256: "6efeb296e805e7e4b67d1685193ffb6a34eb39486b16bdfc8e38b31e59ccb946"
       url: "https://pub.dev"
     source: hosted
-    version: "14.7.0"
+    version: "14.8.0"
   analyzer_buffer:
     dependency: transitive
     description:
@@ -33,15 +33,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.1"
-  animation:
-    dependency: "direct main"
-    description:
-      path: "packages/framework/animation"
-      ref: c0ebcdb056d325834231509e65a88e164105d761
-      resolved-ref: c0ebcdb056d325834231509e65a88e164105d761
-      url: "https://github.com/deminearchiver/dart-flutter-packages.git"
-    source: git
-    version: "1.0.0"
   args:
     dependency: transitive
     description:
@@ -94,10 +85,10 @@ packages:
     dependency: "direct dev"
     description:
       name: build_runner
-      sha256: "96b9da39a3a8d4365aa1ca6f7655437d80f514ba13d4c21d8408cc8aacb94681"
+      sha256: "0a1f99cc630ab049f469369eec077635b28bab29e8d053bde61c8ad0c9b67d65"
       url: "https://pub.dev"
     source: hosted
-    version: "2.17.1"
+    version: "2.17.2"
   built_collection:
     dependency: transitive
     description:
@@ -194,14 +185,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.0"
-  equatable:
-    dependency: transitive
-    description:
-      name: equatable
-      sha256: "3bce007a596ff8b3119c45d68aaef631272537c03d30e5d4534dd24bf4c5eaa2"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.1.0"
   fake_async:
     dependency: transitive
     description:
@@ -226,6 +209,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.1"
+  fixed_ticker:
+    dependency: transitive
+    description:
+      name: fixed_ticker
+      sha256: "9811644dd4a04d1a2a8da22e72ae69d7e5b2b7e763f67d90c78ab1fba72f830a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.1"
   fixnum:
     dependency: transitive
     description:
@@ -381,8 +372,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/framework/layout"
-      ref: c0ebcdb056d325834231509e65a88e164105d761
-      resolved-ref: c0ebcdb056d325834231509e65a88e164105d761
+      ref: bbd0d76106257b7495cd5213d61811654274c2fd
+      resolved-ref: bbd0d76106257b7495cd5213d61811654274c2fd
       url: "https://github.com/deminearchiver/dart-flutter-packages.git"
     source: git
     version: "1.0.0"
@@ -462,8 +453,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/framework/material"
-      ref: c0ebcdb056d325834231509e65a88e164105d761
-      resolved-ref: c0ebcdb056d325834231509e65a88e164105d761
+      ref: bbd0d76106257b7495cd5213d61811654274c2fd
+      resolved-ref: bbd0d76106257b7495cd5213d61811654274c2fd
       url: "https://github.com/deminearchiver/dart-flutter-packages.git"
     source: git
     version: "2.0.0"
@@ -519,10 +510,10 @@ packages:
     dependency: transitive
     description:
       name: motor
-      sha256: cbd49f21b00e568c2b1a55f134ed803614a107782f4fea7769693bca32940c58
+      sha256: "73add75d2e418b5edb1e6638703974524be1e262445aa88904ab4455e1db6dbf"
       url: "https://pub.dev"
     source: hosted
-    version: "1.1.0"
+    version: "2.0.0"
   nested:
     dependency: transitive
     description:

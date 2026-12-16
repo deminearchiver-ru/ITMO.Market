@@ -1,5 +1,4 @@
 import 'package:app/flutter.dart';
-import 'package:app/widgets/search_app_bar.dart';
 import 'package:flutter/gestures.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
@@ -43,7 +42,12 @@ class _AppState extends State<App> {
       );
 
   SingleChildWidget _buildSpringTheme(BuildContext context) =>
-      const SpringTheme.replaceWithData(data: .defaultsExpressive());
+      SingleChildBuilder(
+        builder: (context, child) => SpringTheme(
+          data: const .defaultsExpressive(),
+          child: child ?? const SizedBox.shrink(),
+        ),
+      );
 
   SingleChildWidget _buildTypescaleTheme(BuildContext context) =>
       TypescaleTheme.mergeWithData(data: _typography.typescale);
@@ -148,9 +152,7 @@ class OnboardingView extends StatefulWidget {
 
 class _OnboardingViewState extends State<OnboardingView> {
   @override
-  Widget build(BuildContext context) {
-    return const Placeholder();
-  }
+  Widget build(BuildContext context) => const Placeholder();
 }
 
 class HomeScreen extends StatefulWidget {
@@ -166,8 +168,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final padding = MediaQuery.paddingOf(context);
-    const height = 64.0;
-    final extent = padding.top + height;
+    // const height = 64.0;
+    // final extent = padding.top + height;
     final Widget list = SliverPadding(
       padding: .fromLTRB(
         padding.left + 8.0,
@@ -551,8 +553,8 @@ class _HomeAppBarState extends State<HomeAppBar> {
                               mainAxisSize: .min,
                               spacing: 8.0,
                               children: [
-                                const SearchSparkIcon(opticalSize: 20.0),
-                                const Text("Search"),
+                                SearchSparkIcon(opticalSize: 20.0),
+                                Text("Search"),
                               ],
                             ),
                           ),
@@ -570,7 +572,7 @@ class _HomeAppBarState extends State<HomeAppBar> {
                               tapTargetSize: .shrinkWrap,
                             ),
                             onPressed: () {},
-                            icon: MoreVertIcon(),
+                            icon: const MoreVertIcon(),
                           ),
                         ),
                         const SizedBox(width: 8.0),

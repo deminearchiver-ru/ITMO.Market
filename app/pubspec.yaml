@@ -25,20 +25,15 @@ dependencies:
     path: toast
 
   # Git dependencies
-  animation:
-    git:
-      url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: c0ebcdb056d325834231509e65a88e164105d761
-      path: packages/framework/animation
   layout:
     git:
       url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: c0ebcdb056d325834231509e65a88e164105d761
+      ref: bbd0d76106257b7495cd5213d61811654274c2fd
       path: packages/framework/layout
   material:
     git:
       url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: c0ebcdb056d325834231509e65a88e164105d761
+      ref: bbd0d76106257b7495cd5213d61811654274c2fd
       path: packages/framework/material
 
   # Hosted dependencies
@@ -58,7 +53,7 @@ dev_dependencies:
     sdk: flutter
 
   # Hosted dependencies
-  build_runner: ^2.17.1
+  build_runner: ^2.17.2
   deminearchiver_lints: ^3.1.0
   freezed: ^4.0.3
   json_serializable: ^6.15.2
