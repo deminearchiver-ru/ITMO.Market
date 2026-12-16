@@ -34,5 +34,5 @@ flutter:
   plugin:
     platforms:
       android:
-        ffiPlugin: true
         dartPluginClass: AckpineAndroid
+        ffiPlugin: true
