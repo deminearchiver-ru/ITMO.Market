@@ -124,7 +124,7 @@ class _AppState extends State<App> {
         : null,
 
     // Localization
-    title: "Material Example",
+    title: "ITMO.Market",
 
     // Navigation
     builder: _buildNavigatorWrapper,
