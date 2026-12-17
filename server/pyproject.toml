@@ -30,7 +30,7 @@ exclude = ["alembic"]
 [tool.ruff]
 target-version = "py314"
 src = ["src", "tests"]
-exclude = ["alembic"]
+extend-exclude = ["alembic"]
 line-length = 100
 indent-width = 2
 

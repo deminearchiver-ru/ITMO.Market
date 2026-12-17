@@ -13,5 +13,9 @@
     "ms-python.vscode-python-envs",
     "redhat.vscode-yaml",
     "tamasfe.even-better-toml"
+  ],
+  "unwantedRecommendations": [
+    "ms-python.black-formatter",
+    "ms-python.pylint"
   ]
 }

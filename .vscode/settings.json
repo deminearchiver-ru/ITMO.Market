@@ -46,7 +46,6 @@
     }
   },
   "python.useEnvironmentsExtension": true,
-  "python.defaultInterpreterPath": "${workspaceFolder}/server/.venv",
   "python.envFile": "${workspaceFolder}/server/.env",
   "python.testing.cwd": "${workspaceFolder}/server",
   "python.testing.pytestEnabled": true,

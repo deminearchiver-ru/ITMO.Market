@@ -21,6 +21,7 @@ htmlcov/
 .env
 .env.*
 !.env.example
+jwt_secret
 
 # Local SQLite database files
 *.db

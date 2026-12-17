@@ -1,0 +1,121 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "server: ruff check",
+      "type": "shell",
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-sync",
+        "ruff",
+        "check",
+        "--output-format",
+        "concise",
+        "--color",
+        "never"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/server"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "ruff-task",
+        "fileLocation": ["relative", "${workspaceFolder}/server"],
+        "severity": "warning",
+        "pattern": {
+          "regexp": "^(.*?):(\\d+):(\\d+):\\s+([A-Z]+\\d+)\\s+(?:\\[\\*\\]\\s+)?(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "code": 4,
+          "message": 5
+        }
+      }
+    },
+    {
+      "label": "server: ruff format check",
+      "type": "shell",
+      "command": "uv",
+      "args": ["run", "--no-sync", "ruff", "format", "--check"],
+      "options": {
+        "cwd": "${workspaceFolder}/server"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "server: ty check",
+      "type": "shell",
+      "command": "uv",
+      "args": [
+        "run",
+        "--no-sync",
+        "ty",
+        "check",
+        "--output-format",
+        "concise",
+        "--color",
+        "never"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/server"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": {
+        "owner": "ty-task",
+        "fileLocation": ["relative", "${workspaceFolder}/server"],
+        "pattern": {
+          "regexp": "^(.*?):(\\d+):(\\d+):\\s+(error|warning|info)\\[([^\\]]+)\\]\\s+(.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        }
+      }
+    },
+    {
+      "label": "server: check",
+      "dependsOn": ["server: ruff check", "server: ty check"],
+      "dependsOrder": "parallel",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "server: test",
+      "type": "shell",
+      "command": "uv",
+      "args": ["run", "--no-sync", "pytest"],
+      "options": {
+        "cwd": "${workspaceFolder}/server"
+      },
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true
+      },
+      "problemMatcher": []
+    }
+  ]
+}
