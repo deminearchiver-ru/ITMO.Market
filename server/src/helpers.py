@@ -1,19 +1,20 @@
 from pathlib import Path
 
-from fastapi import UploadFile,HTTPException,Depends
+from fastapi import Depends, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from database import get_db
 from models import App
 
 
-def download(path:Path,file:UploadFile):
+def download(path: Path, file: UploadFile):
   with path.open("wb") as f:
-    while chunk:=file.file.read(1024*1024):
+    while chunk := file.file.read(1024 * 1024):
       f.write(chunk)
 
-def get_app(app_id:int,db:Session=Depends(get_db)):
-  app=db.get(App,app_id)
+
+def get_app(app_id: int, db: Session = Depends(get_db)):
+  app = db.get(App, app_id)
   if not app:
-    raise HTTPException(404,"App not found")
+    raise HTTPException(404, "App not found")
   return app

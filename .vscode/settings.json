@@ -45,7 +45,6 @@
       "source.organizeImports.ruff": "explicit"
     }
   },
-  "python.languageServer": "None",
   "python.useEnvironmentsExtension": true,
   "python.defaultInterpreterPath": "${workspaceFolder}/server/.venv",
   "python.envFile": "${workspaceFolder}/server/.env",
@@ -57,17 +56,13 @@
   "python-envs.pythonProjects": [
     {
       "path": "server",
-      "envManager": "ms-python.python:uv",
-      "packageManager": "ms-python.python:uv"
+      "envManager": "ms-python.python:venv",
+      "packageManager": "ms-python.python:pip"
     }
   ],
   "pylint.enabled": false,
-  "ruff.importStrategy": "fromEnvironment",
   "ruff.interpreter": ["${workspaceFolder}/server/.venv"],
   "ruff.configurationPreference": "filesystemFirst",
-  "ty.importStrategy": "fromEnvironment",
-  "ty.interpreter": "${workspaceFolder}/server/.venv",
-  "ty.diagnosticMode": "openFilesOnly",
   "ty.configuration": {
     "environment": {
       "python": "./server/.venv",

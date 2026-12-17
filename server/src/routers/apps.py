@@ -1,0 +1,113 @@
+import re
+import shutil
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func, select, text
+from sqlalchemy.orm import Session, selectinload
+
+from auth import get_current_admin
+from configs import APPS_DIR
+from database import apps_fts, get_db
+from helpers import get_app
+from models import Admin, App, Category
+from schemas import AppCreate, AppList, AppSchema, AppUpdate
+
+router = APIRouter(
+  prefix="/apps",
+  tags=["App Data"],
+)
+
+
+@router.get("/", response_model=AppList)
+def get_apps(
+  db: Session = Depends(get_db),
+  limit: int = Query(20, ge=1, le=100),
+  offset: int = Query(0, ge=0),
+  category: str | None = None,
+  search: str | None = None,
+) -> AppList:
+
+  query = select(App.id)
+
+  if category:
+    query = query.join(App.category).where(Category.slug == category)
+
+  tokens = re.findall(r"\w+", search or "", flags=re.UNICODE)
+
+  if tokens:
+    fts_query = " AND ".join(f'"{token}"' for token in tokens)
+    query = (
+      query.join(apps_fts, App.id == apps_fts.c.rowid)
+      .where(text("apps_fts MATCH :fts_query"))
+      .params(fts_query=fts_query)
+    )
+    query = query.add_columns(apps_fts.c.rank.label("rank"))
+  filtered = query.subquery()
+
+  total = db.scalar(select(func.count()).select_from(filtered)) or 0
+
+  items = db.scalars(
+    select(App)
+    .join(filtered, App.id == filtered.c.id)
+    .options(selectinload(App.category))
+    .order_by(filtered.c.rank if tokens else App.id.desc())
+    .limit(limit)
+    .offset(offset)
+  ).all()
+
+  return AppList(items=items, total=total, limit=limit, offset=offset, end=offset + limit >= total)
+
+
+@router.get("/{app_id}", response_model=AppSchema)
+def get_app_by_id(app_id: int, db: Session = Depends(get_db)):
+  item = get_app(app_id, db)
+  return AppSchema.model_validate(item)
+
+
+@router.post("/", response_model=AppSchema, status_code=201)
+def create_app(
+  data: AppCreate, db: Session = Depends(get_db), admin: Admin = Depends(get_current_admin)
+):
+  if not db.get(Category, data.category_id):
+    raise HTTPException(404, "Category not found")
+
+  if db.scalar(select(App.id).where(App.package_name == data.package_name)):
+    raise HTTPException(409, "Package name already exists")
+
+  app = App(**data.model_dump())
+
+  db.add(app)
+  db.commit()
+  db.refresh(app)
+
+  return app
+
+
+@router.patch("/{app_id}", response_model=AppSchema)
+def update_app(
+  app_id: int,
+  data: AppUpdate,
+  db: Session = Depends(get_db),
+  admin: Admin = Depends(get_current_admin),
+):
+  app = get_app(app_id, db)
+
+  for key, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
+    setattr(app, key, value)
+
+  db.commit()
+  db.refresh(app)
+
+  return app
+
+
+@router.delete("/{app_id}", status_code=204)
+def delete_app(
+  app_id: int, db: Session = Depends(get_db), admin: Admin = Depends(get_current_admin)
+):
+  app = get_app(app_id, db)
+
+  db.delete(app)
+  db.commit()
+  app_dir = APPS_DIR / str(app_id)
+  shutil.rmtree(app_dir, ignore_errors=True)

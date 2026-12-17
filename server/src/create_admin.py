@@ -1,10 +1,10 @@
 from getpass import getpass
 
-from database import engine, SessionLocal
-from models import Base
-from auth import Admin, hash_password
 from sqlalchemy import select
 
+from auth import Admin, hash_password
+from database import SessionLocal, engine
+from models import Base
 
 Base.metadata.create_all(engine)
 
@@ -22,10 +22,7 @@ with SessionLocal() as db:
   if db.scalar(select(Admin).where(Admin.username == username)):
     raise ValueError("Admin already exists")
 
-  db.add(Admin(
-    username=username,
-    password_hash=hash_password(password)
-  ))
+  db.add(Admin(username=username, password_hash=hash_password(password)))
   db.commit()
 
 print(f"Admin '{username}' created")
