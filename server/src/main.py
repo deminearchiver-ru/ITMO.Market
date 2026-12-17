@@ -3,9 +3,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import func, select
 
+from auth import router as auth_router
 from configs import BASE_DIR
 from database import SessionLocal, init_db
 from models import Category
+from routers.apps import router as apps_router
+from routers.builds import router as builds_router
+from routers.categories import router as categories_router
+from routers.icon import router as icon_router
+from routers.screenshots import router as screenshots_router
 
 
 @asynccontextmanager
@@ -38,13 +44,7 @@ app = FastAPI(
   description="API MVPшного каталога приложений",
   lifespan=lifespan,
 )
-from routers.apps import router as apps_router
-from routers.builds import router as builds_router
-from routers.categories import router as categories_router
-from routers.icon import router as icon_router
-from routers.screenshots import router as screenshots_router
 
-from auth import router as auth_router
 
 app.include_router(apps_router, prefix="/api/v1")
 app.include_router(builds_router, prefix="/api/v1")
