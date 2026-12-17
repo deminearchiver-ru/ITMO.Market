@@ -5,12 +5,12 @@ from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from src.auth import get_current_admin
-from src.configs import APPS_DIR
-from src.database import get_db
-from src.helpers import download, get_app
-from src.models import AppBuild
-from src.schemas import AppBuildList, AppBuildSchema
+from ..auth import get_current_admin
+from ..configs import APPS_DIR
+from ..database import get_db
+from ..helpers import download, get_app
+from ..models import AppBuild
+from ..schemas import AppBuildList, AppBuildSchema
 
 router = APIRouter(prefix="/builds", tags=["Builds"])
 

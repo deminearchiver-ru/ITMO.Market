@@ -9,9 +9,9 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.configs import BASE_DIR
-from src.database import get_db
-from src.models import Admin
+from .configs import BASE_DIR
+from .database import get_db
+from .models import Admin
 
 BASE_DIR.mkdir(exist_ok=True)
 

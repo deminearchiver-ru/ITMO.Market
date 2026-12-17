@@ -1,7 +1,7 @@
 from sqlalchemy import Float, Integer, column, create_engine, event, table, text
 from sqlalchemy.orm import sessionmaker
 
-from src.models import Base
+from .models import Base
 
 DATABASE_URL = "sqlite:///./store.db"
 

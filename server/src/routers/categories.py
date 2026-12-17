@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from src.database import get_db
-from src.models import App, Category
-from src.schemas import CategorySchema
+from ..database import get_db
+from ..models import App, Category
+from ..schemas import CategorySchema
 
 router = APIRouter(
   prefix="/categories",
