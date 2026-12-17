@@ -1,0 +1,82 @@
+from sqlalchemy import create_engine, event, text, table, column, Integer ,Float
+from sqlalchemy.orm import sessionmaker
+
+from models import Base
+
+DATABASE_URL="sqlite:///./store.db"
+
+engine=create_engine(
+  DATABASE_URL,
+  connect_args={"check_same_thread":False}
+)
+
+@event.listens_for(engine,"connect")
+def configure_sqlite(dbapi_connection,connection_record):
+  cursor=dbapi_connection.cursor()
+  cursor.execute("PRAGMA foreign_keys=ON")
+  cursor.close()
+
+SessionLocal=sessionmaker(
+  bind=engine,
+  autoflush=False,
+  expire_on_commit=False
+)
+
+
+def get_db():
+  db=SessionLocal()
+  try:
+    yield db
+  finally:
+    db.close()
+
+
+def init_db():
+  Base.metadata.create_all(bind=engine)
+  init_fts()
+
+
+def init_fts():
+  with engine.begin() as conn:
+    conn.execute(text("""
+      CREATE VIRTUAL TABLE IF NOT EXISTS apps_fts
+      USING fts5(
+        name,
+        description_short,
+        description_full,
+        content='apps',
+        content_rowid='id',
+        tokenize='unicode61'
+      )
+    """))
+
+    conn.execute(text("""
+      CREATE TRIGGER IF NOT EXISTS apps_ai AFTER INSERT ON apps BEGIN
+        INSERT INTO apps_fts(rowid,name,description_short,description_full)
+        VALUES (new.id,new.name,new.description_short,new.description_full);
+      END
+    """))
+
+    conn.execute(text("""
+      CREATE TRIGGER IF NOT EXISTS apps_ad AFTER DELETE ON apps BEGIN
+        INSERT INTO apps_fts(apps_fts,rowid,name,description_short,description_full)
+        VALUES ('delete',old.id,old.name,old.description_short,old.description_full);
+      END
+    """))
+
+    conn.execute(text("""
+      CREATE TRIGGER IF NOT EXISTS apps_au AFTER UPDATE ON apps BEGIN
+        INSERT INTO apps_fts(apps_fts,rowid,name,description_short,description_full)
+        VALUES ('delete',old.id,old.name,old.description_short,old.description_full);
+
+        INSERT INTO apps_fts(rowid,name,description_short,description_full)
+        VALUES (new.id,new.name,new.description_short,new.description_full);
+      END
+    """))
+
+
+apps_fts=table(
+  "apps_fts",
+  column("rowid",Integer),
+  column("rank",Float)
+)

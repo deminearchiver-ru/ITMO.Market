@@ -27,6 +27,18 @@
       "args": [],
       "cwd": "app",
       "program": "lib/main.dart"
+    },
+    {
+      "name": "server (dev)",
+      "request": "launch",
+      "type": "debugpy",
+      "module": "uvicorn",
+      "args": ["main:app", "--reload", "--app-dir", "src"],
+      "cwd": "${workspaceFolder}/server",
+      "env": {
+        "PYTHONPATH": "${workspaceFolder}/server/src"
+      },
+      "justMyCode": true
     }
   ]
 }

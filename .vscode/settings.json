@@ -10,7 +10,6 @@
     "**/.ruff_cache": true,
     "**/.pytest_cache": true
   },
-  "ruff.configurationPreference": "filesystemFirst",
   "[json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.formatOnSave": true
@@ -40,18 +39,44 @@
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.formatOnSave": true,
     "editor.detectIndentation": false,
+    "editor.tabSize": 2,
     "editor.codeActionsOnSave": {
       "source.fixAll.ruff": "explicit",
       "source.organizeImports.ruff": "explicit"
     }
   },
-  "pylint.enabled": false,
-  "python-envs.workspaceSearchPaths": ["./server/.venv"],
+  "python.languageServer": "None",
+  "python.useEnvironmentsExtension": true,
+  "python.defaultInterpreterPath": "${workspaceFolder}/server/.venv",
+  "python.envFile": "${workspaceFolder}/server/.env",
+  "python.testing.cwd": "${workspaceFolder}/server",
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestArgs": ["tests"],
+  "python-envs.workspaceSearchPaths": [".venv", "*/.venv"],
   "python-envs.pythonProjects": [
     {
       "path": "server",
-      "envManager": "ms-python.python:venv",
-      "packageManager": "ms-python.python:pip"
+      "envManager": "ms-python.python:uv",
+      "packageManager": "ms-python.python:uv"
     }
-  ]
+  ],
+  "pylint.enabled": false,
+  "ruff.importStrategy": "fromEnvironment",
+  "ruff.interpreter": ["${workspaceFolder}/server/.venv"],
+  "ruff.configurationPreference": "filesystemFirst",
+  "ty.importStrategy": "fromEnvironment",
+  "ty.interpreter": "${workspaceFolder}/server/.venv",
+  "ty.diagnosticMode": "openFilesOnly",
+  "ty.configuration": {
+    "environment": {
+      "python": "./server/.venv",
+      "python-version": "3.14",
+      "root": ["./server/src", "./server"]
+    },
+    "src": {
+      "include": ["server/src", "server/tests"],
+      "exclude": ["server/alembic"]
+    }
+  }
 }
