@@ -15,7 +15,7 @@ from routers.screenshots import router as screenshots_router
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(_app: FastAPI):
   (BASE_DIR / "apps").mkdir(exist_ok=True)
   init_db()
   seed_demo_data()

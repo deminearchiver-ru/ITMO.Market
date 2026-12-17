@@ -9,7 +9,7 @@ from auth import get_current_admin
 from configs import APPS_DIR
 from database import get_db
 from helpers import download, get_app
-from models import Admin, AppBuild
+from models import AppBuild
 from schemas import AppBuildList, AppBuildSchema
 
 router = APIRouter(prefix="/builds", tags=["Builds"])
@@ -22,9 +22,9 @@ def get_build(build_id: int, db: Session) -> AppBuild:
   return item
 
 
-@router.get("/{build_id}")
+@router.get("/{build_id}", response_model=AppBuildSchema)
 def get_build_by_id(build_id: int, db: Session = Depends(get_db)) -> AppBuildSchema:
-  return get_build(build_id, db)
+  return AppBuildSchema.model_validate(get_build(build_id, db))
 
 
 @router.get("/app/{app_id}")
@@ -55,13 +55,17 @@ def get_builds(
       & (AppBuild.version_code == latest.c.version_code),
     )
 
-  total = db.scalar(select(func.count()).select_from(query.subquery()))
+  total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
   items = db.scalars(
     query.order_by(AppBuild.version_code.desc(), AppBuild.architecture).limit(limit).offset(offset)
   ).all()
 
   return AppBuildList(
-    items=items, total=total, limit=limit, offset=offset, end=offset + limit >= total
+    items=[AppBuildSchema.model_validate(item) for item in items],
+    total=total,
+    limit=limit,
+    offset=offset,
+    end=offset + limit >= total,
   )
 
 
@@ -69,16 +73,19 @@ def get_build_path(app_id: int, filename: str) -> Path:
   return APPS_DIR / str(app_id) / "apks" / filename
 
 
-@router.post("/apps/{app_id}")
-async def upload_build(
+@router.post(
+  "/apps/{app_id}",
+  response_model=AppBuildSchema,
+  dependencies=[Depends(get_current_admin)],
+)
+def upload_build(
   app_id: int,
   version_name: str = Form(..., pattern=r"^[\w.-]+$"),
   version_code: int = Form(...),
   architecture: str = Form(..., pattern=r"^[\w.-]+$"),
   file: UploadFile = File(...),
   db: Session = Depends(get_db),
-  admin: Admin = Depends(get_current_admin),
-):
+) -> AppBuildSchema:
   get_app(app_id, db)
 
   filename = f"{version_name}-{architecture}.apk"
@@ -103,7 +110,7 @@ async def upload_build(
     version_code=version_code,
     architecture=architecture,
     filename=filename,
-    size=file.size,
+    size=path.stat().st_size,
     app_id=app_id,
   )
 
@@ -111,13 +118,11 @@ async def upload_build(
   db.commit()
   db.refresh(build)
 
-  return build
+  return AppBuildSchema.model_validate(build)
 
 
-@router.delete("/{build_id}")
-def delete_build(
-  build_id: int, db: Session = Depends(get_db), admin: Admin = Depends(get_current_admin)
-) -> None:
+@router.delete("/{build_id}", dependencies=[Depends(get_current_admin)])
+def delete_build(build_id: int, db: Session = Depends(get_db)) -> None:
   build = get_build(build_id, db)
   path = get_build_path(build.app_id, build.filename)
 
@@ -127,8 +132,9 @@ def delete_build(
   db.commit()
 
 
-@router.api_route("/{build_id}/download", methods=["GET", "HEAD"])
-def download_build(build_id: int, db: Session = Depends(get_db)):
+@router.get("/{build_id}/download")
+@router.head("/{build_id}/download", include_in_schema=False)
+def download_build(build_id: int, db: Session = Depends(get_db)) -> FileResponse:
   build = get_build(build_id, db)
   path = get_build_path(build.app_id, build.filename)
 

@@ -13,8 +13,7 @@ router = APIRouter(
 
 
 @router.get("/", response_model=list[CategorySchema])
-def get_categories(db: Session = Depends(get_db)):
-  categories = db.scalars(select(Category).order_by(Category.name)).all()
+def get_categories(db: Session = Depends(get_db)) -> list[CategorySchema]:
   query = (
     select(Category, func.count(App.id))
     .outerjoin(App)
@@ -23,6 +22,6 @@ def get_categories(db: Session = Depends(get_db)):
   )
 
   return [
-    {"id": category.id, "name": category.name, "slug": category.slug, "apps_count": count}
+    CategorySchema(id=category.id, name=category.name, slug=category.slug, apps_count=count)
     for category, count in db.execute(query)
   ]

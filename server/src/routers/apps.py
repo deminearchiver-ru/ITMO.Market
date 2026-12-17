@@ -9,7 +9,7 @@ from auth import get_current_admin
 from configs import APPS_DIR
 from database import apps_fts, get_db
 from helpers import get_app
-from models import Admin, App, Category
+from models import App, Category
 from schemas import AppCreate, AppList, AppSchema, AppUpdate
 
 router = APIRouter(
@@ -55,19 +55,28 @@ def get_apps(
     .offset(offset)
   ).all()
 
-  return AppList(items=items, total=total, limit=limit, offset=offset, end=offset + limit >= total)
+  return AppList(
+    items=[AppSchema.model_validate(item) for item in items],
+    total=total,
+    limit=limit,
+    offset=offset,
+    end=offset + limit >= total,
+  )
 
 
 @router.get("/{app_id}", response_model=AppSchema)
-def get_app_by_id(app_id: int, db: Session = Depends(get_db)):
+def get_app_by_id(app_id: int, db: Session = Depends(get_db)) -> AppSchema:
   item = get_app(app_id, db)
   return AppSchema.model_validate(item)
 
 
-@router.post("/", response_model=AppSchema, status_code=201)
-def create_app(
-  data: AppCreate, db: Session = Depends(get_db), admin: Admin = Depends(get_current_admin)
-):
+@router.post(
+  "/",
+  response_model=AppSchema,
+  status_code=201,
+  dependencies=[Depends(get_current_admin)],
+)
+def create_app(data: AppCreate, db: Session = Depends(get_db)) -> AppSchema:
   if not db.get(Category, data.category_id):
     raise HTTPException(404, "Category not found")
 
@@ -80,16 +89,19 @@ def create_app(
   db.commit()
   db.refresh(app)
 
-  return app
+  return AppSchema.model_validate(app)
 
 
-@router.patch("/{app_id}", response_model=AppSchema)
+@router.patch(
+  "/{app_id}",
+  response_model=AppSchema,
+  dependencies=[Depends(get_current_admin)],
+)
 def update_app(
   app_id: int,
   data: AppUpdate,
   db: Session = Depends(get_db),
-  admin: Admin = Depends(get_current_admin),
-):
+) -> AppSchema:
   app = get_app(app_id, db)
 
   for key, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
@@ -98,13 +110,11 @@ def update_app(
   db.commit()
   db.refresh(app)
 
-  return app
+  return AppSchema.model_validate(app)
 
 
-@router.delete("/{app_id}", status_code=204)
-def delete_app(
-  app_id: int, db: Session = Depends(get_db), admin: Admin = Depends(get_current_admin)
-):
+@router.delete("/{app_id}", status_code=204, dependencies=[Depends(get_current_admin)])
+def delete_app(app_id: int, db: Session = Depends(get_db)) -> None:
   app = get_app(app_id, db)
 
   db.delete(app)

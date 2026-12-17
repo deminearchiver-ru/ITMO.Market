@@ -9,7 +9,6 @@ from auth import get_current_admin
 from configs import APPS_DIR
 from database import get_db
 from helpers import download, get_app
-from models import Admin
 
 router = APIRouter(prefix="/apps/{app_id}/screenshots", tags=["App Screenshots"])
 
@@ -28,10 +27,11 @@ def get_screenshots(app_id: int) -> int:
   # )
 
 
-@router.api_route("/{screenshot_id}", methods=["GET", "HEAD"])
+@router.get("/{screenshot_id}")
+@router.head("/{screenshot_id}", include_in_schema=False)
 def download_screenshot(
   app_id: int, screenshot_id: int = ApiPath(ge=0), db: Session = Depends(get_db)
-):
+) -> FileResponse:
   get_app(app_id, db)
 
   screenshots = get_screenshots(app_id)
@@ -55,12 +55,11 @@ def get_screenshot_path(app_id: int, screenshot_id: int) -> Path:
   return APPS_DIR / str(app_id) / f"screenshots/{screenshot_id}.png"
 
 
-@router.post("/", status_code=201)
+@router.post("/", status_code=201, dependencies=[Depends(get_current_admin)])
 def upload_screenshot(
   app_id: int,
   file: UploadFile = File(...),
   db: Session = Depends(get_db),
-  admin: Admin = Depends(get_current_admin),
 ) -> int:
   get_app(app_id, db)
 
@@ -77,13 +76,12 @@ def upload_screenshot(
   return screenshot_id
 
 
-@router.delete("/{screenshot_id}", status_code=204)
+@router.delete("/{screenshot_id}", status_code=204, dependencies=[Depends(get_current_admin)])
 def delete_screenshot(
   app_id: int,
   screenshot_id: int = ApiPath(ge=0),
   db: Session = Depends(get_db),
-  admin: Admin = Depends(get_current_admin),
-):
+) -> None:
   get_app(app_id, db)
 
   screenshots = get_screenshots(app_id)
