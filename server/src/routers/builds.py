@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -15,7 +16,7 @@ from ..schemas import AppBuildList, AppBuildSchema
 router = APIRouter(prefix="/builds", tags=["Builds"])
 
 
-def get_build(build_id: int, db: Session) -> AppBuild:
+def get_build(build_id: UUID, db: Session) -> AppBuild:
   item = db.get(AppBuild, build_id)
   if item is None:
     raise HTTPException(404, "Build not found")
@@ -23,13 +24,13 @@ def get_build(build_id: int, db: Session) -> AppBuild:
 
 
 @router.get("/{build_id}", response_model=AppBuildSchema)
-def get_build_by_id(build_id: int, db: Session = Depends(get_db)) -> AppBuildSchema:
+def get_build_by_id(build_id: UUID, db: Session = Depends(get_db)) -> AppBuildSchema:
   return AppBuildSchema.model_validate(get_build(build_id, db))
 
 
 @router.get("/app/{app_id}")
 def get_builds(
-  app_id: int,
+  app_id: UUID,
   architecture: str | None = None,
   only_latest: bool = False,
   limit: int = Query(20, ge=1, le=100),
@@ -69,7 +70,7 @@ def get_builds(
   )
 
 
-def get_build_path(app_id: int, filename: str) -> Path:
+def get_build_path(app_id: UUID, filename: str) -> Path:
   return APPS_DIR / str(app_id) / "apks" / filename
 
 
@@ -79,7 +80,7 @@ def get_build_path(app_id: int, filename: str) -> Path:
   dependencies=[Depends(get_current_admin)],
 )
 def upload_build(
-  app_id: int,
+  app_id: UUID,
   version_name: str = Form(..., pattern=r"^[\w.-]+$"),
   version_code: int = Form(...),
   architecture: str = Form(..., pattern=r"^[\w.-]+$"),
@@ -122,7 +123,7 @@ def upload_build(
 
 
 @router.delete("/{build_id}", dependencies=[Depends(get_current_admin)])
-def delete_build(build_id: int, db: Session = Depends(get_db)) -> None:
+def delete_build(build_id: UUID, db: Session = Depends(get_db)) -> None:
   build = get_build(build_id, db)
   path = get_build_path(build.app_id, build.filename)
 
@@ -134,7 +135,7 @@ def delete_build(build_id: int, db: Session = Depends(get_db)) -> None:
 
 @router.get("/{build_id}/download")
 @router.head("/{build_id}/download", include_in_schema=False)
-def download_build(build_id: int, db: Session = Depends(get_db)) -> FileResponse:
+def download_build(build_id: UUID, db: Session = Depends(get_db)) -> FileResponse:
   build = get_build(build_id, db)
   path = get_build_path(build.app_id, build.filename)
 

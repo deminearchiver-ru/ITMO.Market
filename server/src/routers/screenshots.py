@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi import Path as ApiPath
@@ -13,7 +14,7 @@ from ..helpers import download, get_app
 router = APIRouter(prefix="/apps/{app_id}/screenshots", tags=["App Screenshots"])
 
 
-def get_screenshots(app_id: int) -> int:
+def get_screenshots(app_id: UUID) -> int:
   directory = APPS_DIR / str(app_id) / "screenshots"
   if not directory.is_dir():
     return 0
@@ -30,7 +31,7 @@ def get_screenshots(app_id: int) -> int:
 @router.get("/{screenshot_id}")
 @router.head("/{screenshot_id}", include_in_schema=False)
 def download_screenshot(
-  app_id: int, screenshot_id: int = ApiPath(ge=0), db: Session = Depends(get_db)
+  app_id: UUID, screenshot_id: int = ApiPath(ge=0), db: Session = Depends(get_db)
 ) -> FileResponse:
   get_app(app_id, db)
 
@@ -45,19 +46,19 @@ def download_screenshot(
 
 
 @router.get("/")
-def get_screenshots_for_app(app_id: int, db: Session = Depends(get_db)) -> list[str]:
+def get_screenshots_for_app(app_id: UUID, db: Session = Depends(get_db)) -> list[str]:
   get_app(app_id, db)
   path = f"api/v1/apps/{app_id}/screenshots"
   return [path + f"/{i}" for i in range(get_screenshots(app_id))]
 
 
-def get_screenshot_path(app_id: int, screenshot_id: int) -> Path:
+def get_screenshot_path(app_id: UUID, screenshot_id: int) -> Path:
   return APPS_DIR / str(app_id) / f"screenshots/{screenshot_id}.png"
 
 
 @router.post("/", status_code=201, dependencies=[Depends(get_current_admin)])
 def upload_screenshot(
-  app_id: int,
+  app_id: UUID,
   file: UploadFile = File(...),
   db: Session = Depends(get_db),
 ) -> int:
@@ -78,7 +79,7 @@ def upload_screenshot(
 
 @router.delete("/{screenshot_id}", status_code=204, dependencies=[Depends(get_current_admin)])
 def delete_screenshot(
-  app_id: int,
+  app_id: UUID,
   screenshot_id: int = ApiPath(ge=0),
   db: Session = Depends(get_db),
 ) -> None:

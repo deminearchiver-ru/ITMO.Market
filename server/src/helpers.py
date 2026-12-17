@@ -1,4 +1,5 @@
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, UploadFile
 from sqlalchemy.orm import Session
@@ -13,7 +14,7 @@ def download(path: Path, file: UploadFile) -> None:
       f.write(chunk)
 
 
-def get_app(app_id: int, db: Session = Depends(get_db)) -> App:
+def get_app(app_id: UUID, db: Session = Depends(get_db)) -> App:
   app = db.get(App, app_id)
   if not app:
     raise HTTPException(404, "App not found")

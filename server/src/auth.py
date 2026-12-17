@@ -1,5 +1,6 @@
 import secrets
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
@@ -60,8 +61,8 @@ def get_current_admin(
       algorithms=[JWT_ALGORITHM],
       options={"require": ["exp", "sub"]},
     )
-    admin_id = int(payload["sub"])
-  except jwt.InvalidTokenError, KeyError, ValueError:
+    admin_id = UUID(payload["sub"])
+  except jwt.InvalidTokenError, KeyError, ValueError, TypeError:
     raise HTTPException(401, "Invalid or expired token")
 
   admin = db.get(Admin, admin_id)

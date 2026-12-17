@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -6,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 class CategorySchema(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
-  id: int
+  id: UUID
   name: str
   slug: str
   apps_count: int
@@ -17,7 +18,7 @@ class AppCreate(BaseModel):
   description_short: str
   description_full: str
   age_rating: int = Field(ge=0, le=18)
-  category_id: int
+  category_id: UUID
   developer: str
   package_name: str
 
@@ -27,19 +28,19 @@ class AppUpdate(BaseModel):
   description_short: str | None = None
   description_full: str | None = None
   age_rating: int | None = Field(default=None, ge=0, le=18)
-  category_id: int | None = None
+  category_id: UUID | None = None
   developer: str | None = None
 
 
 class AppSchema(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
-  id: int
+  id: UUID
   name: str
   description_short: str
   description_full: str
   age_rating: int
-  category_id: int
+  category_id: UUID
   developer: str
   package_name: str
 
@@ -55,8 +56,8 @@ class AppList(BaseModel):
 class AppBuildSchema(BaseModel):
   model_config = ConfigDict(from_attributes=True)
 
-  id: int
-  app_id: int
+  id: UUID
+  app_id: UUID
 
   version_name: str
   version_code: int

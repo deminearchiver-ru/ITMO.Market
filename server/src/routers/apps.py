@@ -1,8 +1,9 @@
 import re
 import shutil
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, select, text
+from sqlalchemy import func, literal_column, select, text
 from sqlalchemy.orm import Session, selectinload
 
 from ..auth import get_current_admin
@@ -37,7 +38,7 @@ def get_apps(
   if tokens:
     fts_query = " AND ".join(f'"{token}"' for token in tokens)
     query = (
-      query.join(apps_fts, App.id == apps_fts.c.rowid)
+      query.join(apps_fts, literal_column("apps.rowid") == apps_fts.c.rowid)
       .where(text("apps_fts MATCH :fts_query"))
       .params(fts_query=fts_query)
     )
@@ -46,11 +47,12 @@ def get_apps(
 
   total = db.scalar(select(func.count()).select_from(filtered)) or 0
 
+  order_by = (filtered.c.rank, App.id.desc()) if tokens else (App.created_at.desc(), App.id.desc())
   items = db.scalars(
     select(App)
     .join(filtered, App.id == filtered.c.id)
     .options(selectinload(App.category))
-    .order_by(filtered.c.rank if tokens else App.id.desc())
+    .order_by(*order_by)
     .limit(limit)
     .offset(offset)
   ).all()
@@ -65,7 +67,7 @@ def get_apps(
 
 
 @router.get("/{app_id}", response_model=AppSchema)
-def get_app_by_id(app_id: int, db: Session = Depends(get_db)) -> AppSchema:
+def get_app_by_id(app_id: UUID, db: Session = Depends(get_db)) -> AppSchema:
   item = get_app(app_id, db)
   return AppSchema.model_validate(item)
 
@@ -98,7 +100,7 @@ def create_app(data: AppCreate, db: Session = Depends(get_db)) -> AppSchema:
   dependencies=[Depends(get_current_admin)],
 )
 def update_app(
-  app_id: int,
+  app_id: UUID,
   data: AppUpdate,
   db: Session = Depends(get_db),
 ) -> AppSchema:
@@ -114,7 +116,7 @@ def update_app(
 
 
 @router.delete("/{app_id}", status_code=204, dependencies=[Depends(get_current_admin)])
-def delete_app(app_id: int, db: Session = Depends(get_db)) -> None:
+def delete_app(app_id: UUID, db: Session = Depends(get_db)) -> None:
   app = get_app(app_id, db)
 
   db.delete(app)

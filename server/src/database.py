@@ -1,4 +1,4 @@
-from sqlalchemy import Float, Integer, column, create_engine, event, table, text
+from sqlalchemy import Engine, Float, Integer, column, create_engine, event, table, text
 from sqlalchemy.orm import sessionmaker
 
 from .models import Base
@@ -26,13 +26,15 @@ def get_db():
     db.close()
 
 
-def init_db():
-  Base.metadata.create_all(bind=engine)
-  init_fts()
+def init_db(bind_engine: Engine | None = None):
+  target_engine = bind_engine or engine
+  Base.metadata.create_all(bind=target_engine)
+  init_fts(target_engine)
 
 
-def init_fts():
-  with engine.begin() as conn:
+def init_fts(bind_engine: Engine | None = None):
+  target_engine = bind_engine or engine
+  with target_engine.begin() as conn:
     conn.execute(
       text("""
       CREATE VIRTUAL TABLE IF NOT EXISTS apps_fts
@@ -41,7 +43,7 @@ def init_fts():
         description_short,
         description_full,
         content='apps',
-        content_rowid='id',
+        content_rowid='rowid',
         tokenize='unicode61'
       )
     """)
@@ -51,7 +53,7 @@ def init_fts():
       text("""
       CREATE TRIGGER IF NOT EXISTS apps_ai AFTER INSERT ON apps BEGIN
         INSERT INTO apps_fts(rowid,name,description_short,description_full)
-        VALUES (new.id,new.name,new.description_short,new.description_full);
+        VALUES (new.rowid,new.name,new.description_short,new.description_full);
       END
     """)
     )
@@ -60,7 +62,7 @@ def init_fts():
       text("""
       CREATE TRIGGER IF NOT EXISTS apps_ad AFTER DELETE ON apps BEGIN
         INSERT INTO apps_fts(apps_fts,rowid,name,description_short,description_full)
-        VALUES ('delete',old.id,old.name,old.description_short,old.description_full);
+        VALUES ('delete',old.rowid,old.name,old.description_short,old.description_full);
       END
     """)
     )
@@ -69,10 +71,10 @@ def init_fts():
       text("""
       CREATE TRIGGER IF NOT EXISTS apps_au AFTER UPDATE ON apps BEGIN
         INSERT INTO apps_fts(apps_fts,rowid,name,description_short,description_full)
-        VALUES ('delete',old.id,old.name,old.description_short,old.description_full);
+        VALUES ('delete',old.rowid,old.name,old.description_short,old.description_full);
 
         INSERT INTO apps_fts(rowid,name,description_short,description_full)
-        VALUES (new.id,new.name,new.description_short,new.description_full);
+        VALUES (new.rowid,new.name,new.description_short,new.description_full);
       END
     """)
     )
