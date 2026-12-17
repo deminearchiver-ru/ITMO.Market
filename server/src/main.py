@@ -3,15 +3,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from sqlalchemy import func, select
 
-from auth import router as auth_router
-from configs import BASE_DIR
-from database import SessionLocal, init_db
-from models import Category
-from routers.apps import router as apps_router
-from routers.builds import router as builds_router
-from routers.categories import router as categories_router
-from routers.icon import router as icon_router
-from routers.screenshots import router as screenshots_router
+from src.auth import router as auth_router
+from src.configs import BASE_DIR
+from src.database import SessionLocal, init_db
+from src.models import Category
+from src.routers.apps import router as apps_router
+from src.routers.builds import router as builds_router
+from src.routers.categories import router as categories_router
+from src.routers.icon import router as icon_router
+from src.routers.screenshots import router as screenshots_router
 
 
 @asynccontextmanager

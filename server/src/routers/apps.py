@@ -5,12 +5,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, selectinload
 
-from auth import get_current_admin
-from configs import APPS_DIR
-from database import apps_fts, get_db
-from helpers import get_app
-from models import App, Category
-from schemas import AppCreate, AppList, AppSchema, AppUpdate
+from src.auth import get_current_admin
+from src.configs import APPS_DIR
+from src.database import apps_fts, get_db
+from src.helpers import get_app
+from src.models import App, Category
+from src.schemas import AppCreate, AppList, AppSchema, AppUpdate
 
 router = APIRouter(
   prefix="/apps",

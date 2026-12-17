@@ -33,10 +33,10 @@
       "request": "launch",
       "type": "debugpy",
       "module": "uvicorn",
-      "args": ["main:app", "--reload", "--app-dir", "src"],
+      "args": ["src.main:app", "--reload"],
       "cwd": "${workspaceFolder}/server",
       "env": {
-        "PYTHONPATH": "${workspaceFolder}/server/src"
+        "PYTHONPATH": "${workspaceFolder}/server"
       },
       "justMyCode": true
     }

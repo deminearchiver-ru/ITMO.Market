@@ -2,9 +2,9 @@ from getpass import getpass
 
 from sqlalchemy import select
 
-from auth import Admin, hash_password
-from database import SessionLocal, engine
-from models import Base
+from src.auth import hash_password
+from src.database import SessionLocal, engine
+from src.models import Admin, Base
 
 Base.metadata.create_all(engine)
 

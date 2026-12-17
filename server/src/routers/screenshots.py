@@ -5,10 +5,10 @@ from fastapi import Path as ApiPath
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from auth import get_current_admin
-from configs import APPS_DIR
-from database import get_db
-from helpers import download, get_app
+from src.auth import get_current_admin
+from src.configs import APPS_DIR
+from src.database import get_db
+from src.helpers import download, get_app
 
 router = APIRouter(prefix="/apps/{app_id}/screenshots", tags=["App Screenshots"])
 

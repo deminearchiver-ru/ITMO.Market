@@ -3,8 +3,8 @@ from pathlib import Path
 from fastapi import Depends, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
-from database import get_db
-from models import App
+from src.database import get_db
+from src.models import App
 
 
 def download(path: Path, file: UploadFile) -> None:

@@ -21,7 +21,7 @@ package = false
 [tool.ty.environment]
 python = ".venv"
 python-version = "3.14"
-root = ["./src", "."]
+root = ["."]
 
 [tool.ty.src]
 include = ["src", "tests"]
@@ -29,7 +29,7 @@ exclude = ["alembic"]
 
 [tool.ruff]
 target-version = "py314"
-src = ["src", "tests"]
+src = [".", "tests"]
 extend-exclude = ["alembic"]
 line-length = 100
 indent-width = 2
@@ -64,7 +64,7 @@ ignore = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["."]
 
 [tool.fastapi]
 entrypoint = "src.main:app"
