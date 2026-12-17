@@ -1,4 +1,4 @@
-package com.example.app
+package ru.liskov.vending
 
 import io.flutter.embedding.android.FlutterActivity
 
