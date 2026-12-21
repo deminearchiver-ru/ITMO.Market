@@ -1,6 +1,7 @@
 import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
 import 'package:flutter/gestures.dart';
+import 'package:material/material_color_utilities.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
 
@@ -70,16 +71,19 @@ class _AppThemeState extends State<AppTheme> {
     final highContrast = MediaQuery.highContrastOf(context);
     final contrastLevel = highContrast ? 1.0 : 0.0;
 
+    final fallbackScheme = DynamicScheme.withDefaults(
+      sourceColor: .fromArgb(0xFF0277FF),
+      isDark: brightness == .dark,
+      contrastLevel: contrastLevel,
+      variant: _variant,
+      platform: .phone,
+      specVersion: .spec2026,
+    );
+
     final colorTheme =
+        // ColorThemeData.fromDynamicScheme(fallbackScheme) ??
         dynamic_color.DynamicColor.dynamicColorSchemeWithFallback(
-          .withDefaults(
-            sourceColor: .fromArgb(0xFF0277FF),
-            isDark: brightness == .dark,
-            contrastLevel: contrastLevel,
-            variant: _variant,
-            platform: _platform,
-            specVersion: _specVersion,
-          ),
+          fallbackScheme,
         ).toColorTheme();
 
     return ColorTheme.replaceWithData(data: colorTheme, child: child);
@@ -135,8 +139,6 @@ class _AppThemeState extends State<AppTheme> {
   );
 
   static const _variant = DynamicSchemeVariant.cmf;
-  static const _platform = DynamicSchemePlatform.phone;
-  static const _specVersion = DynamicSchemeSpecVersion.spec2026;
   static const _typography = TypographyDefaults.expressive2026;
 }
 

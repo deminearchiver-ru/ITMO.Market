@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:app/flutter.dart';
-import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
+import 'package:app/app.dart' show AppTheme;
 import 'package:flutter/gestures.dart';
 import 'package:motor/motor.dart';
 import 'package:skeletonizer/skeletonizer.dart';
@@ -24,100 +24,6 @@ class _PrototypeAppState extends State<PrototypeApp> {
   void dispose() {
     _installStore.dispose();
     super.dispose();
-  }
-
-  SingleChildWidget _buildTypefaceTheme(BuildContext context) =>
-      TypefaceTheme.mergeWithData(data: _typography.typeface);
-
-  List<SingleChildWidget> _buildReferenceThemes(BuildContext context) => [
-    _buildTypefaceTheme(context),
-  ];
-
-  SingleChildWidget _buildColorTheme(BuildContext context) =>
-      SingleChildBuilder(
-        builder: (_, child) {
-          final brightness = MediaQuery.platformBrightnessOf(context);
-          final highContrast = MediaQuery.highContrastOf(context);
-          final contrastLevel = highContrast ? 1.0 : 0.0;
-
-          final colorTheme =
-              dynamic_color.DynamicColor.dynamicColorSchemeWithFallback(
-                .withDefaults(
-                  sourceColor: .fromArgb(0xFF0277FF),
-                  isDark: brightness == .dark,
-                  contrastLevel: contrastLevel,
-                  variant: _variant,
-                  platform: _platform,
-                  specVersion: _specVersion,
-                ),
-              ).toColorTheme();
-
-          return ColorTheme.replaceWithData(
-            data: colorTheme,
-            child: child ?? const SizedBox.shrink(),
-          );
-        },
-      );
-
-  SingleChildWidget _buildSpringTheme(BuildContext context) =>
-      SingleChildBuilder(
-        builder: (context, child) => SpringTheme(
-          data: const .defaultsExpressive(),
-          child: child ?? const SizedBox.shrink(),
-        ),
-      );
-
-  SingleChildWidget _buildTypescaleTheme(BuildContext context) =>
-      TypescaleTheme.mergeWithData(data: _typography.typescale);
-
-  List<SingleChildWidget> _buildSystemThemes(BuildContext context) => [
-    _buildColorTheme(context),
-    _buildSpringTheme(context),
-    _buildTypescaleTheme(context),
-  ];
-
-  List<SingleChildWidget> _buildComponentThemes(BuildContext context) => [];
-
-  List<SingleChildWidget> _buildLegacyThemes(BuildContext context) {
-    final colorTheme = ColorTheme.of(context);
-    final elevationTheme = ElevationTheme.of(context);
-    final shapeTheme = ShapeTheme.of(context);
-    final stateTheme = StateTheme.of(context);
-    final typescaleTheme = TypescaleTheme.of(context);
-    return [
-      SingleChildBuilder(
-        builder: (context, child) => Theme(
-          data: LegacyThemeFactory.createTheme(
-            colorTheme: colorTheme,
-            elevationTheme: elevationTheme,
-            shapeTheme: shapeTheme,
-            stateTheme: stateTheme,
-            typescaleTheme: typescaleTheme,
-            scaffoldBackgroundColor: colorTheme.surfaceContainer,
-          ),
-          child: child ?? const SizedBox.shrink(),
-        ),
-      ),
-    ];
-  }
-
-  Widget _buildThemes(BuildContext context, Widget child) {
-    final builders = <List<SingleChildWidget> Function(BuildContext context)>[
-      _buildReferenceThemes,
-      _buildSystemThemes,
-      _buildComponentThemes,
-      _buildLegacyThemes,
-    ];
-    return Nested(
-      children: [
-        for (final builder in builders)
-          SingleChildBuilder(
-            builder: (context, child) =>
-                Nested(children: builder(context), child: child),
-          ),
-      ],
-      child: child,
-    );
   }
 
   Widget _buildNavigatorWrapper(BuildContext context, Widget? child) {
@@ -153,13 +59,8 @@ class _PrototypeAppState extends State<PrototypeApp> {
   @override
   Widget build(BuildContext context) {
     final appBuilder = Builder(key: GlobalObjectKey(this), builder: _buildApp);
-    return _buildThemes(context, appBuilder);
+    return AppTheme(child: appBuilder);
   }
-
-  static const _variant = DynamicSchemeVariant.vibrant;
-  static const _platform = DynamicSchemePlatform.phone;
-  static const _specVersion = DynamicSchemeSpecVersion.spec2026;
-  static const _typography = TypographyDefaults.expressive2026;
 }
 
 // ---------------------------------------------------------------------------
