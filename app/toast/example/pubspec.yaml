@@ -2,6 +2,7 @@ name: toast_example
 description: Example app demonstrating the local toast plugin.
 publish_to: none
 version: 1.0.0+1
+resolution: workspace
 
 environment:
   sdk: ^3.14.0
@@ -10,7 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
+  material_ui: ^1.14.0
   toast:
     path: ../
 
