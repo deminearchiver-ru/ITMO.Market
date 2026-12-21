@@ -18,8 +18,16 @@ class const CombiningBuilder({
   @override
   Widget build(BuildContext context) => builders.reversed.fold(
     child,
-    (child, build) => useOuterContext
-        ? build(context, child)
-        : Builder(builder: (childContext) => build(childContext, child)),
+    (child, builder) => useOuterContext
+        ? builder(context, child)
+        : _CombiningBuilder(builder: builder, child: child),
   );
+}
+
+class const _CombiningBuilder({
+  required final CombiningWidgetBuilder builder,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => builder(context, child);
 }
