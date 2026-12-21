@@ -1,12 +1,12 @@
 import 'package:app/models/models.dart';
-import 'package:app/repositories/market_api_client.dart';
+import 'package:app/repositories/vending_api_client.dart';
 
 /// Repository for inspecting application builds, resolving the best compatible
 /// ABI build, and opening streaming APK downloads.
 ///
 /// Provide this repository via `RepositoryProvider<BuildRepository>` for BLoCs
 /// handling app detail version info and APK installation flows.
-class const BuildRepository({required final MarketApiClient _apiClient}) {
+class const BuildRepository({required final VendingApiClient _apiClient}) {
   static const _universalArchitectures = {"universal", "noarch", "all"};
 
   /// Fetches build metadata by its UUID [buildId].

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:app/models/models.dart';
-import 'package:app/repositories/market_exception.dart';
+import 'package:app/repositories/vending_exception.dart';
 import 'package:http/http.dart' as http;
 import 'package:json_annotation/json_annotation.dart';
 
@@ -12,7 +12,7 @@ import 'package:json_annotation/json_annotation.dart';
 /// relative asset URL resolution, and streaming APK downloads. Consumers in the
 /// BLoC layer should interact with domain repositories rather than calling this
 /// client directly.
-class MarketApiClient {
+class VendingApiClient {
   new({
     required Uri baseUri,
     http.Client? httpClient,
@@ -144,14 +144,14 @@ class MarketApiClient {
     final uris = <Uri>[];
     for (final item in payload) {
       if (item is! String) {
-        throw MarketDeserializationException(
+        throw VendingDeserializationException(
           message: "Expected screenshot path string, got ${item.runtimeType}.",
         );
       }
       try {
         uris.add(resolveUri(item));
       } on FormatException catch (error, stackTrace) {
-        throw MarketDeserializationException(
+        throw VendingDeserializationException(
           message: "Invalid screenshot URI '$item': ${error.message}",
           cause: error,
           stackTrace: stackTrace,
@@ -261,7 +261,7 @@ class MarketApiClient {
   ]) async {
     final decoded = await _getJson(path, queryParameters);
     if (decoded is List<Object?>) return decoded;
-    throw MarketDeserializationException(
+    throw VendingDeserializationException(
       message: "Expected JSON array from '$path', got ${decoded.runtimeType}.",
     );
   }
@@ -287,7 +287,7 @@ class MarketApiClient {
       final text = utf8.decode(response.bodyBytes);
       return jsonDecode(text);
     } on FormatException catch (error, stackTrace) {
-      throw MarketDeserializationException(
+      throw VendingDeserializationException(
         message: "Invalid JSON response from '$path': ${error.message}",
         cause: error,
         stackTrace: stackTrace,
@@ -298,22 +298,22 @@ class MarketApiClient {
   Future<T> _execute<T>(Future<T> Function() action) async {
     try {
       return await action().timeout(timeout);
-    } on MarketException {
+    } on VendingException {
       rethrow;
     } on TimeoutException catch (error, stackTrace) {
-      throw MarketTimeoutException(
+      throw VendingTimeoutException(
         message: "Request timed out after ${timeout.inMilliseconds}ms.",
         cause: error,
         stackTrace: stackTrace,
       );
     } on http.ClientException catch (error, stackTrace) {
-      throw MarketNetworkException(
+      throw VendingNetworkException(
         message: error.message,
         cause: error,
         stackTrace: stackTrace,
       );
     } on Exception catch (error, stackTrace) {
-      throw MarketNetworkException(
+      throw VendingNetworkException(
         message: "Network request failed: $error",
         cause: error,
         stackTrace: stackTrace,
@@ -372,7 +372,7 @@ class MarketApiClient {
       final result = <String, Object?>{};
       for (final MapEntry(:key, :value) in value.entries) {
         if (key is! String) {
-          throw MarketDeserializationException(
+          throw VendingDeserializationException(
             message:
                 "Expected string keys in $targetName JSON object, got ${key.runtimeType}.",
           );
@@ -381,7 +381,7 @@ class MarketApiClient {
       }
       return result;
     }
-    throw MarketDeserializationException(
+    throw VendingDeserializationException(
       message:
           "Expected JSON object for $targetName, got ${value.runtimeType}.",
     );
@@ -394,22 +394,22 @@ class MarketApiClient {
   ) {
     try {
       return decoder(json);
-    } on MarketException {
+    } on VendingException {
       rethrow;
     } on CheckedFromJsonException catch (error, stackTrace) {
-      throw MarketDeserializationException(
+      throw VendingDeserializationException(
         message: "Failed to decode $modelName: ${error.message ?? error}",
         cause: error,
         stackTrace: stackTrace,
       );
     } on FormatException catch (error, stackTrace) {
-      throw MarketDeserializationException(
+      throw VendingDeserializationException(
         message: "Failed to decode $modelName: ${error.message}",
         cause: error,
         stackTrace: stackTrace,
       );
     } on TypeError catch (error, stackTrace) {
-      throw MarketDeserializationException(
+      throw VendingDeserializationException(
         message: "Failed to decode $modelName: $error",
         cause: error,
         stackTrace: stackTrace,
@@ -417,7 +417,7 @@ class MarketApiClient {
     }
   }
 
-  static MarketStatusException _mapStatusException({
+  static VendingStatusException _mapStatusException({
     required int statusCode,
     required List<int> bodyBytes,
     String? reasonPhrase,
@@ -429,22 +429,22 @@ class MarketApiClient {
     final message = parsed.message ?? fallbackMessage;
 
     return switch (statusCode) {
-      400 || 422 => MarketValidationException(
+      400 || 422 => VendingValidationException(
         statusCode: statusCode,
         message: message,
         errors: parsed.validationErrors,
       ),
-      401 || 403 => MarketUnauthorizedException(
+      401 || 403 => VendingUnauthorizedException(
         statusCode: statusCode,
         message: message,
       ),
-      404 => MarketNotFoundException(message: message),
-      409 => MarketConflictException(message: message),
-      >= 500 && < 600 => MarketServerException(
+      404 => VendingNotFoundException(message: message),
+      409 => VendingConflictException(message: message),
+      >= 500 && < 600 => VendingServerException(
         statusCode: statusCode,
         message: message,
       ),
-      _ => MarketHttpException(statusCode: statusCode, message: message),
+      _ => VendingHttpException(statusCode: statusCode, message: message),
     };
   }
 

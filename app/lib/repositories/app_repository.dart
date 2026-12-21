@@ -1,12 +1,12 @@
 import 'package:app/models/models.dart';
-import 'package:app/repositories/market_api_client.dart';
+import 'package:app/repositories/vending_api_client.dart';
 
 /// Repository for querying the application catalog, full-text search, details,
 /// icons, and screenshots.
 ///
 /// Provide this repository via `RepositoryProvider<AppRepository>` for BLoCs
 /// powering the home feed, category listings, search, and app details screens.
-class const AppRepository({required final MarketApiClient _apiClient}) {
+class const AppRepository({required final VendingApiClient _apiClient}) {
   /// Fetches a paginated slice of applications, optionally filtered by
   /// [categorySlug] (matching `Category.slug` on the server) and/or full-text
   /// [search] query.

@@ -22,11 +22,11 @@ void main() {
   const categoryId = "22222222-2222-4222-8222-222222222222";
   const buildId = "33333333-3333-4333-8333-333333333333";
 
-  group("MarketApiClient URI handling", () {
+  group("VendingApiClient URI handling", () {
     test(
       "normalizes baseUri with trailing slash and strips query/fragment",
       () {
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("https://itmo.market/store?x=1#top"),
           httpClient: MockClient((_) async => _jsonResponse({"status": "ok"})),
         );
@@ -36,11 +36,11 @@ void main() {
 
     test("rejects non-http(s) or hostless baseUri", () {
       expect(
-        () => MarketApiClient(baseUri: Uri.parse("ftp://example.com")),
+        () => VendingApiClient(baseUri: Uri.parse("ftp://example.com")),
         throwsArgumentError,
       );
       expect(
-        () => MarketApiClient(baseUri: Uri.parse("/relative/path")),
+        () => VendingApiClient(baseUri: Uri.parse("/relative/path")),
         throwsArgumentError,
       );
     });
@@ -48,7 +48,7 @@ void main() {
     test(
       "resolves relative paths with and without leading slash and full URLs",
       () {
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("https://itmo.market/store"),
           httpClient: MockClient((_) async => _jsonResponse({"status": "ok"})),
         );
@@ -73,10 +73,10 @@ void main() {
     );
   });
 
-  group("MarketApiClient endpoints", () {
+  group("VendingApiClient endpoints", () {
     test("getHealth queries /api/v1/health", () async {
       Uri? capturedUri;
-      final client = MarketApiClient(
+      final client = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient((request) async {
           capturedUri = request.url;
@@ -93,7 +93,7 @@ void main() {
     test(
       "getCategories decodes Cyrillic UTF-8 without charset header",
       () async {
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient((request) async {
             expect(request.url.path, "/api/v1/categories/");
@@ -121,7 +121,7 @@ void main() {
       "getApps sends pagination, category slug, and search params",
       () async {
         Uri? capturedUri;
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient((request) async {
             capturedUri = request.url;
@@ -170,7 +170,7 @@ void main() {
       "getApps omits empty category/search and validates pagination",
       () async {
         Uri? capturedUri;
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient((request) async {
             capturedUri = request.url;
@@ -194,7 +194,7 @@ void main() {
     );
 
     test("getAppById fetches /api/v1/apps/{app_id}", () async {
-      final client = MarketApiClient(
+      final client = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient((request) async {
           expect(request.url.path, "/api/v1/apps/$appId");
@@ -218,7 +218,7 @@ void main() {
 
     test("hasIcon issues HEAD and maps 200->true, 404->false", () async {
       var status = 200;
-      final client = MarketApiClient(
+      final client = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient((request) async {
           expect(request.method, "HEAD");
@@ -233,12 +233,12 @@ void main() {
       status = 500;
       await expectLater(
         () => client.hasIcon(appId),
-        throwsA(isA<MarketServerException>()),
+        throwsA(isA<VendingServerException>()),
       );
     });
 
     test("getScreenshotUris resolves server relative paths", () async {
-      final client = MarketApiClient(
+      final client = VendingApiClient(
         baseUri: Uri.parse("https://itmo.market/store"),
         httpClient: MockClient((request) async {
           expect(request.url.path, "/store/api/v1/apps/$appId/screenshots/");
@@ -265,7 +265,7 @@ void main() {
       "getBuildsForApp hits /api/v1/builds/apps/{app_id} with query params",
       () async {
         Uri? capturedUri;
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient((request) async {
             capturedUri = request.url;
@@ -312,7 +312,7 @@ void main() {
       "downloadBuild streams bytes and parses Content-Disposition filename",
       () async {
         final apkBytes = <int>[0x50, 0x4B, 0x03, 0x04, 0x01, 0x02];
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient.streaming((request, _) async {
             expect(request.method, "GET");
@@ -338,8 +338,8 @@ void main() {
       },
     );
 
-    test("downloadBuild throws MarketNotFoundException on 404", () async {
-      final client = MarketApiClient(
+    test("downloadBuild throws VendingNotFoundException on 404", () async {
+      final client = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient.streaming((request, _) async {
           final body = utf8.encode(jsonEncode({"detail": "File not found"}));
@@ -350,7 +350,7 @@ void main() {
       await expectLater(
         () => client.downloadBuild(buildId),
         throwsA(
-          isA<MarketNotFoundException>().having(
+          isA<VendingNotFoundException>().having(
             (e) => e.message,
             "message",
             "File not found",
@@ -360,9 +360,9 @@ void main() {
     });
   });
 
-  group("MarketApiClient error mapping", () {
-    test("maps 404 detail to MarketNotFoundException", () async {
-      final client = MarketApiClient(
+  group("VendingApiClient error mapping", () {
+    test("maps 404 detail to VendingNotFoundException", () async {
+      final client = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient(
           (_) async =>
@@ -373,7 +373,7 @@ void main() {
       await expectLater(
         () => client.getAppById(appId),
         throwsA(
-          isA<MarketNotFoundException>()
+          isA<VendingNotFoundException>()
               .having((e) => e.statusCode, "statusCode", 404)
               .having((e) => e.message, "message", "App not found"),
         ),
@@ -381,9 +381,9 @@ void main() {
     });
 
     test(
-      "maps 422 validation error list to MarketValidationException",
+      "maps 422 validation error list to VendingValidationException",
       () async {
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient(
             (_) async => _jsonResponse({
@@ -402,7 +402,7 @@ void main() {
         await expectLater(
           () => client.getAppById("bad-id"),
           throwsA(
-            isA<MarketValidationException>()
+            isA<VendingValidationException>()
                 .having((e) => e.statusCode, "statusCode", 422)
                 .having((e) => e.errors, "errors", hasLength(1))
                 .having(
@@ -417,7 +417,7 @@ void main() {
 
     test("maps 401/403, 409, and 5xx non-JSON responses accurately", () async {
       for (final code in [401, 403]) {
-        final client = MarketApiClient(
+        final client = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient(
             (_) async => _jsonResponse({"detail": "Denied"}, statusCode: code),
@@ -426,7 +426,7 @@ void main() {
         await expectLater(
           client.getHealth,
           throwsA(
-            isA<MarketUnauthorizedException>().having(
+            isA<VendingUnauthorizedException>().having(
               (e) => e.statusCode,
               "statusCode",
               code,
@@ -435,7 +435,7 @@ void main() {
         );
       }
 
-      final conflictClient = MarketApiClient(
+      final conflictClient = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient(
           (_) async => _jsonResponse({"detail": "Conflict"}, statusCode: 409),
@@ -443,10 +443,10 @@ void main() {
       );
       await expectLater(
         conflictClient.getHealth,
-        throwsA(isA<MarketConflictException>()),
+        throwsA(isA<VendingConflictException>()),
       );
 
-      final serverErrorClient = MarketApiClient(
+      final serverErrorClient = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient(
           (_) async => http.Response(
@@ -459,40 +459,37 @@ void main() {
       await expectLater(
         serverErrorClient.getHealth,
         throwsA(
-          isA<MarketServerException>()
+          isA<VendingServerException>()
               .having((e) => e.statusCode, "statusCode", 502)
               .having((e) => e.message, "message", "HTTP 502 Bad Gateway"),
         ),
       );
     });
 
-    test(
-      "maps invalid JSON and schema mismatch to MarketDeserializationException",
-      () async {
-        final invalidJsonClient = MarketApiClient(
-          baseUri: Uri.parse("http://10.0.2.2:8000"),
-          httpClient: MockClient((_) async => http.Response("{broken", 200)),
-        );
-        await expectLater(
-          invalidJsonClient.getHealth,
-          throwsA(isA<MarketDeserializationException>()),
-        );
+    test("maps invalid JSON and schema mismatch to VendingDeserializationException", () async {
+      final invalidJsonClient = VendingApiClient(
+        baseUri: Uri.parse("http://10.0.2.2:8000"),
+        httpClient: MockClient((_) async => http.Response("{broken", 200)),
+      );
+      await expectLater(
+        invalidJsonClient.getHealth,
+        throwsA(isA<VendingDeserializationException>()),
+      );
 
-        final schemaMismatchClient = MarketApiClient(
-          baseUri: Uri.parse("http://10.0.2.2:8000"),
-          httpClient: MockClient((_) async => _jsonResponse({"wrong": 123})),
-        );
-        await expectLater(
-          schemaMismatchClient.getHealth,
-          throwsA(isA<MarketDeserializationException>()),
-        );
-      },
-    );
+      final schemaMismatchClient = VendingApiClient(
+        baseUri: Uri.parse("http://10.0.2.2:8000"),
+        httpClient: MockClient((_) async => _jsonResponse({"wrong": 123})),
+      );
+      await expectLater(
+        schemaMismatchClient.getHealth,
+        throwsA(isA<VendingDeserializationException>()),
+      );
+    });
 
     test(
       "maps ClientException and timeouts to network/timeout exceptions",
       () async {
-        final offlineClient = MarketApiClient(
+        final offlineClient = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient(
             (_) async => throw http.ClientException("Offline"),
@@ -500,10 +497,10 @@ void main() {
         );
         await expectLater(
           offlineClient.getHealth,
-          throwsA(isA<MarketNetworkException>()),
+          throwsA(isA<VendingNetworkException>()),
         );
 
-        final slowClient = MarketApiClient(
+        final slowClient = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           timeout: const Duration(milliseconds: 20),
           httpClient: MockClient((_) async {
@@ -513,7 +510,7 @@ void main() {
         );
         await expectLater(
           slowClient.getHealth,
-          throwsA(isA<MarketTimeoutException>()),
+          throwsA(isA<VendingTimeoutException>()),
         );
       },
     );

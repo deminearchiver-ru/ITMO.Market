@@ -25,7 +25,7 @@ void main() {
         var now = DateTime.utc(2026, 12, 17, 12);
         final gate = Completer<void>();
 
-        final apiClient = MarketApiClient(
+        final apiClient = VendingApiClient(
           baseUri: Uri.parse("http://10.0.2.2:8000"),
           httpClient: MockClient((request) async {
             requestCount += 1;
@@ -93,7 +93,7 @@ void main() {
 
     test("allows retry after a failed request", () async {
       var attempt = 0;
-      final apiClient = MarketApiClient(
+      final apiClient = VendingApiClient(
         baseUri: Uri.parse("http://10.0.2.2:8000"),
         httpClient: MockClient((_) async {
           attempt += 1;
@@ -115,7 +115,7 @@ void main() {
 
       await expectLater(
         repository.getCategories,
-        throwsA(isA<MarketServerException>()),
+        throwsA(isA<VendingServerException>()),
       );
 
       final categories = await repository.getCategories();
@@ -126,7 +126,7 @@ void main() {
 
   group("AppRepository", () {
     test("delegates catalog queries and asset URI helpers", () async {
-      final apiClient = MarketApiClient(
+      final apiClient = VendingApiClient(
         baseUri: Uri.parse("https://itmo.market"),
         httpClient: MockClient((request) async {
           if (request.url.path == "/api/v1/apps/") {
@@ -220,7 +220,7 @@ void main() {
           ),
         ];
 
-        final apiClient = MarketApiClient(
+        final apiClient = VendingApiClient(
           baseUri: Uri.parse("https://itmo.market"),
           httpClient: MockClient((request) async {
             expect(request.url.path, "/api/v1/builds/apps/$appId");

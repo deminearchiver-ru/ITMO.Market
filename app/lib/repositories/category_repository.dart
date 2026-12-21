@@ -1,5 +1,5 @@
 import 'package:app/models/models.dart';
-import 'package:app/repositories/market_api_client.dart';
+import 'package:app/repositories/vending_api_client.dart';
 
 /// Repository for browsing categories with in-memory TTL caching and request
 /// deduplication.
@@ -7,7 +7,7 @@ import 'package:app/repositories/market_api_client.dart';
 /// Provide this repository via `RepositoryProvider<CategoryRepository>` and
 /// inject it into BLoCs that need category lists or category lookups.
 class CategoryRepository({
-  required final MarketApiClient _apiClient,
+  required final VendingApiClient _apiClient,
   final Duration _cacheTtl = const Duration(minutes: 5),
   final DateTime Function() _clock = DateTime.now,
 }) {
