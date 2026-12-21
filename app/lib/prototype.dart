@@ -1339,6 +1339,7 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final defaultTextStyle = DefaultTextStyle.of(context).style;
     final colorTheme = ColorTheme.of(context);
     final elevationTheme = ElevationTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
@@ -1349,50 +1350,96 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
     final results = _results;
     final suggestions = _suggestions;
 
+    const searchBarHeight = 56.0;
+    final inputTextStyle = defaultTextStyle.merge(
+      typescaleTheme.bodyLarge.toTextStyle(color: colorTheme.onSurface),
+    );
+    final inputTextLineHeight =
+        (inputTextStyle.fontSize ?? 0.0) * (inputTextStyle.height ?? 0.0);
+    final inputVerticalPadding = clampDouble(
+      (searchBarHeight - inputTextLineHeight) / 2.0,
+      0.0,
+      searchBarHeight,
+    );
+
     return Scaffold(
-      backgroundColor: colorTheme.surfaceContainerHigh,
+      backgroundColor: colorTheme.surfaceContainerLow,
       body: Flex.vertical(
         crossAxisAlignment: .stretch,
         children: [
-          Surface(
-            color: colorTheme.surfaceContainerHigh,
-            child: Padding(
-              padding: .fromLTRB(
-                padding.left + 8.0,
-                padding.top,
-                padding.right + 8.0,
-                0.0,
-              ),
-              child: SizedBox(
-                height: 64.0,
-                child: Flex.horizontal(
-                  spacing: 8.0,
-                  children: [
-                    _BackIconButton(onPressed: () => Navigator.pop(context)),
-                    Flexible.tight(
-                      child: TextField(
-                        controller: _searchController,
-                        autofocus: true,
-                        textInputAction: .search,
-                        onChanged: (value) => setState(() => _query = value),
-                        style: typescaleTheme.bodyLarge.toTextStyle(
-                          color: colorTheme.onSurface,
+          Padding(
+            padding: .fromLTRB(
+              padding.left + 12.0,
+              padding.top + 4.0,
+              padding.right + 12.0,
+              4.0,
+            ),
+            child: SearchBarContainer(
+              height: searchBarHeight,
+              color: colorTheme.surfaceContainerHigh,
+              child: Flex.horizontal(
+                children: [
+                  Padding(
+                    padding: const .symmetric(horizontal: 8.0),
+                    child: SizedTouchTarget(
+                      minimumSize: const .square(48.0),
+                      child: IconButton(
+                        style: LegacyThemeFactory.createIconButtonStyle(
+                          colorTheme: colorTheme,
+                          elevationTheme: elevationTheme,
+                          shapeTheme: shapeTheme,
+                          stateTheme: stateTheme,
+                          color: .standard,
+                          tapTargetSize: .shrinkWrap,
                         ),
-                        decoration: InputDecoration(
-                          border: .none,
-                          isDense: true,
-                          hintText: switch (widget.category) {
-                            final category? => "Search in ${category.name}",
-                            null => "Search apps",
-                          },
-                          hintStyle: typescaleTheme.bodyLarge.toTextStyle(
-                            color: colorTheme.onSurfaceVariant,
-                          ),
+                        tooltip: "Back",
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(
+                          MaterialSymbols.chevron_backward_rounded,
                         ),
                       ),
                     ),
-                    if (_query.isNotEmpty)
-                      SizedTouchTarget(
+                  ),
+                  Flexible.tight(
+                    child: TextField(
+                      controller: _searchController,
+                      autofocus: true,
+                      clipBehavior: .hardEdge,
+                      maxLines: 1,
+                      style: inputTextStyle,
+                      textAlign: .start,
+                      textAlignVertical: .center,
+                      textInputAction: .search,
+                      textCapitalization: .none,
+                      keyboardType: .text,
+                      onChanged: (value) => setState(() => _query = value),
+                      decoration: InputDecoration(
+                        border: .none,
+                        hintText: switch (widget.category) {
+                          final category? => "Search in ${category.name}",
+                          null => "Search apps",
+                        },
+                        hintStyle: typescaleTheme.bodyLarge.toTextStyle(
+                          color: colorTheme.onSurfaceVariant,
+                        ),
+                        constraints: const BoxConstraints(
+                          minWidth: .infinity,
+                          maxWidth: .infinity,
+                          minHeight: searchBarHeight,
+                          maxHeight: searchBarHeight,
+                        ),
+                        contentPadding: EdgeInsetsDirectional.only(
+                          top: inputVerticalPadding,
+                          bottom: inputVerticalPadding,
+                          end: _query.isEmpty ? 16.0 : 0.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_query.isNotEmpty)
+                    Padding(
+                      padding: const .symmetric(horizontal: 8.0),
+                      child: SizedTouchTarget(
                         minimumSize: const .square(48.0),
                         child: IconButton(
                           style: LegacyThemeFactory.createIconButtonStyle(
@@ -1405,15 +1452,14 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                           ),
                           tooltip: "Clear search",
                           onPressed: _clearQuery,
-                          icon: const Icon(MaterialSymbols.close_rounded),
+                          icon: const Icon(MaterialSymbols.clear_rounded),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
-          const Divider(height: 1.0),
           Flexible.tight(
             child: trimmedQuery.isEmpty
                 ? CustomScrollView(
@@ -1421,10 +1467,10 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                       SliverToBoxAdapter(
                         child: Padding(
                           padding: .fromLTRB(
-                            padding.left + 16.0,
-                            16.0,
-                            padding.right + 16.0,
-                            8.0,
+                            padding.left + 24.0,
+                            12.0,
+                            padding.right + 24.0,
+                            4.0,
                           ),
                           child: Text(
                             "Suggestions",
@@ -1439,7 +1485,7 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                           padding.left + 8.0,
                           0.0,
                           padding.right + 8.0,
-                          padding.bottom + 16.0,
+                          0.0,
                         ),
                         sliver: SliverList.separated(
                           itemCount: suggestions.length,
@@ -1450,12 +1496,23 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                             return ListItemContainer(
                               isFirst: index == 0,
                               isLast: index == suggestions.length - 1,
+                              containerColor: const .all(Colors.transparent),
                               child: ListItemInteraction(
                                 onTap: () => _applySuggestion(suggestion),
                                 child: ListItemLayout(
-                                  leading: const SearchSparkIcon(
-                                    opticalSize: 20.0,
-                                    size: 20.0,
+                                  leading: SizedBox.square(
+                                    dimension: 32.0,
+                                    child: Surface(
+                                      shape: shapeTheme.applyCorner(
+                                        corner: shapeTheme.cornerFull,
+                                      ),
+                                      color: colorTheme.surfaceContainerHigh,
+                                      child: const Icon(
+                                        MaterialSymbols.search_rounded,
+                                        opticalSize: 20.0,
+                                        size: 20.0,
+                                      ),
+                                    ),
                                   ),
                                   label: Text(
                                     suggestion,
@@ -1470,6 +1527,9 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                             );
                           },
                         ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: 8.0 + padding.bottom),
                       ),
                     ],
                   )
@@ -1503,9 +1563,9 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                       SliverPadding(
                         padding: .fromLTRB(
                           padding.left + 8.0,
-                          12.0,
+                          4.0,
                           padding.right + 8.0,
-                          padding.bottom + 16.0,
+                          0.0,
                         ),
                         sliver: SliverList.separated(
                           itemCount: results.length,
@@ -1522,6 +1582,9 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                             );
                           },
                         ),
+                      ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: 8.0 + padding.bottom),
                       ),
                     ],
                   ),
