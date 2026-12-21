@@ -16,12 +16,34 @@ class const CombiningBuilder({
   required final Widget child,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => builders.reversed.fold(
-    child,
-    (child, builder) => useOuterContext
-        ? builder(context, child)
-        : _CombiningBuilder(builder: builder, child: child),
-  );
+  Widget build(BuildContext context) {
+    var result = child;
+    if (useOuterContext) {
+      for (var i = builders.length - 1; i >= 0; i--) {
+        result = builders[i](context, result);
+      }
+    } else {
+      for (var i = builders.length - 1; i >= 0; i--) {
+        result = _CombiningBuilder(builder: builders[i], child: result);
+      }
+    }
+    return result;
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        FlagProperty(
+          "useOuterContext",
+          value: useOuterContext,
+          ifTrue: "using outer context",
+          ifFalse: "using inner context",
+        ),
+      )
+      ..add(IterableProperty<CombiningWidgetBuilder>("builders", builders));
+  }
 }
 
 class const _CombiningBuilder({
