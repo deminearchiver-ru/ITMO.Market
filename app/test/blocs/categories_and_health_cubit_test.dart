@@ -15,13 +15,13 @@ http.Response _json(Object body, {int statusCode = 200}) => http.Response.bytes(
 );
 
 void main() {
-  const catFinance = AppCategory(
+  const financeCategory = AppCategory(
     id: "22222222-2222-4222-8222-222222222222",
     name: "Финансы",
     slug: "finance",
     appsCount: 1,
   );
-  const catTools = AppCategory(
+  const toolsCategory = AppCategory(
     id: "22222222-2222-4222-8222-222222222223",
     name: "Инструменты",
     slug: "tools",
@@ -41,8 +41,8 @@ void main() {
             return _json({"detail": "Unavailable"}, statusCode: statusCode);
           }
           return _json([
-            catFinance.copyWith(appsCount: requestCount).toJson(),
-            catTools.toJson(),
+            financeCategory.copyWith(appsCount: requestCount).toJson(),
+            toolsCategory.toJson(),
           ]);
         }),
       );
@@ -57,12 +57,15 @@ void main() {
       act: (cubit) => cubit.load(),
       expect: () => const [
         CategoriesState(status: .loading),
-        CategoriesState(status: .success, categories: [catFinance, catTools]),
+        CategoriesState(
+          status: .success,
+          categories: [financeCategory, toolsCategory],
+        ),
       ],
       verify: (cubit) {
         expect(requestCount, 1);
-        expect(cubit.state.categoryById(catTools.id), catTools);
-        expect(cubit.state.categoryBySlug("finance"), catFinance);
+        expect(cubit.state.categoryById(toolsCategory.id), toolsCategory);
+        expect(cubit.state.categoryBySlug("finance"), financeCategory);
       },
     );
 
@@ -71,7 +74,7 @@ void main() {
       build: buildCubit,
       seed: () => const CategoriesState(
         status: .success,
-        categories: [catFinance, catTools],
+        categories: [financeCategory, toolsCategory],
       ),
       act: (cubit) => cubit
         ..setFilterQuery("tool")
@@ -80,17 +83,17 @@ void main() {
       expect: () => const [
         CategoriesState(
           status: .success,
-          categories: [catFinance, catTools],
+          categories: [financeCategory, toolsCategory],
           filterQuery: "tool",
         ),
         CategoriesState(
           status: .success,
-          categories: [catFinance, catTools],
+          categories: [financeCategory, toolsCategory],
           filterQuery: "финанс",
         ),
         CategoriesState(
           status: .success,
-          categories: [catFinance, catTools],
+          categories: [financeCategory, toolsCategory],
           filterQuery: "",
         ),
       ],
@@ -118,17 +121,17 @@ void main() {
       build: buildCubit,
       seed: () => CategoriesState(
         status: .success,
-        categories: [catFinance.copyWith(appsCount: 99), catTools],
+        categories: [financeCategory.copyWith(appsCount: 99), toolsCategory],
       ),
       act: (cubit) => cubit.refresh(),
       expect: () => [
         CategoriesState(
           status: .refreshing,
-          categories: [catFinance.copyWith(appsCount: 99), catTools],
+          categories: [financeCategory.copyWith(appsCount: 99), toolsCategory],
         ),
         const CategoriesState(
           status: .success,
-          categories: [catFinance, catTools],
+          categories: [financeCategory, toolsCategory],
         ),
       ],
       verify: (_) => expect(requestCount, 1),

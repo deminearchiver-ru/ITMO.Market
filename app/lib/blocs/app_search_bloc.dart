@@ -18,9 +18,12 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
     String? categorySlug,
     Duration debounceDuration = const Duration(milliseconds: 300),
     this._pageSize = 20,
-    this._maxRecentQueries = 10,
+    this._maximumRecentQueries = 10,
   }) : assert(_pageSize >= 1 && _pageSize <= 100, "pageSize must be in 1..100"),
-       assert(_maxRecentQueries >= 0, "maxRecentQueries must be non-negative"),
+       assert(
+         _maximumRecentQueries >= 0,
+         "maximumRecentQueries must be non-negative",
+       ),
        super(AppSearchState(categorySlug: _normalizeOptional(categorySlug))) {
     on<AppSearchQueryEvent>(
       _onQueryEvent,
@@ -40,7 +43,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
 
   final AppRepository _appRepository;
   final int _pageSize;
-  final int _maxRecentQueries;
+  final int _maximumRecentQueries;
   int _generation = 0;
 
   Future<void> _onQueryEvent(
@@ -54,7 +57,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
           status: .initial,
           query: "",
           results: const [],
-          total: 0,
+          totalCount: 0,
           nextOffset: 0,
           hasMore: false,
           isLoadingMore: false,
@@ -85,7 +88,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         status: .initial,
         query: "",
         results: const [],
-        total: 0,
+        totalCount: 0,
         nextOffset: 0,
         hasMore: false,
         isLoadingMore: false,
@@ -96,7 +99,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
       return;
     }
 
-    final updatedRecents = recordRecent
+    final updatedRecentQueries = recordRecent
         ? _addRecentQuery(state.recentQueries, trimmed)
         : state.recentQueries;
 
@@ -105,13 +108,13 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         status: .loading,
         query: trimmed,
         results: const [],
-        total: 0,
+        totalCount: 0,
         nextOffset: 0,
         hasMore: false,
         isLoadingMore: false,
         error: null,
         paginationError: null,
-        recentQueries: updatedRecents,
+        recentQueries: updatedRecentQueries,
       ),
     );
 
@@ -120,7 +123,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         limit: _pageSize,
         offset: 0,
         categorySlug: state.categorySlug,
-        search: trimmed,
+        searchQuery: trimmed,
       );
       if (emit.isDone || generation != _generation) return;
 
@@ -129,7 +132,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
           status: .success,
           query: trimmed,
           results: page.items,
-          total: page.total,
+          totalCount: page.totalCount,
           nextOffset: page.nextOffset,
           hasMore: page.hasMore,
           isLoadingMore: false,
@@ -169,7 +172,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         limit: _pageSize,
         offset: state.nextOffset,
         categorySlug: state.categorySlug,
-        search: state.query,
+        searchQuery: state.query,
       );
       if (emit.isDone || generation != _generation) return;
 
@@ -183,7 +186,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
       emit(
         state.copyWith(
           results: merged,
-          total: page.total,
+          totalCount: page.totalCount,
           nextOffset: page.nextOffset,
           hasMore: page.hasMore,
           isLoadingMore: false,
@@ -216,15 +219,15 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
   }
 
   List<String> _addRecentQuery(List<String> existing, String query) {
-    if (_maxRecentQueries == 0) return const [];
+    if (_maximumRecentQueries == 0) return const [];
     final normalized = query.toLowerCase();
     final updated = <String>[
       query,
       for (final item in existing)
         if (item.toLowerCase() != normalized) item,
     ];
-    return updated.length > _maxRecentQueries
-        ? updated.sublist(0, _maxRecentQueries)
+    return updated.length > _maximumRecentQueries
+        ? updated.sublist(0, _maximumRecentQueries)
         : updated;
   }
 

@@ -14,7 +14,7 @@ http.Response _json(Object body, {int statusCode = 200}) => http.Response.bytes(
   headers: const {"content-type": "application/json"},
 );
 
-const _catTools = AppCategory(
+const _toolsCategory = AppCategory(
   id: "22222222-2222-4222-8222-222222222223",
   name: "Инструменты",
   slug: "tools",
@@ -26,8 +26,8 @@ const _appId = "11111111-1111-4111-8111-111111111101";
 const _appInfo = AppInfo(
   id: _appId,
   name: "SuperCalc",
-  descriptionShort: "Fast scientific calculator",
-  descriptionFull: "Full description",
+  shortDescription: "Fast scientific calculator",
+  fullDescription: "Full description",
   ageRating: 0,
   categoryId: "22222222-2222-4222-8222-222222222223",
   developer: "ITMO",
@@ -37,8 +37,8 @@ const _appInfo = AppInfo(
 const _similarApp = AppInfo(
   id: "11111111-1111-4111-8111-111111111102",
   name: "QuickNotes",
-  descriptionShort: "Notes",
-  descriptionFull: "Notes full",
+  shortDescription: "Notes",
+  fullDescription: "Notes full",
   ageRating: 6,
   categoryId: "22222222-2222-4222-8222-222222222223",
   developer: "ITMO",
@@ -51,8 +51,8 @@ final _buildUniversal = AppBuild(
   versionName: "1.0.0",
   versionCode: 1,
   architecture: "universal",
-  filename: "1.0.0-universal.apk",
-  size: 1000,
+  fileName: "1.0.0-universal.apk",
+  sizeInBytes: 1000,
   createdAt: DateTime.utc(2026, 12, 17, 10),
 );
 
@@ -62,8 +62,8 @@ final _buildArm64 = AppBuild(
   versionName: "2.0.0",
   versionCode: 2,
   architecture: "arm64-v8a",
-  filename: "2.0.0-arm64-v8a.apk",
-  size: 2000,
+  fileName: "2.0.0-arm64-v8a.apk",
+  sizeInBytes: 2000,
   createdAt: DateTime.utc(2026, 12, 17, 12),
 );
 
@@ -87,7 +87,7 @@ void main() {
                 "api/v1/apps/$_appId/screenshots/1",
               ]);
             case ("GET", "/api/v1/categories/"):
-              return _json([_catTools.toJson()]);
+              return _json([_toolsCategory.toJson()]);
             case ("GET", "/api/v1/builds/apps/$_appId"):
               return _json({
                 "items": [_buildUniversal.toJson(), _buildArm64.toJson()],
@@ -145,7 +145,7 @@ void main() {
           status: .success,
           appId: _appInfo.id,
           app: _appInfo,
-          category: _catTools,
+          category: _toolsCategory,
           iconUri: iconUri,
           hasIcon: true,
           screenshotUris: screenshotUris,
@@ -177,7 +177,7 @@ void main() {
           status: .success,
           appId: _appInfo.id,
           app: _appInfo,
-          category: _catTools,
+          category: _toolsCategory,
           iconUri: iconUri,
           hasIcon: true,
           screenshotUris: screenshotUris,
@@ -202,10 +202,10 @@ void main() {
   });
 
   group("AppInstallBloc", () {
-    late MockPackageInstallRepository mockInstallRepo;
+    late MockPackageInstallRepository mockInstallRepository;
 
     AppInstallBloc buildInstallBloc({bool buildAvailable = true}) {
-      mockInstallRepo = MockPackageInstallRepository(
+      mockInstallRepository = MockPackageInstallRepository(
         downloadStepDuration: const Duration(milliseconds: 10),
         downloadSteps: 2,
         installDuration: const Duration(milliseconds: 10),
@@ -227,7 +227,7 @@ void main() {
         }),
       );
       return AppInstallBloc(
-        packageInstallRepository: mockInstallRepo,
+        packageInstallRepository: mockInstallRepository,
         buildRepository: BuildRepository(apiClient: apiClient),
       );
     }
@@ -235,7 +235,7 @@ void main() {
     blocTest<AppInstallBloc, AppInstallState>(
       "resolves build from server and streams download -> downloaded -> installing -> installed",
       build: buildInstallBloc,
-      tearDown: () => mockInstallRepo.dispose(),
+      tearDown: () => mockInstallRepository.dispose(),
       act: (bloc) async {
         bloc.add(const AppInstallSubscriptionRequested());
         await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -270,7 +270,7 @@ void main() {
           statuses: {
             _appInfo.packageName: AppDownloaded(
               buildId: _buildArm64.id,
-              apkUri: Uri.file("/mock/downloads/${_buildArm64.filename}"),
+              apkUri: Uri.file("/mock/downloads/${_buildArm64.fileName}"),
             ),
           },
         ),
@@ -296,7 +296,7 @@ void main() {
     blocTest<AppInstallBloc, AppInstallState>(
       "emits AppInstallOpened/AppInstallOpenFailed notices and dismisses cleanly",
       build: buildInstallBloc,
-      tearDown: () => mockInstallRepo.dispose(),
+      tearDown: () => mockInstallRepository.dispose(),
       act: (bloc) => bloc
         ..add(AppInstallOpenRequested(packageName: _appInfo.packageName))
         ..add(const AppInstallNoticeDismissed()),
@@ -311,7 +311,7 @@ void main() {
     blocTest<AppInstallBloc, AppInstallState>(
       "emits AppInstallFailed when server has no compatible build",
       build: () => buildInstallBloc(buildAvailable: false),
-      tearDown: () => mockInstallRepo.dispose(),
+      tearDown: () => mockInstallRepository.dispose(),
       act: (bloc) => bloc.add(const AppInstallDownloadRequested(app: _appInfo)),
       expect: () => [
         isA<AppInstallState>().having(

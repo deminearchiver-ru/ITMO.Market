@@ -15,21 +15,21 @@ _PaginatedList<T> _$PaginatedListFromJson<T>(
       'items',
       (v) => (v as List<dynamic>).map(fromJsonT).toList(),
     ),
-    total: $checkedConvert('total', (v) => (v as num).toInt()),
+    totalCount: $checkedConvert('total', (v) => (v as num).toInt()),
     limit: $checkedConvert('limit', (v) => (v as num).toInt()),
     offset: $checkedConvert('offset', (v) => (v as num).toInt()),
-    end: $checkedConvert('end', (v) => v as bool),
+    hasReachedEnd: $checkedConvert('end', (v) => v as bool),
   );
   return val;
-});
+}, fieldKeyMap: const {'totalCount': 'total', 'hasReachedEnd': 'end'});
 
 Map<String, dynamic> _$PaginatedListToJson<T>(
   _PaginatedList<T> instance,
   Object? Function(T value) toJsonT,
 ) => <String, dynamic>{
   'items': instance.items.map(toJsonT).toList(),
-  'total': instance.total,
+  'total': instance.totalCount,
   'limit': instance.limit,
   'offset': instance.offset,
-  'end': instance.end,
+  'end': instance.hasReachedEnd,
 };

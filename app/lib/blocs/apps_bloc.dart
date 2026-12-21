@@ -79,7 +79,7 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
         state.copyWith(
           status: .success,
           apps: merged,
-          total: page.total,
+          totalCount: page.totalCount,
           nextOffset: page.nextOffset,
           hasMore: page.hasMore,
           isLoadingMore: false,
@@ -124,7 +124,7 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
           status: .success,
           categorySlug: categorySlug,
           apps: page.items,
-          total: page.total,
+          totalCount: page.totalCount,
           nextOffset: page.nextOffset,
           hasMore: page.hasMore,
           isLoadingMore: false,

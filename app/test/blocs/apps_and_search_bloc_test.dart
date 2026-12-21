@@ -14,15 +14,15 @@ http.Response _json(Object body, {int statusCode = 200}) => http.Response.bytes(
   headers: const {"content-type": "application/json"},
 );
 
-const _catToolsId = "22222222-2222-4222-8222-222222222223";
+const _toolsCategoryId = "22222222-2222-4222-8222-222222222223";
 
 const _app1 = AppInfo(
   id: "11111111-1111-4111-8111-111111111101",
   name: "AppOne",
-  descriptionShort: "AppOne short",
-  descriptionFull: "AppOne full",
+  shortDescription: "AppOne short",
+  fullDescription: "AppOne full",
   ageRating: 0,
-  categoryId: _catToolsId,
+  categoryId: _toolsCategoryId,
   developer: "ITMO",
   packageName: "ru.itmo.appone",
 );
@@ -30,10 +30,10 @@ const _app1 = AppInfo(
 const _app2 = AppInfo(
   id: "11111111-1111-4111-8111-111111111102",
   name: "AppTwo",
-  descriptionShort: "AppTwo short",
-  descriptionFull: "AppTwo full",
+  shortDescription: "AppTwo short",
+  fullDescription: "AppTwo full",
   ageRating: 0,
-  categoryId: _catToolsId,
+  categoryId: _toolsCategoryId,
   developer: "ITMO",
   packageName: "ru.itmo.apptwo",
 );
@@ -41,10 +41,10 @@ const _app2 = AppInfo(
 const _app3 = AppInfo(
   id: "11111111-1111-4111-8111-111111111103",
   name: "AppThree",
-  descriptionShort: "AppThree short",
-  descriptionFull: "AppThree full",
+  shortDescription: "AppThree short",
+  fullDescription: "AppThree full",
   ageRating: 0,
-  categoryId: _catToolsId,
+  categoryId: _toolsCategoryId,
   developer: "ITMO",
   packageName: "ru.itmo.appthree",
 );
@@ -102,7 +102,7 @@ void main() {
         AppsState(
           status: .success,
           apps: [_app1, _app2],
-          total: 3,
+          totalCount: 3,
           nextOffset: 2,
           hasMore: true,
         ),
@@ -115,7 +115,7 @@ void main() {
       seed: () => const AppsState(
         status: .success,
         apps: [_app1, _app2],
-        total: 3,
+        totalCount: 3,
         nextOffset: 2,
         hasMore: true,
       ),
@@ -126,7 +126,7 @@ void main() {
         AppsState(
           status: .success,
           apps: [_app1, _app2],
-          total: 3,
+          totalCount: 3,
           nextOffset: 2,
           hasMore: true,
           isLoadingMore: true,
@@ -134,7 +134,7 @@ void main() {
         AppsState(
           status: .success,
           apps: [_app1, _app2, _app3],
-          total: 3,
+          totalCount: 3,
           nextOffset: 4,
           hasMore: false,
           isLoadingMore: false,
@@ -148,7 +148,7 @@ void main() {
       seed: () => const AppsState(
         status: .success,
         apps: [_app1, _app2],
-        total: 3,
+        totalCount: 3,
         nextOffset: 2,
         hasMore: true,
       ),
@@ -157,7 +157,7 @@ void main() {
         const AppsState(
           status: .success,
           apps: [_app1, _app2],
-          total: 3,
+          totalCount: 3,
           nextOffset: 2,
           hasMore: true,
           isLoadingMore: true,
@@ -180,7 +180,7 @@ void main() {
       seed: () => const AppsState(
         status: .success,
         apps: [_app1, _app2, _app3],
-        total: 3,
+        totalCount: 3,
         nextOffset: 4,
         hasMore: false,
       ),
@@ -189,14 +189,14 @@ void main() {
         AppsState(
           status: .refreshing,
           apps: [_app1, _app2, _app3],
-          total: 3,
+          totalCount: 3,
           nextOffset: 4,
           hasMore: false,
         ),
         AppsState(
           status: .success,
           apps: [_app1, _app2],
-          total: 3,
+          totalCount: 3,
           nextOffset: 2,
           hasMore: true,
         ),
@@ -213,7 +213,7 @@ void main() {
           status: .success,
           categorySlug: "tools",
           apps: [_app3],
-          total: 1,
+          totalCount: 1,
           nextOffset: 1,
           hasMore: false,
         ),
@@ -270,7 +270,7 @@ void main() {
         categorySlug: "tools",
         debounceDuration: debounceDuration,
         pageSize: 1,
-        maxRecentQueries: 2,
+        maximumRecentQueries: 2,
       );
     }
 
@@ -289,7 +289,7 @@ void main() {
           query: "calc",
           categorySlug: "tools",
           results: [_app1],
-          total: 2,
+          totalCount: 2,
           nextOffset: 1,
           hasMore: true,
         ),
@@ -305,7 +305,7 @@ void main() {
         query: "calc",
         categorySlug: "tools",
         results: [_app1],
-        total: 2,
+        totalCount: 2,
         nextOffset: 1,
         hasMore: true,
       ),
@@ -316,7 +316,7 @@ void main() {
           query: "calc",
           categorySlug: "tools",
           results: [_app1],
-          total: 2,
+          totalCount: 2,
           nextOffset: 1,
           hasMore: true,
           isLoadingMore: true,
@@ -326,7 +326,7 @@ void main() {
           query: "calc",
           categorySlug: "tools",
           results: [_app1, _app2],
-          total: 2,
+          totalCount: 2,
           nextOffset: 2,
           hasMore: false,
           isLoadingMore: false,
@@ -358,7 +358,7 @@ void main() {
           query: "bank",
           categorySlug: "tools",
           results: [],
-          total: 0,
+          totalCount: 0,
           nextOffset: 0,
           hasMore: false,
           recentQueries: ["bank", "maps"],
@@ -401,7 +401,7 @@ void main() {
           query: "calc",
           categorySlug: "tools",
           results: [_app1],
-          total: 2,
+          totalCount: 2,
           nextOffset: 1,
           hasMore: true,
         ),

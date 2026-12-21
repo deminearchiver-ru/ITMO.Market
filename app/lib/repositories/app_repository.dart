@@ -9,17 +9,17 @@ import 'package:app/repositories/vending_api_client.dart';
 class const AppRepository({required final VendingApiClient _apiClient}) {
   /// Fetches a paginated slice of applications, optionally filtered by
   /// [categorySlug] (matching `Category.slug` on the server) and/or full-text
-  /// [search] query.
+  /// [searchQuery].
   Future<PaginatedList<AppInfo>> getApps({
     int limit = 20,
     int offset = 0,
     String? categorySlug,
-    String? search,
+    String? searchQuery,
   }) => _apiClient.getApps(
     limit: limit,
     offset: offset,
-    category: categorySlug,
-    search: search,
+    categorySlug: categorySlug,
+    searchQuery: searchQuery,
   );
 
   /// Fetches a single application by its UUID [id].

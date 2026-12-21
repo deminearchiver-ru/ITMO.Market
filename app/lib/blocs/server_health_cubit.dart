@@ -21,7 +21,7 @@ class ServerHealthCubit extends Cubit<ServerHealthState> {
       if (isClosed) return;
       emit(
         state.copyWith(
-          status: health.isOk ? .healthy : .unhealthy,
+          status: health.isHealthy ? .healthy : .unhealthy,
           health: health,
           error: null,
         ),

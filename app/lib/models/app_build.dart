@@ -16,8 +16,8 @@ abstract class AppBuild with _$AppBuild {
     required String versionName,
     required int versionCode,
     required String architecture,
-    required String filename,
-    required int size,
+    @JsonKey(name: "filename") required String fileName,
+    @JsonKey(name: "size") required int sizeInBytes,
     @UtcDateTimeConverter() required DateTime createdAt,
   }) = _AppBuild;
 

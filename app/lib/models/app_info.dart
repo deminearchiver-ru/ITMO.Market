@@ -14,8 +14,8 @@ abstract class AppInfo with _$AppInfo {
   const factory({
     required String id,
     required String name,
-    required String descriptionShort,
-    required String descriptionFull,
+    @JsonKey(name: "description_short") required String shortDescription,
+    @JsonKey(name: "description_full") required String fullDescription,
     required int ageRating,
     required String categoryId,
     required String developer,

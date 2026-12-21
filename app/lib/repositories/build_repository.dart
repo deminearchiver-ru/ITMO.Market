@@ -77,29 +77,32 @@ class const BuildRepository({required final VendingApiClient _apiClient}) {
     if (builds.isEmpty) return null;
 
     final preferred = [
-      for (final arch in preferredArchitectures)
-        if (arch.trim().isNotEmpty) arch.trim().toLowerCase(),
+      for (final architecture in preferredArchitectures)
+        if (architecture.trim().isNotEmpty) architecture.trim().toLowerCase(),
     ];
     if (preferred.isEmpty) {
-      return builds.reduce((a, b) => a.versionCode >= b.versionCode ? a : b);
+      return builds.reduce(
+        (first, second) =>
+            first.versionCode >= second.versionCode ? first : second,
+      );
     }
 
-    final byArch = <String, AppBuild>{};
+    final buildsByArchitecture = <String, AppBuild>{};
     for (final build in builds) {
       final key = build.architecture.toLowerCase();
-      final existing = byArch[key];
+      final existing = buildsByArchitecture[key];
       if (existing == null || build.versionCode > existing.versionCode) {
-        byArch[key] = build;
+        buildsByArchitecture[key] = build;
       }
     }
 
-    for (final arch in preferred) {
-      final match = byArch[arch];
+    for (final architecture in preferred) {
+      final match = buildsByArchitecture[architecture];
       if (match != null) return match;
     }
 
     for (final universal in _universalArchitectures) {
-      final match = byArch[universal];
+      final match = buildsByArchitecture[universal];
       if (match != null) return match;
     }
 

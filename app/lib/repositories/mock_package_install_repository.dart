@@ -78,7 +78,7 @@ class MockPackageInstallRepository implements PackageInstallRepository {
             packageName,
             .downloaded(
               buildId: build.id,
-              apkUri: Uri.file("/mock/downloads/${build.filename}"),
+              apkUri: Uri.file("/mock/downloads/${build.fileName}"),
             ),
           );
         }

@@ -11,10 +11,10 @@ abstract class PaginatedList<T> with _$PaginatedList<T> {
 
   const factory({
     required List<T> items,
-    required int total,
+    @JsonKey(name: "total") required int totalCount,
     required int limit,
     required int offset,
-    required bool end,
+    @JsonKey(name: "end") required bool hasReachedEnd,
   }) = _PaginatedList<T>;
 
   factory fromJson(
@@ -23,7 +23,7 @@ abstract class PaginatedList<T> with _$PaginatedList<T> {
   ) => _$PaginatedListFromJson(json, fromJsonT);
 
   /// Whether more items can be requested after this page.
-  bool get hasMore => !end;
+  bool get hasMore => !hasReachedEnd;
 
   /// Recommended offset for fetching the next page.
   int get nextOffset => offset + items.length;

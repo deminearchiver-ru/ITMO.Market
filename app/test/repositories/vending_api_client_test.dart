@@ -87,7 +87,7 @@ void main() {
 
       final health = await client.getHealth();
       expect(capturedUri, Uri.parse("http://10.0.2.2:8000/api/v1/health"));
-      expect(health.isOk, isTrue);
+      expect(health.isHealthy, isTrue);
     });
 
     test(
@@ -149,8 +149,8 @@ void main() {
         final page = await client.getApps(
           limit: 10,
           offset: 5,
-          category: " tools ",
-          search: " calculator ",
+          categorySlug: " tools ",
+          searchQuery: " calculator ",
         );
 
         expect(capturedUri?.path, "/api/v1/apps/");
@@ -184,7 +184,7 @@ void main() {
           }),
         );
 
-        await client.getApps(category: "   ", search: "");
+        await client.getApps(categorySlug: "   ", searchQuery: "");
         expect(capturedUri?.queryParameters, {"limit": "20", "offset": "0"});
 
         expect(() => client.getApps(limit: 0), throwsRangeError);
@@ -332,7 +332,7 @@ void main() {
         final download = await client.downloadBuild(buildId);
         expect(download.contentLength, apkBytes.length);
         expect(download.contentType, "application/vnd.android.package-archive");
-        expect(download.filename, "ru.itmo.supercalc 2.0.0-arm64-v8a.apk");
+        expect(download.fileName, "ru.itmo.supercalc 2.0.0-arm64-v8a.apk");
         final received = await download.bytes.expand((chunk) => chunk).toList();
         expect(received, apkBytes);
       },
@@ -406,9 +406,14 @@ void main() {
                 .having((e) => e.statusCode, "statusCode", 422)
                 .having((e) => e.errors, "errors", hasLength(1))
                 .having(
-                  (e) => e.errors.first.location,
-                  "first.location",
+                  (error) => error.errors.first.locationPath,
+                  "first.locationPath",
                   "path.app_id",
+                )
+                .having(
+                  (error) => error.errors.first.message,
+                  "first.message",
+                  "Input should be a valid UUID",
                 ),
           ),
         );

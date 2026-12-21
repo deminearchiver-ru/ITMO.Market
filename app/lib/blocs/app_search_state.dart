@@ -13,7 +13,7 @@ abstract class AppSearchState with _$AppSearchState {
     @Default("") String query,
     String? categorySlug,
     @Default(<AppInfo>[]) List<AppInfo> results,
-    @Default(0) int total,
+    @Default(0) int totalCount,
     @Default(0) int nextOffset,
     @Default(false) bool hasMore,
     @Default(false) bool isLoadingMore,

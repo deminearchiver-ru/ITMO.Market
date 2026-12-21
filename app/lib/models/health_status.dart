@@ -13,5 +13,5 @@ abstract class HealthStatus with _$HealthStatus {
   factory fromJson(Map<String, Object?> json) => _$HealthStatusFromJson(json);
 
   /// Whether the server reported an `"ok"` status.
-  bool get isOk => status == "ok";
+  bool get isHealthy => status == "ok";
 }

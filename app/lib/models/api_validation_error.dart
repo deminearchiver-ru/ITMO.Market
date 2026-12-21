@@ -9,16 +9,16 @@ abstract class ApiValidationError with _$ApiValidationError {
   const new _();
 
   const factory({
-    required List<Object> loc,
-    required String msg,
+    @JsonKey(name: "loc") required List<Object> location,
+    @JsonKey(name: "msg") required String message,
     required String type,
     Object? input,
-    Map<String, Object?>? ctx,
+    @JsonKey(name: "ctx") Map<String, Object?>? context,
   }) = _ApiValidationError;
 
   factory fromJson(Map<String, Object?> json) =>
       _$ApiValidationErrorFromJson(json);
 
-  /// Dot-delimited field location (for example `"query.limit"`).
-  String get location => loc.join(".");
+  /// Dot-delimited field location path (for example `"query.limit"`).
+  String get locationPath => location.join(".");
 }

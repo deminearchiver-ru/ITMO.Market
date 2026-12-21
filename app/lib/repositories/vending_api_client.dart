@@ -82,18 +82,18 @@ class VendingApiClient {
   Future<PaginatedList<AppInfo>> getApps({
     int limit = 20,
     int offset = 0,
-    String? category,
-    String? search,
+    String? categorySlug,
+    String? searchQuery,
   }) async {
     _validatePagination(limit: limit, offset: offset);
     final query = <String, String>{"limit": "$limit", "offset": "$offset"};
-    final normalizedCategory = category?.trim();
-    if (normalizedCategory != null && normalizedCategory.isNotEmpty) {
-      query["category"] = normalizedCategory;
+    final normalizedCategorySlug = categorySlug?.trim();
+    if (normalizedCategorySlug != null && normalizedCategorySlug.isNotEmpty) {
+      query["category"] = normalizedCategorySlug;
     }
-    final normalizedSearch = search?.trim();
-    if (normalizedSearch != null && normalizedSearch.isNotEmpty) {
-      query["search"] = normalizedSearch;
+    final normalizedSearchQuery = searchQuery?.trim();
+    if (normalizedSearchQuery != null && normalizedSearchQuery.isNotEmpty) {
+      query["search"] = normalizedSearchQuery;
     }
     final payload = await _getJsonObject("api/v1/apps/", query);
     return _decodeModel<PaginatedList<AppInfo>>(
@@ -188,9 +188,9 @@ class VendingApiClient {
     _validatePagination(limit: limit, offset: offset);
     final encodedId = _encodePathId(appId, "appId");
     final query = <String, String>{"limit": "$limit", "offset": "$offset"};
-    final normalizedArch = architecture?.trim();
-    if (normalizedArch != null && normalizedArch.isNotEmpty) {
-      query["architecture"] = normalizedArch;
+    final normalizedArchitecture = architecture?.trim();
+    if (normalizedArchitecture != null && normalizedArchitecture.isNotEmpty) {
+      query["architecture"] = normalizedArchitecture;
     }
     if (onlyLatest) {
       query["only_latest"] = "true";
@@ -234,7 +234,7 @@ class VendingApiClient {
       bytes: response.stream,
       contentLength: response.contentLength,
       contentType: response.headers["content-type"],
-      filename: _parseContentDispositionFilename(
+      fileName: _parseContentDispositionFileName(
         response.headers["content-disposition"],
       ),
     );
@@ -479,7 +479,9 @@ class VendingApiClient {
         }
         final summary = errors.isEmpty
             ? null
-            : errors.map((e) => "${e.location}: ${e.msg}").join("; ");
+            : errors
+                  .map((error) => "${error.locationPath}: ${error.message}")
+                  .join("; ");
         return (message: summary, validationErrors: List.unmodifiable(errors));
       }
     } on FormatException {
@@ -488,7 +490,7 @@ class VendingApiClient {
     return (message: null, validationErrors: const []);
   }
 
-  static String? _parseContentDispositionFilename(String? header) {
+  static String? _parseContentDispositionFileName(String? header) {
     if (header == null || header.isEmpty) return null;
     final utf8Match = RegExp(
       r"filename\*=utf-8''([^;]+)",

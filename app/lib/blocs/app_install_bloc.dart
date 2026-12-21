@@ -39,9 +39,9 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     Emitter<AppInstallState> emit,
   ) => emit.forEach<Map<String, AppInstallStatus>>(
     _packageInstallRepository.watchStatuses(),
-    onData: (repoStatuses) {
-      repoStatuses.keys.forEach(_localOverrides.remove);
-      return state.copyWith(statuses: _mergeStatuses(repoStatuses));
+    onData: (repositoryStatuses) {
+      repositoryStatuses.keys.forEach(_localOverrides.remove);
+      return state.copyWith(statuses: _mergeStatuses(repositoryStatuses));
     },
   );
 
@@ -186,6 +186,6 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
   }
 
   Map<String, AppInstallStatus> _mergeStatuses(
-    Map<String, AppInstallStatus> repoStatuses,
-  ) => {...repoStatuses, ..._localOverrides};
+    Map<String, AppInstallStatus> repositoryStatuses,
+  ) => {...repositoryStatuses, ..._localOverrides};
 }

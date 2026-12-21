@@ -87,8 +87,8 @@ void main() {
 
       expect(app.id, "11111111-1111-4111-8111-111111111111");
       expect(app.name, "SuperCalc");
-      expect(app.descriptionShort, "Fast scientific calculator");
-      expect(app.descriptionFull, "Full calculator description");
+      expect(app.shortDescription, "Fast scientific calculator");
+      expect(app.fullDescription, "Full calculator description");
       expect(app.ageRating, 12);
       expect(app.ageRatingLabel, "12+");
       expect(app.categoryId, "22222222-2222-4222-8222-222222222222");
@@ -116,9 +116,11 @@ void main() {
       expect(build.versionName, "2.0.0");
       expect(build.versionCode, 2);
       expect(build.architecture, "arm64-v8a");
-      expect(build.filename, "2.0.0-arm64-v8a.apk");
-      expect(build.size, 4096);
+      expect(build.fileName, "2.0.0-arm64-v8a.apk");
+      expect(build.sizeInBytes, 4096);
       expect(build.createdAt, DateTime.utc(2026, 12, 17, 12));
+      expect(build.toJson()["filename"], "2.0.0-arm64-v8a.apk");
+      expect(build.toJson()["size"], 4096);
       expect(build.toJson()["created_at"], "2026-12-17T12:00:00.000Z");
     });
   });
@@ -145,10 +147,10 @@ void main() {
       }, (item) => AppInfo.fromJson(item! as Map<String, Object?>));
 
       expect(page.items, hasLength(1));
-      expect(page.total, 5);
+      expect(page.totalCount, 5);
       expect(page.limit, 1);
       expect(page.offset, 2);
-      expect(page.end, isFalse);
+      expect(page.hasReachedEnd, isFalse);
       expect(page.hasMore, isTrue);
       expect(page.nextOffset, 3);
       expect(page.isEmpty, isFalse);
@@ -156,51 +158,66 @@ void main() {
 
       final roundTripped = page.toJson((item) => item.toJson());
       expect(roundTripped["items"], [appJson]);
+      expect(roundTripped["total"], 5);
+      expect(roundTripped["end"], isFalse);
     });
 
     test("uses deep equality on items list", () {
-      final a = PaginatedList<AppInfo>(
+      final first = PaginatedList<AppInfo>(
         items: [AppInfo.fromJson(appJson)],
-        total: 1,
+        totalCount: 1,
         limit: 20,
         offset: 0,
-        end: true,
+        hasReachedEnd: true,
       );
-      final b = PaginatedList<AppInfo>(
+      final second = PaginatedList<AppInfo>(
         items: [AppInfo.fromJson(appJson)],
-        total: 1,
+        totalCount: 1,
         limit: 20,
         offset: 0,
-        end: true,
+        hasReachedEnd: true,
       );
 
-      expect(a, b);
-      expect(a.hashCode, b.hashCode);
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
     });
   });
 
   group("HealthStatus", () {
-    test("reports isOk accurately", () {
-      expect(HealthStatus.fromJson(const {"status": "ok"}).isOk, isTrue);
-      expect(HealthStatus.fromJson(const {"status": "degraded"}).isOk, isFalse);
+    test("reports isHealthy accurately", () {
+      expect(HealthStatus.fromJson(const {"status": "ok"}).isHealthy, isTrue);
+      expect(
+        HealthStatus.fromJson(const {"status": "degraded"}).isHealthy,
+        isFalse,
+      );
     });
   });
 
   group("ApiValidationError", () {
-    test("parses mixed string/int loc entries and formats location", () {
-      final error = ApiValidationError.fromJson(const {
-        "loc": ["body", "items", 0, "name"],
-        "msg": "Field required",
-        "type": "missing",
-        "input": null,
-        "ctx": {"min_length": 1},
-      });
+    test(
+      "maps wire loc/msg/ctx keys to verbose location/message/context fields",
+      () {
+        final error = ApiValidationError.fromJson(const {
+          "loc": ["body", "items", 0, "name"],
+          "msg": "Field required",
+          "type": "missing",
+          "input": null,
+          "ctx": {"min_length": 1},
+        });
 
-      expect(error.loc, ["body", "items", 0, "name"]);
-      expect(error.location, "body.items.0.name");
-      expect(error.msg, "Field required");
-      expect(error.type, "missing");
-      expect(error.ctx, {"min_length": 1});
-    });
+        expect(error.location, ["body", "items", 0, "name"]);
+        expect(error.locationPath, "body.items.0.name");
+        expect(error.message, "Field required");
+        expect(error.type, "missing");
+        expect(error.context, {"min_length": 1});
+        expect(error.toJson(), const {
+          "loc": ["body", "items", 0, "name"],
+          "msg": "Field required",
+          "type": "missing",
+          "input": null,
+          "ctx": {"min_length": 1},
+        });
+      },
+    );
   });
 }

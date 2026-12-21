@@ -12,7 +12,7 @@ abstract class AppsState with _$AppsState {
     @Default(AppsStatus.initial) AppsStatus status,
     String? categorySlug,
     @Default(<AppInfo>[]) List<AppInfo> apps,
-    @Default(0) int total,
+    @Default(0) int totalCount,
     @Default(0) int nextOffset,
     @Default(true) bool hasMore,
     @Default(false) bool isLoadingMore,

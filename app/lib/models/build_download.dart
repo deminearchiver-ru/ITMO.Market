@@ -3,5 +3,5 @@ class const BuildDownload({
   required final Stream<List<int>> bytes,
   final int? contentLength,
   final String? contentType,
-  final String? filename,
+  final String? fileName,
 });

@@ -16,8 +16,8 @@ _AppBuild _$AppBuildFromJson(Map<String, dynamic> json) => $checkedCreate(
       versionName: $checkedConvert('version_name', (v) => v as String),
       versionCode: $checkedConvert('version_code', (v) => (v as num).toInt()),
       architecture: $checkedConvert('architecture', (v) => v as String),
-      filename: $checkedConvert('filename', (v) => v as String),
-      size: $checkedConvert('size', (v) => (v as num).toInt()),
+      fileName: $checkedConvert('filename', (v) => v as String),
+      sizeInBytes: $checkedConvert('size', (v) => (v as num).toInt()),
       createdAt: $checkedConvert(
         'created_at',
         (v) => const UtcDateTimeConverter().fromJson(v as String),
@@ -29,6 +29,8 @@ _AppBuild _$AppBuildFromJson(Map<String, dynamic> json) => $checkedCreate(
     'appId': 'app_id',
     'versionName': 'version_name',
     'versionCode': 'version_code',
+    'fileName': 'filename',
+    'sizeInBytes': 'size',
     'createdAt': 'created_at',
   },
 );
@@ -39,7 +41,7 @@ Map<String, dynamic> _$AppBuildToJson(_AppBuild instance) => <String, dynamic>{
   'version_name': instance.versionName,
   'version_code': instance.versionCode,
   'architecture': instance.architecture,
-  'filename': instance.filename,
-  'size': instance.size,
+  'filename': instance.fileName,
+  'size': instance.sizeInBytes,
   'created_at': const UtcDateTimeConverter().toJson(instance.createdAt),
 };

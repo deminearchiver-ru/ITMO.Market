@@ -15,8 +15,11 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
     required this._appRepository,
     required this._categoryRepository,
     required this._buildRepository,
-    this._maxSimilarApps = 5,
-  }) : assert(_maxSimilarApps >= 0, "maxSimilarApps must be non-negative"),
+    this._maximumSimilarApps = 5,
+  }) : assert(
+         _maximumSimilarApps >= 0,
+         "maximumSimilarApps must be non-negative",
+       ),
        super(const AppDetailState()) {
     on<AppDetailEvent>(_onEvent, transformer: restartable());
   }
@@ -24,7 +27,7 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
   final AppRepository _appRepository;
   final CategoryRepository _categoryRepository;
   final BuildRepository _buildRepository;
-  final int _maxSimilarApps;
+  final int _maximumSimilarApps;
 
   List<String> _preferredArchitectures = const [];
 
@@ -107,7 +110,7 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
       preferredArchitectures: _preferredArchitectures,
     );
 
-    final similarApps = category != null && _maxSimilarApps > 0
+    final similarApps = category != null && _maximumSimilarApps > 0
         ? await _loadSimilarApps(appId: app.id, categorySlug: category.slug)
         : const <AppInfo>[];
     if (emit.isDone) return;
@@ -135,11 +138,11 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
   }) => _softLoad(() async {
     final page = await _appRepository.getApps(
       categorySlug: categorySlug,
-      limit: (_maxSimilarApps + 1).clamp(1, 100),
+      limit: (_maximumSimilarApps + 1).clamp(1, 100),
     );
     return page.items
         .where((item) => item.id != appId)
-        .take(_maxSimilarApps)
+        .take(_maximumSimilarApps)
         .toList();
   }, fallback: const <AppInfo>[]);
 
