@@ -1,7 +1,8 @@
 import 'package:app/blocs/event_transformers.dart';
 import 'package:app/models/models.dart';
 import 'package:app/repositories/repositories.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'app_search_bloc.freezed.dart';
@@ -49,19 +50,18 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
     switch (event) {
       case AppSearchCleared():
         _generation += 1;
-        emit(
-          state.copyWith(
-            status: .initial,
-            query: "",
-            results: const [],
-            total: 0,
-            nextOffset: 0,
-            hasMore: false,
-            isLoadingMore: false,
-            error: null,
-            paginationError: null,
-          ),
+        final cleared = state.copyWith(
+          status: .initial,
+          query: "",
+          results: const [],
+          total: 0,
+          nextOffset: 0,
+          hasMore: false,
+          isLoadingMore: false,
+          error: null,
+          paginationError: null,
         );
+        if (cleared != state) emit(cleared);
       case AppSearchQueryChanged(:final query):
         await _executeSearch(emit, query: query, recordRecent: false);
       case AppSearchSubmitted(:final query):
@@ -81,19 +81,18 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
     final trimmed = query.trim();
 
     if (trimmed.isEmpty) {
-      emit(
-        state.copyWith(
-          status: .initial,
-          query: "",
-          results: const [],
-          total: 0,
-          nextOffset: 0,
-          hasMore: false,
-          isLoadingMore: false,
-          error: null,
-          paginationError: null,
-        ),
+      final cleared = state.copyWith(
+        status: .initial,
+        query: "",
+        results: const [],
+        total: 0,
+        nextOffset: 0,
+        hasMore: false,
+        isLoadingMore: false,
+        error: null,
+        paginationError: null,
       );
+      if (cleared != state) emit(cleared);
       return;
     }
 
@@ -123,7 +122,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         categorySlug: state.categorySlug,
         search: trimmed,
       );
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
 
       emit(
         state.copyWith(
@@ -139,7 +138,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         ),
       );
     } on VendingException catch (error) {
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
       emit(
         state.copyWith(
           status: .failure,
@@ -172,7 +171,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         categorySlug: state.categorySlug,
         search: state.query,
       );
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
 
       final seen = {for (final app in state.results) app.id};
       final merged = [
@@ -192,7 +191,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         ),
       );
     } on VendingException catch (error) {
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
       emit(state.copyWith(isLoadingMore: false, paginationError: error));
     }
   }

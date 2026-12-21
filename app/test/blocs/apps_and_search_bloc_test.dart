@@ -1,7 +1,9 @@
 import 'dart:convert';
 
 import 'package:app/blocs/blocs.dart';
+import 'package:app/models/models.dart';
 import 'package:app/repositories/repositories.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -12,26 +14,44 @@ http.Response _json(Object body, {int statusCode = 200}) => http.Response.bytes(
   headers: const {"content-type": "application/json"},
 );
 
-Map<String, Object?> _appJson(String id, String name, String categoryId) => {
-  "id": id,
-  "name": name,
-  "description_short": "$name short",
-  "description_full": "$name full",
-  "age_rating": 0,
-  "category_id": categoryId,
-  "developer": "ITMO",
-  "package_name": "ru.itmo.${name.toLowerCase()}",
-};
+const _catToolsId = "22222222-2222-4222-8222-222222222223";
+
+const _app1 = AppInfo(
+  id: "11111111-1111-4111-8111-111111111101",
+  name: "AppOne",
+  descriptionShort: "AppOne short",
+  descriptionFull: "AppOne full",
+  ageRating: 0,
+  categoryId: _catToolsId,
+  developer: "ITMO",
+  packageName: "ru.itmo.appone",
+);
+
+const _app2 = AppInfo(
+  id: "11111111-1111-4111-8111-111111111102",
+  name: "AppTwo",
+  descriptionShort: "AppTwo short",
+  descriptionFull: "AppTwo full",
+  ageRating: 0,
+  categoryId: _catToolsId,
+  developer: "ITMO",
+  packageName: "ru.itmo.apptwo",
+);
+
+const _app3 = AppInfo(
+  id: "11111111-1111-4111-8111-111111111103",
+  name: "AppThree",
+  descriptionShort: "AppThree short",
+  descriptionFull: "AppThree full",
+  ageRating: 0,
+  categoryId: _catToolsId,
+  developer: "ITMO",
+  packageName: "ru.itmo.appthree",
+);
 
 void main() {
-  const catToolsId = "22222222-2222-4222-8222-222222222223";
-  const app1Id = "11111111-1111-4111-8111-111111111101";
-  const app2Id = "11111111-1111-4111-8111-111111111102";
-  const app3Id = "11111111-1111-4111-8111-111111111103";
-
   group("AppsBloc", () {
-    test("loads pages, deduplicates, preserves items on pagination error, and refreshes", () async {
-      var failPage2 = true;
+    AppsBloc buildBloc({bool failPage2 = false}) {
       final apiClient = VendingApiClient(
         baseUri: Uri.parse("https://itmo.market"),
         httpClient: MockClient((request) async {
@@ -39,7 +59,7 @@ void main() {
           final category = request.url.queryParameters["category"];
           if (category == "tools") {
             return _json({
-              "items": [_appJson(app3Id, "Calc", catToolsId)],
+              "items": [_app3.toJson()],
               "total": 1,
               "limit": 2,
               "offset": 0,
@@ -48,10 +68,7 @@ void main() {
           }
           if (offset == 0) {
             return _json({
-              "items": [
-                _appJson(app1Id, "AppOne", catToolsId),
-                _appJson(app2Id, "AppTwo", catToolsId),
-              ],
+              "items": [_app1.toJson(), _app2.toJson()],
               "total": 3,
               "limit": 2,
               "offset": 0,
@@ -62,11 +79,7 @@ void main() {
             return _json({"detail": "Transient"}, statusCode: 500);
           }
           return _json({
-            "items": [
-              // Include app2Id again to verify deduplication.
-              _appJson(app2Id, "AppTwo", catToolsId),
-              _appJson(app3Id, "AppThree", catToolsId),
-            ],
+            "items": [_app2.toJson(), _app3.toJson()],
             "total": 3,
             "limit": 2,
             "offset": 2,
@@ -74,64 +87,160 @@ void main() {
           });
         }),
       );
-
-      final bloc = AppsBloc(
+      return AppsBloc(
         appRepository: AppRepository(apiClient: apiClient),
         pageSize: 2,
       );
-      addTearDown(bloc.close);
+    }
 
-      bloc.add(const AppsStarted());
-      await bloc.stream.firstWhere((s) => s.status == .success);
-      expect(bloc.state.apps.map((a) => a.id), [app1Id, app2Id]);
-      expect(bloc.state.hasMore, isTrue);
-      expect(bloc.state.nextOffset, 2);
+    blocTest<AppsBloc, AppsState>(
+      "emits [loading, success] with first page on AppsStarted",
+      build: buildBloc,
+      act: (bloc) => bloc.add(const AppsStarted()),
+      expect: () => const [
+        AppsState(status: .loading),
+        AppsState(
+          status: .success,
+          apps: [_app1, _app2],
+          total: 3,
+          nextOffset: 2,
+          hasMore: true,
+        ),
+      ],
+    );
 
-      // Pagination failure preserves existing page-1 apps and records paginationError.
-      bloc.add(const AppsNextPageRequested());
-      await bloc.stream.firstWhere((s) => s.paginationError != null);
-      expect(bloc.state.status, AppsStatus.success);
-      expect(bloc.state.apps.map((a) => a.id), [app1Id, app2Id]);
-      expect(bloc.state.paginationError, isA<VendingServerException>());
+    blocTest<AppsBloc, AppsState>(
+      "deduplicates next page items and drops duplicate concurrent load-more events",
+      build: buildBloc,
+      seed: () => const AppsState(
+        status: .success,
+        apps: [_app1, _app2],
+        total: 3,
+        nextOffset: 2,
+        hasMore: true,
+      ),
+      act: (bloc) => bloc
+        ..add(const AppsNextPageRequested())
+        ..add(const AppsNextPageRequested()),
+      expect: () => const [
+        AppsState(
+          status: .success,
+          apps: [_app1, _app2],
+          total: 3,
+          nextOffset: 2,
+          hasMore: true,
+          isLoadingMore: true,
+        ),
+        AppsState(
+          status: .success,
+          apps: [_app1, _app2, _app3],
+          total: 3,
+          nextOffset: 4,
+          hasMore: false,
+          isLoadingMore: false,
+        ),
+      ],
+    );
 
-      // Retrying pagination succeeds and deduplicates app2Id.
-      failPage2 = false;
-      bloc.add(const AppsNextPageRequested());
-      await bloc.stream.firstWhere((s) => !s.hasMore);
-      expect(bloc.state.apps.map((a) => a.id), [app1Id, app2Id, app3Id]);
-      expect(bloc.state.paginationError, isNull);
+    blocTest<AppsBloc, AppsState>(
+      "preserves existing items and sets paginationError on page-2 failure",
+      build: () => buildBloc(failPage2: true),
+      seed: () => const AppsState(
+        status: .success,
+        apps: [_app1, _app2],
+        total: 3,
+        nextOffset: 2,
+        hasMore: true,
+      ),
+      act: (bloc) => bloc.add(const AppsNextPageRequested()),
+      expect: () => [
+        const AppsState(
+          status: .success,
+          apps: [_app1, _app2],
+          total: 3,
+          nextOffset: 2,
+          hasMore: true,
+          isLoadingMore: true,
+        ),
+        isA<AppsState>()
+            .having((s) => s.status, "status", AppsStatus.success)
+            .having((s) => s.apps, "apps", const [_app1, _app2])
+            .having((s) => s.isLoadingMore, "isLoadingMore", isFalse)
+            .having(
+              (s) => s.paginationError,
+              "paginationError",
+              isA<VendingServerException>(),
+            ),
+      ],
+    );
 
-      // Pull-to-refresh emits refreshing while preserving items, then reloads offset 0.
-      final refreshStates = <AppsState>[];
-      final sub = bloc.stream.listen(refreshStates.add);
-      addTearDown(sub.cancel);
-      bloc.add(const AppsRefreshed());
-      await bloc.stream.firstWhere((s) => !s.isRefreshing);
-      expect(refreshStates.first.status, AppsStatus.refreshing);
-      expect(refreshStates.first.apps, hasLength(3));
-      expect(bloc.state.apps.map((a) => a.id), [app1Id, app2Id]);
+    blocTest<AppsBloc, AppsState>(
+      "emits [refreshing (items preserved), success] on AppsRefreshed",
+      build: buildBloc,
+      seed: () => const AppsState(
+        status: .success,
+        apps: [_app1, _app2, _app3],
+        total: 3,
+        nextOffset: 4,
+        hasMore: false,
+      ),
+      act: (bloc) => bloc.add(const AppsRefreshed()),
+      expect: () => const [
+        AppsState(
+          status: .refreshing,
+          apps: [_app1, _app2, _app3],
+          total: 3,
+          nextOffset: 4,
+          hasMore: false,
+        ),
+        AppsState(
+          status: .success,
+          apps: [_app1, _app2],
+          total: 3,
+          nextOffset: 2,
+          hasMore: true,
+        ),
+      ],
+    );
 
-      // Switching category loads scoped apps.
-      bloc.add(const AppsCategoryChanged(categorySlug: "tools"));
-      await bloc.stream.firstWhere(
-        (s) => s.categorySlug == "tools" && s.status == .success,
-      );
-      expect(bloc.state.apps.map((a) => a.id), [app3Id]);
-    });
+    blocTest<AppsBloc, AppsState>(
+      "reloads scoped feed on AppsCategoryChanged",
+      build: buildBloc,
+      act: (bloc) => bloc.add(const AppsCategoryChanged(categorySlug: "tools")),
+      expect: () => const [
+        AppsState(status: .loading, categorySlug: "tools"),
+        AppsState(
+          status: .success,
+          categorySlug: "tools",
+          apps: [_app3],
+          total: 1,
+          nextOffset: 1,
+          hasMore: false,
+        ),
+      ],
+    );
   });
 
   group("AppSearchBloc", () {
-    test("debounces typing, submits immediately, records recents, paginates, and clears", () async {
-      final receivedQueries = <String>[];
+    late List<String> receivedQueries;
+
+    AppSearchBloc buildSearchBloc({
+      Duration debounceDuration = const Duration(milliseconds: 30),
+      bool fail = false,
+    }) {
+      receivedQueries = [];
       final apiClient = VendingApiClient(
         baseUri: Uri.parse("https://itmo.market"),
         httpClient: MockClient((request) async {
+          if (fail) {
+            return _json({"detail": "Server error"}, statusCode: 500);
+          }
           final search = request.url.queryParameters["search"] ?? "";
           final offset = int.parse(request.url.queryParameters["offset"]!);
           receivedQueries.add("$search@$offset");
           if (search == "calc" && offset == 0) {
             return _json({
-              "items": [_appJson(app1Id, "SuperCalc", catToolsId)],
+              "items": [_app1.toJson()],
               "total": 2,
               "limit": 1,
               "offset": 0,
@@ -140,7 +249,7 @@ void main() {
           }
           if (search == "calc" && offset == 1) {
             return _json({
-              "items": [_appJson(app2Id, "ProCalc", catToolsId)],
+              "items": [_app2.toJson()],
               "total": 2,
               "limit": 1,
               "offset": 1,
@@ -156,100 +265,163 @@ void main() {
           });
         }),
       );
-
-      final bloc = AppSearchBloc(
+      return AppSearchBloc(
         appRepository: AppRepository(apiClient: apiClient),
         categorySlug: "tools",
-        debounceDuration: const Duration(milliseconds: 30),
+        debounceDuration: debounceDuration,
         pageSize: 1,
         maxRecentQueries: 2,
       );
-      addTearDown(bloc.close);
+    }
 
-      // Rapid keystrokes debounce down to the final query.
-      bloc
+    blocTest<AppSearchBloc, AppSearchState>(
+      "debounces typing bursts into a single server query",
+      build: buildSearchBloc,
+      act: (bloc) => bloc
         ..add(const AppSearchQueryChanged(query: "c"))
         ..add(const AppSearchQueryChanged(query: "ca"))
-        ..add(const AppSearchQueryChanged(query: "calc"));
+        ..add(const AppSearchQueryChanged(query: "calc")),
+      wait: const Duration(milliseconds: 80),
+      expect: () => const [
+        AppSearchState(status: .loading, query: "calc", categorySlug: "tools"),
+        AppSearchState(
+          status: .success,
+          query: "calc",
+          categorySlug: "tools",
+          results: [_app1],
+          total: 2,
+          nextOffset: 1,
+          hasMore: true,
+        ),
+      ],
+      verify: (_) => expect(receivedQueries, ["calc@0"]),
+    );
 
-      await bloc.stream.firstWhere((s) => s.status == .success);
-      expect(receivedQueries, ["calc@0"]);
-      expect(bloc.state.results.single.id, app1Id);
-      expect(bloc.state.hasMore, isTrue);
+    blocTest<AppSearchBloc, AppSearchState>(
+      "paginates search results on AppSearchNextPageRequested",
+      build: buildSearchBloc,
+      seed: () => const AppSearchState(
+        status: .success,
+        query: "calc",
+        categorySlug: "tools",
+        results: [_app1],
+        total: 2,
+        nextOffset: 1,
+        hasMore: true,
+      ),
+      act: (bloc) => bloc.add(const AppSearchNextPageRequested()),
+      expect: () => const [
+        AppSearchState(
+          status: .success,
+          query: "calc",
+          categorySlug: "tools",
+          results: [_app1],
+          total: 2,
+          nextOffset: 1,
+          hasMore: true,
+          isLoadingMore: true,
+        ),
+        AppSearchState(
+          status: .success,
+          query: "calc",
+          categorySlug: "tools",
+          results: [_app1, _app2],
+          total: 2,
+          nextOffset: 2,
+          hasMore: false,
+          isLoadingMore: false,
+        ),
+      ],
+    );
 
-      // Paginate search results.
-      bloc.add(const AppSearchNextPageRequested());
-      await bloc.stream.firstWhere((s) => s.results.length == 2);
-      expect(bloc.state.results.map((a) => a.id), [app1Id, app2Id]);
-      expect(bloc.state.hasMore, isFalse);
+    blocTest<AppSearchBloc, AppSearchState>(
+      "submits immediately, caps recentQueries, and clears without dropping recents",
+      build: buildSearchBloc,
+      seed: () => const AppSearchState(
+        categorySlug: "tools",
+        recentQueries: ["maps", "old"],
+      ),
+      act: (bloc) async {
+        bloc.add(const AppSearchSubmitted(query: "bank"));
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        bloc.add(const AppSearchCleared());
+      },
+      expect: () => const [
+        AppSearchState(
+          status: .loading,
+          query: "bank",
+          categorySlug: "tools",
+          recentQueries: ["bank", "maps"],
+        ),
+        AppSearchState(
+          status: .success,
+          query: "bank",
+          categorySlug: "tools",
+          results: [],
+          total: 0,
+          nextOffset: 0,
+          hasMore: false,
+          recentQueries: ["bank", "maps"],
+        ),
+        AppSearchState(
+          status: .initial,
+          query: "",
+          categorySlug: "tools",
+          recentQueries: ["bank", "maps"],
+        ),
+      ],
+    );
 
-      // Explicit submission executes immediately and updates recentQueries.
-      bloc.add(const AppSearchSubmitted(query: "maps"));
-      await bloc.stream.firstWhere(
-        (s) => s.query == "maps" && s.status == .success,
-      );
-      expect(bloc.state.recentQueries, ["maps"]);
-      expect(bloc.state.isEmpty, isTrue);
+    blocTest<AppSearchBloc, AppSearchState>(
+      "cancels pending debounced query immediately on AppSearchCleared",
+      build: () =>
+          buildSearchBloc(debounceDuration: const Duration(milliseconds: 50)),
+      act: (bloc) => bloc
+        ..add(const AppSearchQueryChanged(query: "calc"))
+        ..add(const AppSearchCleared()),
+      wait: const Duration(milliseconds: 90),
+      expect: () => const <AppSearchState>[],
+      verify: (_) => expect(receivedQueries, isEmpty),
+    );
 
-      bloc.add(const AppSearchSubmitted(query: "calc"));
-      await bloc.stream.firstWhere(
-        (s) => s.query == "calc" && s.status == .success,
-      );
-      bloc.add(const AppSearchSubmitted(query: "bank"));
-      await bloc.stream.firstWhere(
-        (s) => s.query == "bank" && s.status == .success,
-      );
-      // Capped at maxRecentQueries = 2.
-      expect(bloc.state.recentQueries, ["bank", "calc"]);
+    blocTest<AppSearchBloc, AppSearchState>(
+      "retries failed query on AppSearchRetried",
+      build: () => buildSearchBloc(debounceDuration: Duration.zero),
+      seed: () => const AppSearchState(
+        status: .failure,
+        query: "calc",
+        categorySlug: "tools",
+        error: VendingServerException(statusCode: 500, message: "Server error"),
+      ),
+      act: (bloc) => bloc.add(const AppSearchRetried()),
+      expect: () => const [
+        AppSearchState(status: .loading, query: "calc", categorySlug: "tools"),
+        AppSearchState(
+          status: .success,
+          query: "calc",
+          categorySlug: "tools",
+          results: [_app1],
+          total: 2,
+          nextOffset: 1,
+          hasMore: true,
+        ),
+      ],
+    );
 
-      // Clearing resets immediately and preserves recentQueries.
-      bloc.add(const AppSearchCleared());
-      await bloc.stream.firstWhere((s) => s.status == .initial);
-      expect(bloc.state.query, isEmpty);
-      expect(bloc.state.results, isEmpty);
-      expect(bloc.state.recentQueries, ["bank", "calc"]);
-
-      // Managing recent queries.
-      bloc.add(const AppSearchRecentQueryRemoved(query: "bank"));
-      await bloc.stream.firstWhere((s) => s.recentQueries.length == 1);
-      expect(bloc.state.recentQueries, ["calc"]);
-
-      bloc.add(const AppSearchRecentQueriesCleared());
-      await bloc.stream.firstWhere((s) => s.recentQueries.isEmpty);
-    });
-
-    test("retries failed search query cleanly", () async {
-      var shouldFail = true;
-      final apiClient = VendingApiClient(
-        baseUri: Uri.parse("https://itmo.market"),
-        httpClient: MockClient((_) async {
-          if (shouldFail) {
-            return _json({"detail": "Server error"}, statusCode: 500);
-          }
-          return _json({
-            "items": [_appJson(app1Id, "SuperCalc", catToolsId)],
-            "total": 1,
-            "limit": 20,
-            "offset": 0,
-            "end": true,
-          });
-        }),
-      );
-
-      final bloc = AppSearchBloc(
-        appRepository: AppRepository(apiClient: apiClient),
-        debounceDuration: Duration.zero,
-      );
-      addTearDown(bloc.close);
-
-      bloc.add(const AppSearchSubmitted(query: "calc"));
-      await bloc.stream.firstWhere((s) => s.status == .failure);
-      expect(bloc.state.error, isA<VendingServerException>());
-
-      shouldFail = false;
-      bloc.add(const AppSearchRetried());
-      await bloc.stream.firstWhere((s) => s.status == .success);
-      expect(bloc.state.results.single.id, app1Id);
-    });
+    blocTest<AppSearchBloc, AppSearchState>(
+      "removes and clears recent queries",
+      build: buildSearchBloc,
+      seed: () => const AppSearchState(
+        categorySlug: "tools",
+        recentQueries: ["bank", "calc"],
+      ),
+      act: (bloc) => bloc
+        ..add(const AppSearchRecentQueryRemoved(query: "bank"))
+        ..add(const AppSearchRecentQueriesCleared()),
+      expect: () => const [
+        AppSearchState(categorySlug: "tools", recentQueries: ["calc"]),
+        AppSearchState(categorySlug: "tools", recentQueries: []),
+      ],
+    );
   });
 }

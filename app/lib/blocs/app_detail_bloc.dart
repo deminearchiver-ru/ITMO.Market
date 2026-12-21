@@ -1,7 +1,7 @@
-import 'package:app/blocs/event_transformers.dart';
 import 'package:app/models/models.dart';
 import 'package:app/repositories/repositories.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'app_detail_bloc.freezed.dart';
@@ -73,9 +73,11 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
     try {
       app = await _appRepository.getAppById(appId);
     } on VendingException catch (error) {
+      if (emit.isDone) return;
       emit(state.copyWith(status: .failure, error: error));
       return;
     }
+    if (emit.isDone) return;
 
     // Load secondary metadata in parallel; soft-fail optional sections so a
     // missing icon or empty screenshot directory does not fail the screen.
@@ -98,6 +100,8 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
       ),
     ).wait;
 
+    if (emit.isDone) return;
+
     final recommendedBuild = BuildRepository.selectBestBuild(
       latestBuilds,
       preferredArchitectures: _preferredArchitectures,
@@ -106,6 +110,7 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
     final similarApps = category != null && _maxSimilarApps > 0
         ? await _loadSimilarApps(appId: app.id, categorySlug: category.slug)
         : const <AppInfo>[];
+    if (emit.isDone) return;
 
     emit(
       state.copyWith(

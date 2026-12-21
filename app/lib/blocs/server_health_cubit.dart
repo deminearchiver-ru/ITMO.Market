@@ -1,6 +1,6 @@
 import 'package:app/models/models.dart';
 import 'package:app/repositories/repositories.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'server_health_cubit.freezed.dart';

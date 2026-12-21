@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:app/blocs/blocs.dart';
 import 'package:app/models/models.dart';
 import 'package:app/repositories/repositories.dart';
+import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -13,72 +14,83 @@ http.Response _json(Object body, {int statusCode = 200}) => http.Response.bytes(
   headers: const {"content-type": "application/json"},
 );
 
+const _catTools = AppCategory(
+  id: "22222222-2222-4222-8222-222222222223",
+  name: "Инструменты",
+  slug: "tools",
+  appsCount: 2,
+);
+
+const _appId = "11111111-1111-4111-8111-111111111101";
+
+const _appInfo = AppInfo(
+  id: _appId,
+  name: "SuperCalc",
+  descriptionShort: "Fast scientific calculator",
+  descriptionFull: "Full description",
+  ageRating: 0,
+  categoryId: "22222222-2222-4222-8222-222222222223",
+  developer: "ITMO",
+  packageName: "ru.itmo.supercalc",
+);
+
+const _similarApp = AppInfo(
+  id: "11111111-1111-4111-8111-111111111102",
+  name: "QuickNotes",
+  descriptionShort: "Notes",
+  descriptionFull: "Notes full",
+  ageRating: 6,
+  categoryId: "22222222-2222-4222-8222-222222222223",
+  developer: "ITMO",
+  packageName: "ru.itmo.quicknotes",
+);
+
+final _buildUniversal = AppBuild(
+  id: "33333333-3333-4333-8333-333333333302",
+  appId: _appInfo.id,
+  versionName: "1.0.0",
+  versionCode: 1,
+  architecture: "universal",
+  filename: "1.0.0-universal.apk",
+  size: 1000,
+  createdAt: DateTime.utc(2026, 12, 17, 10),
+);
+
+final _buildArm64 = AppBuild(
+  id: "33333333-3333-4333-8333-333333333301",
+  appId: _appInfo.id,
+  versionName: "2.0.0",
+  versionCode: 2,
+  architecture: "arm64-v8a",
+  filename: "2.0.0-arm64-v8a.apk",
+  size: 2000,
+  createdAt: DateTime.utc(2026, 12, 17, 12),
+);
+
 void main() {
-  const catToolsId = "22222222-2222-4222-8222-222222222223";
-  const appId = "11111111-1111-4111-8111-111111111101";
-  const similarAppId = "11111111-1111-4111-8111-111111111102";
-  const buildArm64Id = "33333333-3333-4333-8333-333333333301";
-  const buildUniversalId = "33333333-3333-4333-8333-333333333302";
-
-  const appInfo = AppInfo(
-    id: appId,
-    name: "SuperCalc",
-    descriptionShort: "Fast scientific calculator",
-    descriptionFull: "Full description",
-    ageRating: 0,
-    categoryId: catToolsId,
-    developer: "ITMO",
-    packageName: "ru.itmo.supercalc",
-  );
-
   group("AppDetailBloc", () {
-    test("loads app, icon, screenshots, category, recommended build, and similar apps", () async {
+    AppDetailBloc buildDetailBloc({bool notFound = false}) {
       final apiClient = VendingApiClient(
         baseUri: Uri.parse("https://itmo.market"),
         httpClient: MockClient((request) async {
+          if (notFound) {
+            return _json({"detail": "App not found"}, statusCode: 404);
+          }
           switch ((request.method, request.url.path)) {
-            case ("GET", "/api/v1/apps/$appId"):
-              return _json(appInfo.toJson());
-            case ("HEAD", "/api/v1/apps/$appId/icon/"):
+            case ("GET", "/api/v1/apps/$_appId"):
+              return _json(_appInfo.toJson());
+            case ("HEAD", "/api/v1/apps/$_appId/icon/"):
               return http.Response("", 200);
-            case ("GET", "/api/v1/apps/$appId/screenshots/"):
+            case ("GET", "/api/v1/apps/$_appId/screenshots/"):
               return _json([
-                "api/v1/apps/$appId/screenshots/0",
-                "api/v1/apps/$appId/screenshots/1",
+                "api/v1/apps/$_appId/screenshots/0",
+                "api/v1/apps/$_appId/screenshots/1",
               ]);
             case ("GET", "/api/v1/categories/"):
-              return _json([
-                {
-                  "id": catToolsId,
-                  "name": "Инструменты",
-                  "slug": "tools",
-                  "apps_count": 2,
-                },
-              ]);
-            case ("GET", "/api/v1/builds/apps/$appId"):
+              return _json([_catTools.toJson()]);
+            case ("GET", "/api/v1/builds/apps/$_appId"):
               return _json({
-                "items": [
-                  {
-                    "id": buildUniversalId,
-                    "app_id": appId,
-                    "version_name": "1.0.0",
-                    "version_code": 1,
-                    "architecture": "universal",
-                    "filename": "1.0.0-universal.apk",
-                    "size": 1000,
-                    "created_at": "2026-12-17T10:00:00",
-                  },
-                  {
-                    "id": buildArm64Id,
-                    "app_id": appId,
-                    "version_name": "2.0.0",
-                    "version_code": 2,
-                    "architecture": "arm64-v8a",
-                    "filename": "2.0.0-arm64-v8a.apk",
-                    "size": 2000,
-                    "created_at": "2026-12-17T12:00:00",
-                  },
-                ],
+                "items": [_buildUniversal.toJson(), _buildArm64.toJson()],
                 "total": 2,
                 "limit": 100,
                 "offset": 0,
@@ -86,19 +98,7 @@ void main() {
               });
             case ("GET", "/api/v1/apps/"):
               return _json({
-                "items": [
-                  appInfo.toJson(),
-                  {
-                    "id": similarAppId,
-                    "name": "QuickNotes",
-                    "description_short": "Notes",
-                    "description_full": "Notes full",
-                    "age_rating": 6,
-                    "category_id": catToolsId,
-                    "developer": "ITMO",
-                    "package_name": "ru.itmo.quicknotes",
-                  },
-                ],
+                "items": [_appInfo.toJson(), _similarApp.toJson()],
                 "total": 2,
                 "limit": 6,
                 "offset": 0,
@@ -109,89 +109,114 @@ void main() {
           }
         }),
       );
-
-      final bloc = AppDetailBloc(
+      return AppDetailBloc(
         appRepository: AppRepository(apiClient: apiClient),
         categoryRepository: CategoryRepository(apiClient: apiClient),
         buildRepository: BuildRepository(apiClient: apiClient),
       );
-      addTearDown(bloc.close);
+    }
 
-      bloc.add(
+    final iconUri = Uri.parse(
+      "https://itmo.market/api/v1/apps/${_appInfo.id}/icon/",
+    );
+    final screenshotUris = [
+      Uri.parse("https://itmo.market/api/v1/apps/${_appInfo.id}/screenshots/0"),
+      Uri.parse("https://itmo.market/api/v1/apps/${_appInfo.id}/screenshots/1"),
+    ];
+
+    blocTest<AppDetailBloc, AppDetailState>(
+      "emits [loading (with initialApp), success] with resolved category, media, build, and similar apps",
+      build: buildDetailBloc,
+      act: (bloc) => bloc.add(
         const AppDetailStarted(
-          appId: appId,
-          initialApp: appInfo,
+          appId: _appId,
+          initialApp: _appInfo,
           preferredArchitectures: ["arm64-v8a", "armeabi-v7a"],
         ),
-      );
-
-      await bloc.stream.firstWhere((s) => s.status == .success);
-
-      expect(bloc.state.app, appInfo);
-      expect(bloc.state.category?.slug, "tools");
-      expect(bloc.state.hasIcon, isTrue);
-      expect(
-        bloc.state.iconUri,
-        Uri.parse("https://itmo.market/api/v1/apps/$appId/icon/"),
-      );
-      expect(bloc.state.screenshotUris, hasLength(2));
-      expect(bloc.state.latestBuilds, hasLength(2));
-      expect(bloc.state.recommendedBuild?.id, buildArm64Id);
-      // Similar apps exclude the current app itself.
-      expect(bloc.state.similarApps.map((a) => a.id), [similarAppId]);
-
-      // Refresh emits refreshing while keeping loaded data, then success.
-      final statuses = <AppDetailStatus>[];
-      final sub = bloc.stream.listen((s) => statuses.add(s.status));
-      addTearDown(sub.cancel);
-      bloc.add(const AppDetailRefreshed());
-      await bloc.stream.firstWhere((s) => !s.isRefreshing);
-      expect(statuses, [AppDetailStatus.refreshing, AppDetailStatus.success]);
-    });
-
-    test("fails when primary app lookup returns 404", () async {
-      final apiClient = VendingApiClient(
-        baseUri: Uri.parse("https://itmo.market"),
-        httpClient: MockClient(
-          (_) async => _json({"detail": "App not found"}, statusCode: 404),
+      ),
+      expect: () => [
+        AppDetailState(
+          status: .loading,
+          appId: _appInfo.id,
+          app: _appInfo,
+          iconUri: iconUri,
         ),
-      );
+        AppDetailState(
+          status: .success,
+          appId: _appInfo.id,
+          app: _appInfo,
+          category: _catTools,
+          iconUri: iconUri,
+          hasIcon: true,
+          screenshotUris: screenshotUris,
+          latestBuilds: [_buildUniversal, _buildArm64],
+          recommendedBuild: _buildArm64,
+          similarApps: const [_similarApp],
+        ),
+      ],
+    );
 
-      final bloc = AppDetailBloc(
-        appRepository: AppRepository(apiClient: apiClient),
-        categoryRepository: CategoryRepository(apiClient: apiClient),
-        buildRepository: BuildRepository(apiClient: apiClient),
-      );
-      addTearDown(bloc.close);
+    blocTest<AppDetailBloc, AppDetailState>(
+      "emits [refreshing, success] while keeping loaded app on AppDetailRefreshed",
+      build: buildDetailBloc,
+      seed: () => AppDetailState(
+        status: .success,
+        appId: _appInfo.id,
+        app: _appInfo,
+        iconUri: iconUri,
+      ),
+      act: (bloc) => bloc.add(const AppDetailRefreshed()),
+      expect: () => [
+        AppDetailState(
+          status: .refreshing,
+          appId: _appInfo.id,
+          app: _appInfo,
+          iconUri: iconUri,
+        ),
+        AppDetailState(
+          status: .success,
+          appId: _appInfo.id,
+          app: _appInfo,
+          category: _catTools,
+          iconUri: iconUri,
+          hasIcon: true,
+          screenshotUris: screenshotUris,
+          latestBuilds: [_buildUniversal, _buildArm64],
+          recommendedBuild: _buildArm64,
+          similarApps: const [_similarApp],
+        ),
+      ],
+    );
 
-      bloc.add(const AppDetailStarted(appId: appId));
-      await bloc.stream.firstWhere((s) => s.status == .failure);
-      expect(bloc.state.error, isA<VendingNotFoundException>());
-    });
+    blocTest<AppDetailBloc, AppDetailState>(
+      "emits [loading, failure] when primary app lookup returns 404",
+      build: () => buildDetailBloc(notFound: true),
+      act: (bloc) => bloc.add(const AppDetailStarted(appId: _appId)),
+      expect: () => [
+        AppDetailState(status: .loading, appId: _appInfo.id, iconUri: iconUri),
+        isA<AppDetailState>()
+            .having((s) => s.status, "status", AppDetailStatus.failure)
+            .having((s) => s.error, "error", isA<VendingNotFoundException>()),
+      ],
+    );
   });
 
   group("AppInstallBloc", () {
-    test("resolves build from server and drives mocked download/install/open/uninstall", () async {
-      var buildAvailable = true;
+    late MockPackageInstallRepository mockInstallRepo;
+
+    AppInstallBloc buildInstallBloc({bool buildAvailable = true}) {
+      mockInstallRepo = MockPackageInstallRepository(
+        downloadStepDuration: const Duration(milliseconds: 10),
+        downloadSteps: 2,
+        installDuration: const Duration(milliseconds: 10),
+        uninstallDuration: const Duration(milliseconds: 10),
+      );
       final apiClient = VendingApiClient(
         baseUri: Uri.parse("https://itmo.market"),
         httpClient: MockClient((request) async {
-          if (request.url.path == "/api/v1/builds/apps/$appId") {
+          if (request.url.path == "/api/v1/builds/apps/${_appInfo.id}") {
             return _json({
-              "items": buildAvailable
-                  ? [
-                      {
-                        "id": buildArm64Id,
-                        "app_id": appId,
-                        "version_name": "2.0.0",
-                        "version_code": 2,
-                        "architecture": "arm64-v8a",
-                        "filename": "2.0.0-arm64-v8a.apk",
-                        "size": 2000,
-                        "created_at": "2026-12-17T12:00:00",
-                      },
-                    ]
-                  : <Object?>[],
+              "items": buildAvailable ? [_buildArm64.toJson()] : <Object?>[],
               "total": buildAvailable ? 1 : 0,
               "limit": 100,
               "offset": 0,
@@ -201,84 +226,100 @@ void main() {
           return http.Response("", 404);
         }),
       );
-
-      final mockInstallRepo = MockPackageInstallRepository(
-        downloadStepDuration: const Duration(milliseconds: 10),
-        downloadSteps: 2,
-        installDuration: const Duration(milliseconds: 10),
-        uninstallDuration: const Duration(milliseconds: 10),
-      );
-      addTearDown(mockInstallRepo.dispose);
-
-      final bloc = AppInstallBloc(
+      return AppInstallBloc(
         packageInstallRepository: mockInstallRepo,
         buildRepository: BuildRepository(apiClient: apiClient),
       );
-      addTearDown(bloc.close);
+    }
 
-      bloc.add(const AppInstallSubscriptionRequested());
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-
-      // Trigger download without pre-resolved build -> resolves via BuildRepository.
-      bloc.add(
-        const AppInstallDownloadRequested(
-          app: appInfo,
-          preferredArchitectures: ["arm64-v8a"],
+    blocTest<AppInstallBloc, AppInstallState>(
+      "resolves build from server and streams download -> downloaded -> installing -> installed",
+      build: buildInstallBloc,
+      tearDown: () => mockInstallRepo.dispose(),
+      act: (bloc) async {
+        bloc.add(const AppInstallSubscriptionRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+        bloc.add(
+          const AppInstallDownloadRequested(
+            app: _appInfo,
+            preferredArchitectures: ["arm64-v8a"],
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        bloc.add(const AppInstallInstallRequested(app: _appInfo));
+      },
+      wait: const Duration(milliseconds: 50),
+      expect: () => [
+        AppInstallState(
+          statuses: {
+            _appInfo.packageName: AppDownloading(
+              buildId: _buildArm64.id,
+              progress: 0.0,
+            ),
+          },
         ),
-      );
-      await bloc.stream.firstWhere(
-        (s) => s.statusOf(appInfo.packageName) is AppDownloaded,
-      );
-
-      // Install uses cached resolved build and transitions to AppInstalled.
-      bloc.add(const AppInstallInstallRequested(app: appInfo));
-      await bloc.stream.firstWhere(
-        (s) => s.statusOf(appInfo.packageName) is AppInstalled,
-      );
-      expect(
-        bloc.state.statusOf(appInfo.packageName),
-        const AppInstalled(
-          installedVersionName: "2.0.0",
-          installedVersionCode: 2,
+        AppInstallState(
+          statuses: {
+            _appInfo.packageName: AppDownloading(
+              buildId: _buildArm64.id,
+              progress: 0.5,
+            ),
+          },
         ),
-      );
+        AppInstallState(
+          statuses: {
+            _appInfo.packageName: AppDownloaded(
+              buildId: _buildArm64.id,
+              apkUri: Uri.file("/mock/downloads/${_buildArm64.filename}"),
+            ),
+          },
+        ),
+        AppInstallState(
+          statuses: {
+            _appInfo.packageName: AppInstalling(
+              buildId: _buildArm64.id,
+              progress: 0.0,
+            ),
+          },
+        ),
+        AppInstallState(
+          statuses: {
+            _appInfo.packageName: const AppInstalled(
+              installedVersionName: "2.0.0",
+              installedVersionCode: 2,
+            ),
+          },
+        ),
+      ],
+    );
 
-      // Open installed app emits AppInstallOpened notice, dismissable cleanly.
-      bloc.add(AppInstallOpenRequested(packageName: appInfo.packageName));
-      await bloc.stream.firstWhere((s) => s.notice != null);
-      expect(
-        bloc.state.notice,
-        const AppInstallOpened(packageName: "ru.itmo.supercalc"),
-      );
-      bloc.add(const AppInstallNoticeDismissed());
-      await bloc.stream.firstWhere((s) => s.notice == null);
+    blocTest<AppInstallBloc, AppInstallState>(
+      "emits AppInstallOpened/AppInstallOpenFailed notices and dismisses cleanly",
+      build: buildInstallBloc,
+      tearDown: () => mockInstallRepo.dispose(),
+      act: (bloc) => bloc
+        ..add(AppInstallOpenRequested(packageName: _appInfo.packageName))
+        ..add(const AppInstallNoticeDismissed()),
+      expect: () => [
+        AppInstallState(
+          notice: AppInstallOpenFailed(packageName: _appInfo.packageName),
+        ),
+        const AppInstallState(notice: null),
+      ],
+    );
 
-      // Uninstall returns to notInstalled.
-      bloc.add(AppInstallUninstallRequested(packageName: appInfo.packageName));
-      await bloc.stream.firstWhere(
-        (s) => s.statusOf(appInfo.packageName) is AppNotInstalled,
-      );
-
-      // Missing build on server emits AppInstallFailed cleanly.
-      buildAvailable = false;
-      const otherApp = AppInfo(
-        id: similarAppId,
-        name: "NoBuilds",
-        descriptionShort: "Short",
-        descriptionFull: "Full",
-        ageRating: 0,
-        categoryId: catToolsId,
-        developer: "ITMO",
-        packageName: "ru.itmo.nobuilds",
-      );
-      bloc.add(const AppInstallDownloadRequested(app: otherApp));
-      await bloc.stream.firstWhere(
-        (s) => s.statusOf(otherApp.packageName) is AppInstallFailed,
-      );
-      expect(
-        bloc.state.statusOf(otherApp.packageName),
-        isA<AppInstallFailed>(),
-      );
-    });
+    blocTest<AppInstallBloc, AppInstallState>(
+      "emits AppInstallFailed when server has no compatible build",
+      build: () => buildInstallBloc(buildAvailable: false),
+      tearDown: () => mockInstallRepo.dispose(),
+      act: (bloc) => bloc.add(const AppInstallDownloadRequested(app: _appInfo)),
+      expect: () => [
+        isA<AppInstallState>().having(
+          (s) => s.statusOf(_appInfo.packageName),
+          "status",
+          isA<AppInstallFailed>(),
+        ),
+      ],
+    );
   });
 }

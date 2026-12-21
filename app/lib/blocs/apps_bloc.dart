@@ -1,7 +1,7 @@
-import 'package:app/blocs/event_transformers.dart';
 import 'package:app/models/models.dart';
 import 'package:app/repositories/repositories.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:bloc/bloc.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'apps_bloc.freezed.dart';
@@ -14,9 +14,7 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
   new({required this._appRepository, String? categorySlug, this._pageSize = 20})
     : assert(_pageSize >= 1 && _pageSize <= 100, "pageSize must be in 1..100"),
       super(AppsState(categorySlug: _normalizeSlug(categorySlug))) {
-    on<AppsStarted>(_onStarted, transformer: restartable());
-    on<AppsRefreshed>(_onRefreshed, transformer: restartable());
-    on<AppsCategoryChanged>(_onCategoryChanged, transformer: restartable());
+    on<AppsLoadEvent>(_onLoadEvent, transformer: restartable());
     on<AppsNextPageRequested>(_onNextPageRequested, transformer: droppable());
   }
 
@@ -24,29 +22,31 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
   final int _pageSize;
   int _generation = 0;
 
-  Future<void> _onStarted(AppsStarted event, Emitter<AppsState> emit) async {
-    final slug = event.categorySlug != null
-        ? _normalizeSlug(event.categorySlug)
-        : state.categorySlug;
-    await _loadFirstPage(emit, categorySlug: slug, preserveItems: false);
-  }
+  Future<void> _onLoadEvent(AppsLoadEvent event, Emitter<AppsState> emit) =>
+      switch (event) {
+        AppsStarted(:final categorySlug) => _loadFirstPage(
+          emit,
+          categorySlug: categorySlug != null
+              ? _normalizeSlug(categorySlug)
+              : state.categorySlug,
+          preserveItems: false,
+        ),
+        AppsRefreshed() => _loadFirstPage(
+          emit,
+          categorySlug: state.categorySlug,
+          preserveItems: state.apps.isNotEmpty,
+        ),
+        AppsCategoryChanged(:final categorySlug) => _handleCategoryChanged(
+          emit,
+          categorySlug: categorySlug,
+        ),
+      };
 
-  Future<void> _onRefreshed(
-    AppsRefreshed event,
-    Emitter<AppsState> emit,
-  ) async {
-    await _loadFirstPage(
-      emit,
-      categorySlug: state.categorySlug,
-      preserveItems: state.apps.isNotEmpty,
-    );
-  }
-
-  Future<void> _onCategoryChanged(
-    AppsCategoryChanged event,
-    Emitter<AppsState> emit,
-  ) async {
-    final nextSlug = _normalizeSlug(event.categorySlug);
+  Future<void> _handleCategoryChanged(
+    Emitter<AppsState> emit, {
+    required String? categorySlug,
+  }) async {
+    final nextSlug = _normalizeSlug(categorySlug);
     if (nextSlug == state.categorySlug && state.status == .success) return;
     await _loadFirstPage(emit, categorySlug: nextSlug, preserveItems: false);
   }
@@ -72,7 +72,7 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
         offset: state.nextOffset,
         categorySlug: state.categorySlug,
       );
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
 
       final merged = _mergeUniqueById(state.apps, page.items);
       emit(
@@ -87,7 +87,7 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
         ),
       );
     } on VendingException catch (error) {
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
       emit(state.copyWith(isLoadingMore: false, paginationError: error));
     }
   }
@@ -117,7 +117,7 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
         offset: 0,
         categorySlug: categorySlug,
       );
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
 
       emit(
         state.copyWith(
@@ -133,7 +133,7 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
         ),
       );
     } on VendingException catch (error) {
-      if (generation != _generation) return;
+      if (emit.isDone || generation != _generation) return;
       emit(
         state.copyWith(
           status: .failure,
