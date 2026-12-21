@@ -103,3 +103,4 @@ export 'src/predictive_back_gesture_detector.dart';
 export 'src/pull_to_refresh.dart';
 export 'src/search_app_bar.dart';
 export 'src/search_bar.dart';
+export 'src/sliver_passthrough.dart';

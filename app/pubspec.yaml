@@ -50,7 +50,6 @@ dependencies:
   meta: ^1.19.0
   motor: ^2.0.0
   skeletonizer: ^3.0.0
-  sliver_passthrough: ^1.0.0
   stream_transform: ^2.1.2
   touch_targets: ^0.5.0
 
