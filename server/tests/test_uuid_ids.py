@@ -278,7 +278,10 @@ def test_builds_icon_and_screenshots_with_uuid_ids(
   assert build_v2_id.version == 4
 
   assert client.get(f"/api/v1/builds/{build_v1_id}").status_code == 200
-  latest = client.get(f"/api/v1/builds/app/{app_id}", params={"only_latest": "true"}).json()
+  assert client.get(f"/api/v1/builds/app/{app_id}").status_code == 404
+  latest_resp = client.get(f"/api/v1/builds/apps/{app_id}", params={"only_latest": "true"})
+  assert latest_resp.status_code == 200
+  latest = latest_resp.json()
   assert [item["id"] for item in latest["items"]] == [str(build_v2_id)]
 
   dl = client.get(f"/api/v1/builds/{build_v2_id}/download")

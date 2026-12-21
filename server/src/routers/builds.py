@@ -28,7 +28,7 @@ def get_build_by_id(build_id: UUID, db: Session = Depends(get_db)) -> AppBuildSc
   return AppBuildSchema.model_validate(get_build(build_id, db))
 
 
-@router.get("/app/{app_id}")
+@router.get("/apps/{app_id}")
 def get_builds(
   app_id: UUID,
   architecture: str | None = None,
