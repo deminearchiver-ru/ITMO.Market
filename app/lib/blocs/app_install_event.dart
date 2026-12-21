@@ -1,0 +1,45 @@
+part of 'app_install_bloc.dart';
+
+/// Events handled by [AppInstallBloc].
+sealed class const AppInstallEvent();
+
+/// Subscribes to live status updates from [PackageInstallRepository].
+final class const AppInstallSubscriptionRequested() extends AppInstallEvent;
+
+/// Synchronizes local installed status for the provided Android [packageNames].
+final class const AppInstallPackagesSynced({
+  required final List<String> packageNames,
+}) extends AppInstallEvent;
+
+/// Starts downloading [app], resolving the best latest build from
+/// [BuildRepository] when [build] is omitted.
+final class const AppInstallDownloadRequested({
+  required final AppInfo app,
+  final AppBuild? build,
+  final List<String> preferredArchitectures = const [],
+}) extends AppInstallEvent;
+
+/// Cancels an in-progress download for [packageName].
+final class const AppInstallDownloadCancelled({
+  required final String packageName,
+}) extends AppInstallEvent;
+
+/// Installs a downloaded build for [app], using [build] or the previously
+/// resolved build when omitted.
+final class const AppInstallInstallRequested({
+  required final AppInfo app,
+  final AppBuild? build,
+  final List<String> preferredArchitectures = const [],
+}) extends AppInstallEvent;
+
+/// Uninstalls [packageName] from the device.
+final class const AppInstallUninstallRequested({
+  required final String packageName,
+}) extends AppInstallEvent;
+
+/// Attempts to launch the installed [packageName].
+final class const AppInstallOpenRequested({required final String packageName})
+    extends AppInstallEvent;
+
+/// Clears the latest one-off UI [AppInstallNotice] after it has been handled.
+final class const AppInstallNoticeDismissed() extends AppInstallEvent;

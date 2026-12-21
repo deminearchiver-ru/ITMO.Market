@@ -56,20 +56,36 @@ class const BuildRepository({required final VendingApiClient _apiClient}) {
     Iterable<String> preferredArchitectures = const [],
   }) async {
     final latestBuilds = await getLatestBuildsForApp(appId);
-    if (latestBuilds.isEmpty) return null;
+    return selectBestBuild(
+      latestBuilds,
+      preferredArchitectures: preferredArchitectures,
+    );
+  }
+
+  /// Selects the best build from an already-fetched [builds] list given
+  /// [preferredArchitectures] (for example Android `Build.SUPPORTED_ABIS`).
+  ///
+  /// When [preferredArchitectures] is empty, returns the build with the highest
+  /// `versionCode` (or `null` if [builds] is empty). When non-empty, picks the
+  /// first matching architecture in preference order, falling back to a
+  /// universal build (`universal`, `noarch`, or `all`) if present, or `null` if
+  /// no compatible build exists.
+  static AppBuild? selectBestBuild(
+    List<AppBuild> builds, {
+    Iterable<String> preferredArchitectures = const [],
+  }) {
+    if (builds.isEmpty) return null;
 
     final preferred = [
       for (final arch in preferredArchitectures)
         if (arch.trim().isNotEmpty) arch.trim().toLowerCase(),
     ];
     if (preferred.isEmpty) {
-      return latestBuilds.reduce(
-        (a, b) => a.versionCode >= b.versionCode ? a : b,
-      );
+      return builds.reduce((a, b) => a.versionCode >= b.versionCode ? a : b);
     }
 
     final byArch = <String, AppBuild>{};
-    for (final build in latestBuilds) {
+    for (final build in builds) {
       final key = build.architecture.toLowerCase();
       final existing = byArch[key];
       if (existing == null || build.versionCode > existing.versionCode) {
