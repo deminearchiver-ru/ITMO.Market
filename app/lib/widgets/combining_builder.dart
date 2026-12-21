@@ -1,5 +1,7 @@
 import 'package:app/flutter.dart';
 
+const _kWidgetInspectorEnabled = kDebugMode;
+
 typedef CombinedWidgetBuilder = Widget Function(
   BuildContext context,
   Widget child,
@@ -25,6 +27,9 @@ class const CombiningBuilder({
     } else {
       for (var i = builders.length - 1; i >= 0; i--) {
         result = _CombinedBuilder(builder: builders[i], child: result);
+        if (_kWidgetInspectorEnabled) {
+          result = DisableWidgetInspectorScope(child: result);
+        }
       }
     }
     return result;
@@ -51,5 +56,10 @@ class const _CombinedBuilder({
   required final Widget child,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => builder(context, child);
+  Widget build(BuildContext context) {
+    final result = builder(context, child);
+    return _kWidgetInspectorEnabled
+        ? EnableWidgetInspectorScope(child: result)
+        : result;
+  }
 }
