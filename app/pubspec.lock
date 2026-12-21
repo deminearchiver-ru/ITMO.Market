@@ -587,7 +587,7 @@ packages:
     source: hosted
     version: "1.0.5"
   motor:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: motor
       sha256: "73add75d2e418b5edb1e6638703974524be1e262445aa88904ab4455e1db6dbf"

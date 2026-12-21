@@ -48,6 +48,7 @@ dependencies:
   material_3p: ^0.6.8
   material_ui: ^1.14.0
   meta: ^1.19.0
+  motor: ^2.0.0
   skeletonizer: ^3.0.0
   sliver_passthrough: ^1.0.0
   stream_transform: ^2.1.2
