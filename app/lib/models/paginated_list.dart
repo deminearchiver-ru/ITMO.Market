@@ -6,7 +6,7 @@ part 'paginated_list.g.dart';
 /// Paginated response envelope shared by `AppList` and `AppBuildList` in
 /// `server/src/schemas.py`.
 @Freezed(genericArgumentFactories: true)
-abstract class PaginatedList<T> with _$PaginatedList<T> {
+abstract class PaginatedList<T extends Object?> with _$PaginatedList<T> {
   const new _();
 
   const factory({

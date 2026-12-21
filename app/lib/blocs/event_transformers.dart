@@ -11,7 +11,7 @@ import 'package:stream_transform/stream_transform.dart';
 /// or explicitly submitting a search), any pending debounce timer is cancelled
 /// and the event flows immediately to [restartable], cancelling any in-flight
 /// handler.
-EventTransformer<E> debounceRestartable<E>(
+EventTransformer<E> debounceRestartable<E extends Object?>(
   Duration duration, {
   bool Function(E event)? shouldSkipDebounce,
 }) {
@@ -33,7 +33,7 @@ EventTransformer<E> debounceRestartable<E>(
 /// Emits [event] after [duration], cancelling the underlying [Timer] if the
 /// subscription is cancelled (for example when `switchMap` supersedes it or
 /// the bloc closes).
-Stream<E> _delayedEvent<E>(Duration duration, E event) {
+Stream<E> _delayedEvent<E extends Object?>(Duration duration, E event) {
   Timer? timer;
   late final StreamController<E> controller;
   controller = StreamController<E>(

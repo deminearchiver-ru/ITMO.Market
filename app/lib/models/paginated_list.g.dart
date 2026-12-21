@@ -6,7 +6,7 @@ part of 'paginated_list.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_PaginatedList<T> _$PaginatedListFromJson<T>(
+_PaginatedList<T> _$PaginatedListFromJson<T extends Object?>(
   Map<String, dynamic> json,
   T Function(Object? json) fromJsonT,
 ) => $checkedCreate('_PaginatedList', json, ($checkedConvert) {
@@ -23,7 +23,7 @@ _PaginatedList<T> _$PaginatedListFromJson<T>(
   return val;
 }, fieldKeyMap: const {'totalCount': 'total', 'hasReachedEnd': 'end'});
 
-Map<String, dynamic> _$PaginatedListToJson<T>(
+Map<String, dynamic> _$PaginatedListToJson<T extends Object?>(
   _PaginatedList<T> instance,
   Object? Function(T value) toJsonT,
 ) => <String, dynamic>{

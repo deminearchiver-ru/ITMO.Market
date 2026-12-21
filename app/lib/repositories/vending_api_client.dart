@@ -295,7 +295,7 @@ class VendingApiClient {
     }
   }
 
-  Future<T> _execute<T>(Future<T> Function() action) async {
+  Future<T> _execute<T extends Object?>(Future<T> Function() action) async {
     try {
       return await action().timeout(timeout);
     } on VendingException {
@@ -387,7 +387,7 @@ class VendingApiClient {
     );
   }
 
-  static T _decodeModel<T>(
+  static T _decodeModel<T extends Object>(
     Map<String, Object?> json,
     T Function(Map<String, Object?>) decoder,
     String modelName,

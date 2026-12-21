@@ -14,7 +14,7 @@ part of 'paginated_list.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$PaginatedList<T> {
+mixin _$PaginatedList<T extends Object?> {
 
  List<T> get items;@JsonKey(name: "total") int get totalCount; int get limit; int get offset;@JsonKey(name: "end") bool get hasReachedEnd;
 /// Create a copy of PaginatedList
@@ -50,7 +50,7 @@ String toString() {
 }
 
 /// @nodoc
-abstract mixin class $PaginatedListCopyWith<T,$Res>  {
+abstract mixin class $PaginatedListCopyWith<T extends Object?,$Res>  {
   factory $PaginatedListCopyWith(PaginatedList<T> value, $Res Function(PaginatedList<T>) _then) = _$PaginatedListCopyWithImpl;
 @useResult
 $Res call({
@@ -62,7 +62,7 @@ $Res call({
 
 }
 /// @nodoc
-class _$PaginatedListCopyWithImpl<T,$Res>
+class _$PaginatedListCopyWithImpl<T extends Object?,$Res>
     implements $PaginatedListCopyWith<T, $Res> {
   _$PaginatedListCopyWithImpl(this._self, this._then);
 
@@ -89,7 +89,7 @@ as bool,
 /// @nodoc
 @JsonSerializable(genericArgumentFactories: true)
 
-class _PaginatedList<T> extends PaginatedList<T> {
+class _PaginatedList<T extends Object?> extends PaginatedList<T> {
   const _PaginatedList({required  List<T> items, @JsonKey(name: "total") required this.totalCount, required this.limit, required this.offset, @JsonKey(name: "end") required this.hasReachedEnd}): _items = items,super._();
   factory _PaginatedList.fromJson(Map<String, dynamic> json,T Function(Object?) fromJsonT) => _$PaginatedListFromJson(json,fromJsonT);
 
@@ -136,7 +136,7 @@ String toString() {
 }
 
 /// @nodoc
-abstract mixin class _$PaginatedListCopyWith<T,$Res> implements $PaginatedListCopyWith<T, $Res> {
+abstract mixin class _$PaginatedListCopyWith<T extends Object?,$Res> implements $PaginatedListCopyWith<T, $Res> {
   factory _$PaginatedListCopyWith(_PaginatedList<T> value, $Res Function(_PaginatedList<T>) _then) = __$PaginatedListCopyWithImpl;
 @override @useResult
 $Res call({
@@ -148,7 +148,7 @@ $Res call({
 
 }
 /// @nodoc
-class __$PaginatedListCopyWithImpl<T,$Res>
+class __$PaginatedListCopyWithImpl<T extends Object?,$Res>
     implements _$PaginatedListCopyWith<T, $Res> {
   __$PaginatedListCopyWithImpl(this._self, this._then);
 

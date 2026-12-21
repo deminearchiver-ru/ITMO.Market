@@ -690,7 +690,7 @@ class AckpineAndroid extends AckpinePlatform {
     return completer.future;
   }
 
-  static R _runJni<R>(R Function() action) {
+  static R _runJni<R extends Object?>(R Function() action) {
     try {
       return action();
     } on JThrowable catch (e) {

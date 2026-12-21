@@ -146,7 +146,7 @@ class AppDetailBloc extends Bloc<AppDetailEvent, AppDetailState> {
         .toList();
   }, fallback: const <AppInfo>[]);
 
-  static Future<T> _softLoad<T>(
+  static Future<T> _softLoad<T extends Object?>(
     Future<T> Function() loader, {
     required T fallback,
   }) async {
