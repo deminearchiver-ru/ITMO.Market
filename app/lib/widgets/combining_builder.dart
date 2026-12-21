@@ -1,6 +1,6 @@
 import 'package:app/flutter.dart';
 
-typedef CombiningWidgetBuilder = Widget Function(
+typedef CombinedWidgetBuilder = Widget Function(
   BuildContext context,
   Widget child,
 );
@@ -10,7 +10,7 @@ class const CombiningBuilder({
 
   required final bool useOuterContext,
 
-  required final List<CombiningWidgetBuilder> builders,
+  required final List<CombinedWidgetBuilder> builders,
 
   /// The child widget to pass to the last of [builders].
   required final Widget child,
@@ -24,7 +24,7 @@ class const CombiningBuilder({
       }
     } else {
       for (var i = builders.length - 1; i >= 0; i--) {
-        result = _CombiningBuilder(builder: builders[i], child: result);
+        result = _CombinedBuilder(builder: builders[i], child: result);
       }
     }
     return result;
@@ -42,12 +42,12 @@ class const CombiningBuilder({
           ifFalse: "using inner context",
         ),
       )
-      ..add(IterableProperty<CombiningWidgetBuilder>("builders", builders));
+      ..add(IterableProperty<CombinedWidgetBuilder>("builders", builders));
   }
 }
 
-class const _CombiningBuilder({
-  required final CombiningWidgetBuilder builder,
+class const _CombinedBuilder({
+  required final CombinedWidgetBuilder builder,
   required final Widget child,
 }) extends StatelessWidget {
   @override
