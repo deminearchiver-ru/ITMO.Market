@@ -1301,24 +1301,15 @@ class _AnimatedHomeAppBarState extends State<_AnimatedHomeAppBar>
         ]),
         _logoWghtTrack([const .to(_homeLogoEndWght, motion: _logoFontMotion)]),
         _logoWdthTrack([const .to(_homeLogoEndWdth, motion: _logoFontMotion)]),
-        _layoutProgressTrack(
-          [
-            const .to(
-              1.0,
-              motion: MaterialSpringMotion.expressiveSpatialDefault(),
-            ),
-          ],
-          delay: _layoutRevealDelay,
-        ),
-        _actionsOpacityTrack(
-          [
-            const .to(
-              1.0,
-              motion: MaterialSpringMotion.expressiveEffectsSlow(),
-            ),
-          ],
-          delay: _layoutRevealDelay,
-        ),
+        _layoutProgressTrack([
+          const .to(
+            1.0,
+            motion: MaterialSpringMotion.expressiveSpatialDefault(),
+          ),
+        ], delay: _layoutRevealDelay),
+        _actionsOpacityTrack([
+          const .to(1.0, motion: MaterialSpringMotion.expressiveEffectsSlow()),
+        ], delay: _layoutRevealDelay),
       ]),
     );
   }
@@ -2295,250 +2286,260 @@ class _StoreScreenState extends State<StoreScreen> {
         padding.right + 8.0,
         0.0,
       ),
-      sliver: SliverList.separated(
-        itemCount: apps.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 2.0),
-        itemBuilder: (context, index) {
-          final app = apps[index];
-          return _AppListItem(
-            key: ValueKey(app.id),
-            app: app,
-            isFirst: index == 0,
-            isLast: index == apps.length - 1,
-            onTap: () => _openAppDetail(app),
-          );
-        },
+      sliver: SliverPassthrough(
+        child: Surface(
+          clipBehavior: .antiAlias,
+          shape: shapeTheme.applyCorner(corner: shapeTheme.cornerLarge),
+          child: BoxToSliverPassthrough(
+            sliver: SliverList.separated(
+              itemCount: apps.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+              itemBuilder: (context, index) {
+                final app = apps[index];
+                return _AppListItem(
+                  key: ValueKey(app.id),
+                  app: app,
+                  isFirst: index == 0,
+                  isLast: index == apps.length - 1,
+                  onTap: () => _openAppDetail(app),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
 
     return Scaffold(
-      body: DefaultPullToRefresh(
-        onRefresh: _onRefresh,
-        builder: (context, controller) =>
-            NotificationListener<ScrollNotification>(
-              onNotification: _onScrollNotification,
-              child: CustomScrollView(
-                physics: AlwaysScrollableScrollPhysics(
-                  parent: controller.createScrollPhysics(),
-                ),
-                slivers: [
-                  ListenableBuilder(
-                    listenable: controller,
-                    builder: (context, _) {
-                      final appBarActions = <Widget>[
-                        _SearchButton(onPressed: _openSearch),
-                        _ScreenStateMenu(
-                          current: _screenState,
-                          states: const [
-                            .content,
-                            .loading,
-                            .empty,
-                            .paginationError,
-                            .error,
-                          ],
-                          extraActions: [
-                            if (widget.category == null)
-                              (
-                                label: "Restart app bar animation",
-                                icon: MaterialSymbols.replay_rounded,
-                                onPressed: () =>
-                                    setState(() => _appBarRestartCount += 1),
-                              ),
-                          ],
-                          onChanged: (state) {
-                            _paginationTimer?.cancel();
-                            setState(() {
-                              _screenState = state;
-                              _isLoadingMore = false;
-                              if (state == .paginationError) {
-                                _loadedCount = _pageSize;
-                              }
-                            });
-                          },
-                        ),
-                      ];
-                      final bottom = _buildPullToRefreshBottom(
-                        context,
-                        controller,
-                      );
-                      return switch (widget.category) {
-                        final category? => _PrototypeAppBar(
-                          leading: _BackIconButton(
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                          title: Text(
-                            category.name,
-                            style: typescaleTheme.titleLarge.toTextStyle(
-                              color: colorTheme.onSurface,
-                            ),
-                            maxLines: 1,
-                            overflow: .ellipsis,
-                          ),
-                          actions: appBarActions,
-                          bottom: bottom,
-                        ),
-                        null => _AnimatedHomeAppBar(
-                          restartTrigger: _appBarRestartCount,
-                          actions: appBarActions,
-                          bottom: bottom,
-                        ),
-                      };
-                    },
+      body: Padding(
+        padding: .fromLTRB(0.0, 0.0, 0.0, padding.bottom + 8.0),
+        child: DefaultPullToRefresh(
+          onRefresh: _onRefresh,
+          builder: (context, controller) =>
+              NotificationListener<ScrollNotification>(
+                onNotification: _onScrollNotification,
+                child: CustomScrollView(
+                  physics: AlwaysScrollableScrollPhysics(
+                    parent: controller.createScrollPhysics(),
                   ),
-                  ...switch (_screenState) {
-                    .error => [
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: _ErrorStateView(
-                          onRetry: () =>
-                              setState(() => _screenState = .content),
-                        ),
-                      ),
-                    ],
-                    .content || .loading || .empty || .paginationError => [
-                      if (widget.category == null) ...[
-                        SliverToBoxAdapter(
-                          child: Padding(
-                            padding: .fromLTRB(
-                              padding.left + 16.0,
-                              4.0,
-                              padding.right + 16.0,
-                              4.0,
-                            ),
-                            child: Flex.horizontal(
-                              spacing: 12.0,
-                              children: [
-                                Flexible.tight(
-                                  child: Text(
-                                    _screenState == .loading
-                                        ? "Apps"
-                                        : "Apps · $totalCount",
-                                    style: typescaleTheme.titleMediumEmphasized
-                                        .toTextStyle(
-                                          color: colorTheme.onSurface,
-                                        ),
-                                  ),
+                  slivers: [
+                    ListenableBuilder(
+                      listenable: controller,
+                      builder: (context, _) {
+                        final appBarActions = <Widget>[
+                          _SearchButton(onPressed: _openSearch),
+                          _ScreenStateMenu(
+                            current: _screenState,
+                            states: const [
+                              .content,
+                              .loading,
+                              .empty,
+                              .paginationError,
+                              .error,
+                            ],
+                            extraActions: [
+                              if (widget.category == null)
+                                (
+                                  label: "Restart app bar animation",
+                                  icon: MaterialSymbols.replay_rounded,
+                                  onPressed: () =>
+                                      setState(() => _appBarRestartCount += 1),
                                 ),
-                                SizedTouchTarget(
-                                  minimumSize: const .square(48.0),
-                                  child: TextButton(
-                                    style: LegacyThemeFactory.createButtonStyle(
-                                      colorTheme: colorTheme,
-                                      elevationTheme: elevationTheme,
-                                      shapeTheme: shapeTheme,
-                                      stateTheme: stateTheme,
-                                      typescaleTheme: typescaleTheme,
-                                      size: .extraSmall,
-                                      color: .text,
-                                      tapTargetSize: .shrinkWrap,
-                                    ),
-                                    onPressed: _openCategories,
-                                    child: const Flex.horizontal(
-                                      mainAxisSize: .min,
-                                      spacing: 4.0,
-                                      children: [
-                                        Icon(
-                                          MaterialSymbols.category_rounded,
-                                          fill: 1.0,
-                                          opticalSize: 20.0,
-                                          size: 20.0,
-                                        ),
-                                        Text("Categories"),
-                                        Icon(
-                                          MaterialSymbols
-                                              .chevron_forward_rounded,
-                                          opticalSize: 20.0,
-                                          size: 20.0,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                            ],
+                            onChanged: (state) {
+                              _paginationTimer?.cancel();
+                              setState(() {
+                                _screenState = state;
+                                _isLoadingMore = false;
+                                if (state == .paginationError) {
+                                  _loadedCount = _pageSize;
+                                }
+                              });
+                            },
                           ),
-                        ),
-                        SliverToBoxAdapter(
-                          child: SizedBox(
-                            height: 44.0,
-                            child: ListView(
-                              scrollDirection: .horizontal,
-                              padding: .fromLTRB(
-                                padding.left + 12.0,
-                                0.0,
-                                padding.right + 12.0,
-                                8.0,
-                              ),
-                              children: [
-                                _CategoryFilterChip(
-                                  label: "All",
-                                  selected: _selectedCategorySlug == null,
-                                  onPressed: () => _selectCategorySlug(null),
-                                ),
-                                for (final category in _categories) ...[
-                                  const SizedBox(width: 8.0),
-                                  _CategoryFilterChip(
-                                    label: category.name,
-                                    selected:
-                                        _selectedCategorySlug == category.slug,
-                                    onPressed: () =>
-                                        _selectCategorySlug(category.slug),
-                                  ),
-                                ],
-                              ],
+                        ];
+                        final bottom = _buildPullToRefreshBottom(
+                          context,
+                          controller,
+                        );
+                        return switch (widget.category) {
+                          final category? => _PrototypeAppBar(
+                            leading: _BackIconButton(
+                              onPressed: () => Navigator.pop(context),
                             ),
+                            title: Text(
+                              category.name,
+                              style: typescaleTheme.titleLarge.toTextStyle(
+                                color: colorTheme.onSurface,
+                              ),
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                            ),
+                            actions: appBarActions,
+                            bottom: bottom,
+                          ),
+                          null => _AnimatedHomeAppBar(
+                            restartTrigger: _appBarRestartCount,
+                            actions: appBarActions,
+                            bottom: bottom,
+                          ),
+                        };
+                      },
+                    ),
+                    ...switch (_screenState) {
+                      .error => [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: _ErrorStateView(
+                            onRetry: () =>
+                                setState(() => _screenState = .content),
                           ),
                         ),
                       ],
-                      if (apps.isEmpty && _screenState != .loading)
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: Align.center(
-                            child: Text(
-                              "No apps found.",
-                              style: typescaleTheme.bodyLarge.toTextStyle(
-                                color: colorTheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        )
-                      else ...[
-                        ListenableBuilder(
-                          listenable: controller,
-                          builder: (context, _) => SliverSkeletonizer(
-                            enabled:
-                                _screenState == .loading ||
-                                controller.isRefreshing,
-                            child: list,
-                          ),
-                        ),
-                        if (_screenState != .loading)
+                      .content || .loading || .empty || .paginationError => [
+                        if (widget.category == null) ...[
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: .fromLTRB(
-                                padding.left,
-                                0.0,
-                                padding.right,
-                                padding.bottom + 16.0,
+                                padding.left + 16.0,
+                                4.0,
+                                padding.right + 16.0,
+                                4.0,
                               ),
-                              child: _PaginationFooter(
-                                isLoadingMore: _isLoadingMore,
-                                hasError: hasPaginationError,
-                                hasMore: _hasMore,
-                                onLoadMore: _loadNextPage,
+                              child: Flex.horizontal(
+                                spacing: 12.0,
+                                children: [
+                                  Flexible.tight(
+                                    child: Text(
+                                      _screenState == .loading
+                                          ? "Apps"
+                                          : "Apps · $totalCount",
+                                      style: typescaleTheme
+                                          .titleMediumEmphasized
+                                          .toTextStyle(
+                                            color: colorTheme.onSurface,
+                                          ),
+                                    ),
+                                  ),
+                                  SizedTouchTarget(
+                                    minimumSize: const .square(48.0),
+                                    child: TextButton(
+                                      style:
+                                          LegacyThemeFactory.createButtonStyle(
+                                            colorTheme: colorTheme,
+                                            elevationTheme: elevationTheme,
+                                            shapeTheme: shapeTheme,
+                                            stateTheme: stateTheme,
+                                            typescaleTheme: typescaleTheme,
+                                            size: .extraSmall,
+                                            color: .text,
+                                            tapTargetSize: .shrinkWrap,
+                                          ),
+                                      onPressed: _openCategories,
+                                      child: const Flex.horizontal(
+                                        mainAxisSize: .min,
+                                        spacing: 4.0,
+                                        children: [
+                                          Icon(
+                                            MaterialSymbols.category_rounded,
+                                            fill: 1.0,
+                                            opticalSize: 20.0,
+                                            size: 20.0,
+                                          ),
+                                          Text("Categories"),
+                                          Icon(
+                                            MaterialSymbols
+                                                .chevron_forward_rounded,
+                                            opticalSize: 20.0,
+                                            size: 20.0,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(
+                              height: 44.0,
+                              child: ListView(
+                                scrollDirection: .horizontal,
+                                padding: .fromLTRB(
+                                  padding.left + 12.0,
+                                  0.0,
+                                  padding.right + 12.0,
+                                  8.0,
+                                ),
+                                children: [
+                                  _CategoryFilterChip(
+                                    label: "All",
+                                    selected: _selectedCategorySlug == null,
+                                    onPressed: () => _selectCategorySlug(null),
+                                  ),
+                                  for (final category in _categories) ...[
+                                    const SizedBox(width: 8.0),
+                                    _CategoryFilterChip(
+                                      label: category.name,
+                                      selected:
+                                          _selectedCategorySlug ==
+                                          category.slug,
+                                      onPressed: () =>
+                                          _selectCategorySlug(category.slug),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (apps.isEmpty && _screenState != .loading)
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: Align.center(
+                              child: Text(
+                                "No apps found.",
+                                style: typescaleTheme.bodyLarge.toTextStyle(
+                                  color: colorTheme.onSurfaceVariant,
+                                ),
                               ),
                             ),
                           )
-                        else
-                          SliverToBoxAdapter(
-                            child: SizedBox(height: padding.bottom + 16.0),
+                        else ...[
+                          ListenableBuilder(
+                            listenable: controller,
+                            builder: (context, _) => SliverSkeletonizer(
+                              enabled:
+                                  _screenState == .loading ||
+                                  controller.isRefreshing,
+                              child: list,
+                            ),
                           ),
+                          if (_screenState != .loading)
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: .fromLTRB(
+                                  padding.left,
+                                  0.0,
+                                  padding.right,
+                                  0.0,
+                                ),
+                                child: _PaginationFooter(
+                                  isLoadingMore: _isLoadingMore,
+                                  hasError: hasPaginationError,
+                                  hasMore: _hasMore,
+                                  onLoadMore: _loadNextPage,
+                                ),
+                              ),
+                            ),
+                        ],
                       ],
-                    ],
-                  },
-                ],
+                    },
+                  ],
+                ),
               ),
-            ),
+        ),
       ),
     );
   }
