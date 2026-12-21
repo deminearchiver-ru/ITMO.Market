@@ -87,7 +87,6 @@ export 'package:material/material.dart'
         GoogleSymbolsRounded,
         GoogleSymbolsSharp,
         LuminousSymbols,
-        MaterialSymbols,
         Symbols;
 export 'package:linked_layouts/linked_layouts.dart';
 export 'package:touch_targets/touch_targets.dart';
@@ -96,8 +95,11 @@ export 'package:touch_targets/touch_targets.dart';
 
 export 'src/icons/google_symbols/more_vert.dart';
 export 'src/icons/google_symbols/search_spark.dart';
+export 'src/theme/dynamic_color.dart';
 export 'src/theme/legacy.dart';
 export 'src/theme/typography.dart';
-export 'src/dynamic_color.dart';
+export 'src/app_bar_with_search.dart';
+export 'src/predictive_back_gesture_detector.dart';
 export 'src/pull_to_refresh.dart';
 export 'src/search_app_bar.dart';
+export 'src/search_bar.dart';
