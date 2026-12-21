@@ -3138,8 +3138,12 @@ class const _AppListItem({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final store = _InstallStoreScope.of(context);
     final category = _categoryById(app.categoryId);
     final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     return ListItemContainer(
       isFirst: isFirst,
@@ -3153,48 +3157,103 @@ class const _AppListItem({
             crossAxisAlignment: .start,
             children: [
               Flex.horizontal(
-                spacing: 6.0,
+                spacing: 8.0,
+                crossAxisAlignment: .center,
                 children: [
                   Flexible.loose(
                     child: Text(
                       app.name,
-                      style: typescaleTheme.bodyMedium.toTextStyle(
+                      style: typescaleTheme.titleLargeEmphasized.toTextStyle(
                         color: colorTheme.onSurface,
                       ),
                       maxLines: 1,
                       overflow: .ellipsis,
                     ),
                   ),
-                  _AppMetricBadge(child: Text(app.ageRatingLabel)),
+                  Text(
+                    "${category.name} · ${app.ageRatingLabel}",
+                    style: typescaleTheme.bodySmall.toTextStyle(
+                      color: colorTheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: .ellipsis,
+                  ),
                 ],
               ),
               const SizedBox(height: 2.0),
               Text(
-                "${app.developer} · ${category.name}",
+                app.shortDescription,
                 style: typescaleTheme.bodySmall.toTextStyle(
                   color: colorTheme.onSurfaceVariant,
                 ),
                 maxLines: 1,
                 overflow: .ellipsis,
               ),
-              const SizedBox(height: 4.0),
-              Text(
-                app.shortDescription,
-                style: typescaleTheme.bodySmall.toTextStyle(
-                  color: colorTheme.onSurfaceVariant,
-                ),
-                maxLines: 2,
-                overflow: .ellipsis,
-              ),
             ],
           ),
+          // trailing: Skeleton.ignore(
+          //   child: _InstallActionButton(app: app, compact: true),
+          // ),
+          // trailing: Skeleton.ignore(
+          //   child: const Icon(MaterialSymbols.chevron_forward_rounded),
+          // ),
           trailing: Skeleton.ignore(
-            child: _InstallActionButton(app: app, compact: true),
+            child: switch (store.statusOf(app.packageName)) {
+              _InstallDownloading() || _InstallInstalling() =>
+                const _ListItemLoadingIndicator(size: 24.0),
+              _InstallInstalled() => FilledButton(
+                style: LegacyThemeFactory.createButtonStyle(
+                  colorTheme: colorTheme,
+                  elevationTheme: elevationTheme,
+                  shapeTheme: shapeTheme,
+                  stateTheme: stateTheme,
+                  typescaleTheme: typescaleTheme,
+                  size: .small,
+                  color: .filled,
+                  tapTargetSize: .shrinkWrap,
+                ),
+                onPressed: () => store.openApp(app),
+                child: const Text("Open"),
+              ),
+              _ => const Icon(MaterialSymbols.chevron_forward_rounded),
+            },
           ),
         ),
       ),
     );
   }
+}
+
+class const _ListItemLoadingIndicator({
+  super.key,
+  final double? size,
+  final Color? color,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+    final size = this.size ?? iconTheme.size;
+    final color = this.color ?? iconTheme.color;
+    return SizedBox.square(
+      dimension: size,
+      child: OverflowBox(
+        maxWidth: size,
+        maxHeight: size,
+        child: SizedBox.square(
+          dimension: _activeIndicatorScale * size,
+          child: LoadingIndicatorTheme.mergeWithData(
+            data: .from(activeIndicatorColor: .all(color)),
+            child: const LoadingIndicator(
+              progress: null,
+              containment: .uncontained,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  static const _activeIndicatorScale = 48.0 / 38.0;
 }
 
 class const _AppMetricBadge({required final Widget child})
@@ -3212,7 +3271,7 @@ class const _AppMetricBadge({required final Widget child})
           shape: shapeTheme.applyCorner(corner: shapeTheme.cornerSmall),
           color: colorTheme.surfaceContainerLow,
           child: Padding(
-            padding: const .symmetric(horizontal: 6.0),
+            padding: const .symmetric(horizontal: 8.0),
             child: Align.center(
               widthFactor: 1.0,
               child: DefaultTextStyle.merge(
@@ -3222,8 +3281,8 @@ class const _AppMetricBadge({required final Widget child})
                 child: IconTheme.mergeWithData(
                   data: .from(
                     color: colorTheme.onSurfaceVariant,
-                    size: 14.0,
-                    opticalSize: 20.0,
+                    size: 16.0,
+                    opticalSize: 16.0,
                   ),
                   child: child,
                 ),
