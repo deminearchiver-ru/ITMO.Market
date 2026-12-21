@@ -1,4 +1,5 @@
 import 'package:app/flutter.dart';
+import 'package:dynamic_color_ffi/dynamic_color.dart' show DynamicColor;
 import 'package:flutter/gestures.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
@@ -25,14 +26,16 @@ class _AppState extends State<App> {
           final highContrast = MediaQuery.highContrastOf(context);
           final contrastLevel = highContrast ? 1.0 : 0.0;
 
-          final colorTheme = ColorThemeData.fromSeed(
-            sourceColor: .fromArgb(0xFF0277FF),
-            brightness: brightness,
-            contrastLevel: contrastLevel,
-            variant: _variant,
-            platform: _platform,
-            specVersion: _specVersion,
-          );
+          final colorTheme = DynamicColor.dynamicColorSchemeWithFallback(
+            .withDefaults(
+              sourceColor: .fromArgb(0xFF0277FF),
+              isDark: brightness == .dark,
+              contrastLevel: contrastLevel,
+              variant: _variant,
+              platform: _platform,
+              specVersion: _specVersion,
+            ),
+          ).toColorTheme();
 
           return ColorTheme.replaceWithData(
             data: colorTheme,

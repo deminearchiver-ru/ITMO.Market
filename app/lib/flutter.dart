@@ -98,5 +98,6 @@ export 'icons/google_symbols/more_vert.dart';
 export 'icons/google_symbols/search_spark.dart';
 export 'theme/legacy.dart';
 export 'theme/typography.dart';
+export 'widgets/dynamic_color.dart';
 export 'widgets/pull_to_refresh.dart';
 export 'widgets/search_app_bar.dart';
