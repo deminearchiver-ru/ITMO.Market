@@ -1,0 +1,99 @@
+import 'package:app/models/models.dart';
+import 'package:app/repositories/market_api_client.dart';
+
+/// Repository for inspecting application builds, resolving the best compatible
+/// ABI build, and opening streaming APK downloads.
+///
+/// Provide this repository via `RepositoryProvider<BuildRepository>` for BLoCs
+/// handling app detail version info and APK installation flows.
+class const BuildRepository({required final MarketApiClient _apiClient}) {
+  static const _universalArchitectures = {"universal", "noarch", "all"};
+
+  /// Fetches build metadata by its UUID [buildId].
+  Future<AppBuild> getBuildById(String buildId) =>
+      _apiClient.getBuildById(buildId);
+
+  /// Fetches a paginated list of builds for [appId], optionally narrowed by
+  /// [architecture] and/or [onlyLatest] (latest build per architecture).
+  Future<PaginatedList<AppBuild>> getBuildsForApp(
+    String appId, {
+    String? architecture,
+    bool onlyLatest = false,
+    int limit = 20,
+    int offset = 0,
+  }) => _apiClient.getBuildsForApp(
+    appId,
+    architecture: architecture,
+    onlyLatest: onlyLatest,
+    limit: limit,
+    offset: offset,
+  );
+
+  /// Fetches the latest build per architecture for [appId].
+  Future<List<AppBuild>> getLatestBuildsForApp(
+    String appId, {
+    String? architecture,
+  }) async {
+    final page = await _apiClient.getBuildsForApp(
+      appId,
+      architecture: architecture,
+      onlyLatest: true,
+      limit: 100,
+    );
+    return page.items;
+  }
+
+  /// Selects the best latest build for [appId] given [preferredArchitectures]
+  /// (for example Android `Build.SUPPORTED_ABIS` ordered by preference).
+  ///
+  /// When [preferredArchitectures] is empty, returns the build with the highest
+  /// `versionCode` (or `null` if the app has no builds). When non-empty, picks
+  /// the first matching architecture in preference order, falling back to a
+  /// universal build (`universal`, `noarch`, or `all`) if present, or `null` if
+  /// no compatible build exists.
+  Future<AppBuild?> getLatestBuildForApp(
+    String appId, {
+    Iterable<String> preferredArchitectures = const [],
+  }) async {
+    final latestBuilds = await getLatestBuildsForApp(appId);
+    if (latestBuilds.isEmpty) return null;
+
+    final preferred = [
+      for (final arch in preferredArchitectures)
+        if (arch.trim().isNotEmpty) arch.trim().toLowerCase(),
+    ];
+    if (preferred.isEmpty) {
+      return latestBuilds.reduce(
+        (a, b) => a.versionCode >= b.versionCode ? a : b,
+      );
+    }
+
+    final byArch = <String, AppBuild>{};
+    for (final build in latestBuilds) {
+      final key = build.architecture.toLowerCase();
+      final existing = byArch[key];
+      if (existing == null || build.versionCode > existing.versionCode) {
+        byArch[key] = build;
+      }
+    }
+
+    for (final arch in preferred) {
+      final match = byArch[arch];
+      if (match != null) return match;
+    }
+
+    for (final universal in _universalArchitectures) {
+      final match = byArch[universal];
+      if (match != null) return match;
+    }
+
+    return null;
+  }
+
+  /// Returns the direct download URL for [buildId].
+  Uri getDownloadUri(String buildId) => _apiClient.getBuildDownloadUri(buildId);
+
+  /// Opens a streaming APK download for [buildId].
+  Future<BuildDownload> downloadBuild(String buildId) =>
+      _apiClient.downloadBuild(buildId);
+}
