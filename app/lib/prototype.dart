@@ -519,168 +519,314 @@ String _formatReleaseDate(DateTime date) {
 }
 
 // ---------------------------------------------------------------------------
-// Shared in-memory UI state for 7-state APK Download / Install / Uninstall
-// (mirrors AppInstallStatus & AppInstallBloc keyed by packageName)
+// Shared in-memory Play-Store-style app install / update / uninstall store
+// (single unified Install action: Pending -> Downloading -> Installing ->
+// Installed, with serial FIFO queue, cancel, update, uninstall & error retry)
 // ---------------------------------------------------------------------------
 
-sealed class const _InstallStatus();
+sealed class const _InstallStatus() {
+  bool get isInProgress =>
+      this is _InstallPending ||
+      this is _InstallDownloading ||
+      this is _InstallInstalling ||
+      this is _InstallUninstalling;
+}
 
 final class const _InstallNotInstalled() extends _InstallStatus;
 
-final class const _InstallDownloading({
-  required final String buildId,
-  final double? progress,
+final class const _InstallPending({
+  required final PrototypeAppBuild build,
+  final _InstallInstalled? previousInstalled,
 }) extends _InstallStatus;
 
-final class const _InstallDownloaded({
-  required final String buildId,
-  required final String fileName,
+final class const _InstallDownloading({
+  required final PrototypeAppBuild build,
+  required final double progress,
+  final _InstallInstalled? previousInstalled,
 }) extends _InstallStatus;
 
 final class const _InstallInstalling({
-  required final String buildId,
-  final double? progress,
+  required final PrototypeAppBuild build,
+  final _InstallInstalled? previousInstalled,
 }) extends _InstallStatus;
 
 final class const _InstallInstalled({
-  final String? installedVersionName,
-  final int? installedVersionCode,
+  required final String versionName,
+  required final int versionCode,
 }) extends _InstallStatus;
 
-final class const _InstallUninstalling() extends _InstallStatus;
+final class const _InstallUninstalling({
+  required final _InstallInstalled previousInstalled,
+}) extends _InstallStatus;
 
-final class const _InstallFailed({required final String message})
-    extends _InstallStatus;
+final class const _InstallFailed({
+  required final String message,
+  final _InstallInstalled? previousInstalled,
+}) extends _InstallStatus;
+
+typedef _QueuedInstall = ({
+  PrototypeAppItem app,
+  PrototypeAppBuild build,
+  _InstallInstalled? previousInstalled,
+});
 
 class _InstallStore extends ChangeNotifier {
+  new() {
+    // Pre-seed realistic device state: one up-to-date installed app and one
+    // installed app with a newer build available to update.
+    _statuses["ru.itmo.campus"] = const _InstallInstalled(
+      versionName: "3.5.0",
+      versionCode: 350,
+    );
+    _statuses["com.metromaps.cityroute"] = const _InstallInstalled(
+      versionName: "5.0.0",
+      versionCode: 500,
+    );
+  }
+
   final Map<String, _InstallStatus> _statuses = {};
-  final Map<String, PrototypeAppBuild> _activeBuilds = {};
-  final Map<String, Timer> _timers = {};
+  final List<_QueuedInstall> _queue = [];
+  String? _activePackage;
+  Timer? _activeTimer;
+  final Map<String, Timer> _uninstallTimers = {};
 
   _InstallStatus statusOf(String packageName) =>
       _statuses[packageName] ?? const _InstallNotInstalled();
 
-  void startDownload(PrototypeAppItem app, {PrototypeAppBuild? build}) {
-    final packageName = app.packageName;
+  bool hasUpdateAvailable(
+    PrototypeAppItem app, {
+    PrototypeAppBuild? build,
+  }) {
+    final status = statusOf(app.packageName);
+    if (status is! _InstallInstalled) return false;
     final targetBuild = build ?? _recommendedBuildForApp(app.id);
-    _timers.remove(packageName)?.cancel();
-
-    if (targetBuild == null) {
-      _statuses[packageName] = _InstallFailed(
-        message: "No compatible build available for ${app.name}.",
-      );
-      notifyListeners();
-      return;
-    }
-
-    _activeBuilds[packageName] = targetBuild;
-    const totalSteps = 4;
-    var step = 0;
-    _statuses[packageName] = _InstallDownloading(
-      buildId: targetBuild.id,
-      progress: 0.0,
-    );
-    notifyListeners();
-
-    void scheduleNextTick() {
-      _timers[packageName] = Timer(const Duration(milliseconds: 500), () {
-        step += 1;
-        if (step < totalSteps) {
-          _statuses[packageName] = _InstallDownloading(
-            buildId: targetBuild.id,
-            progress: step / totalSteps,
-          );
-          notifyListeners();
-          scheduleNextTick();
-        } else {
-          _timers.remove(packageName);
-          _statuses[packageName] = _InstallDownloaded(
-            buildId: targetBuild.id,
-            fileName: targetBuild.fileName,
-          );
-          notifyListeners();
-        }
-      });
-    }
-
-    scheduleNextTick();
+    return targetBuild != null && targetBuild.versionCode > status.versionCode;
   }
 
-  void cancelDownload(String packageName) {
-    _timers.remove(packageName)?.cancel();
-    _statuses.remove(packageName);
-    notifyListeners();
-  }
-
+  /// Starts a unified Google Play-style install or update flow:
+  /// Pending -> Downloading (0%..100%) -> Installing -> Installed.
   void install(PrototypeAppItem app, {PrototypeAppBuild? build}) {
     final packageName = app.packageName;
-    final targetBuild =
-        build ?? _activeBuilds[packageName] ?? _recommendedBuildForApp(app.id);
-    _timers.remove(packageName)?.cancel();
+    final current = statusOf(packageName);
+    if (current.isInProgress) return;
+
+    final previousInstalled = _installedSnapshotOf(current);
+    final targetBuild = build ?? _recommendedBuildForApp(app.id);
 
     if (targetBuild == null) {
       _statuses[packageName] = _InstallFailed(
         message: "No compatible build available for ${app.name}.",
+        previousInstalled: previousInstalled,
       );
       notifyListeners();
       return;
     }
 
-    _statuses[packageName] = _InstallInstalling(
-      buildId: targetBuild.id,
-      progress: 0.0,
+    _queue.removeWhere((item) => item.app.packageName == packageName);
+    _statuses[packageName] = _InstallPending(
+      build: targetBuild,
+      previousInstalled: previousInstalled,
+    );
+    _queue.add((
+      app: app,
+      build: targetBuild,
+      previousInstalled: previousInstalled,
+    ));
+    notifyListeners();
+
+    if (_activePackage == null) {
+      _processQueue();
+    }
+  }
+
+  /// Cancels a pending or downloading install/update. Non-cancellable once
+  /// OS installation has begun.
+  void cancel(String packageName) {
+    final current = statusOf(packageName);
+    final _InstallInstalled? restore;
+    switch (current) {
+      case _InstallPending(:final previousInstalled):
+        restore = previousInstalled;
+      case _InstallDownloading(:final previousInstalled):
+        restore = previousInstalled;
+      default:
+        return;
+    }
+
+    _queue.removeWhere((item) => item.app.packageName == packageName);
+    final wasActive = _activePackage == packageName;
+    if (wasActive) {
+      _activeTimer?.cancel();
+      _activeTimer = null;
+      _activePackage = null;
+    }
+
+    _restoreOrClear(packageName, restore);
+    notifyListeners();
+
+    if (wasActive) {
+      _processQueue();
+    }
+  }
+
+  /// Uninstalls an installed app with an async uninstalling phase.
+  void uninstall(String packageName) {
+    final current = statusOf(packageName);
+    final installed = _installedSnapshotOf(current);
+    if (installed == null || current.isInProgress) return;
+
+    _uninstallTimers.remove(packageName)?.cancel();
+    _statuses[packageName] = _InstallUninstalling(
+      previousInstalled: installed,
     );
     notifyListeners();
 
-    _timers[packageName] = Timer(const Duration(milliseconds: 350), () {
-      _statuses[packageName] = _InstallInstalling(
-        buildId: targetBuild.id,
-        progress: 0.5,
-      );
-      notifyListeners();
-      _timers[packageName] = Timer(const Duration(milliseconds: 350), () {
-        _timers.remove(packageName);
-        _statuses[packageName] = _InstallInstalled(
-          installedVersionName: targetBuild.versionName,
-          installedVersionCode: targetBuild.versionCode,
-        );
-        notifyListeners();
-      });
-    });
-  }
-
-  void uninstall(String packageName) {
-    _timers.remove(packageName)?.cancel();
-    _statuses[packageName] = const _InstallUninstalling();
-    notifyListeners();
-
-    _timers[packageName] = Timer(const Duration(milliseconds: 500), () {
-      _timers.remove(packageName);
+    _uninstallTimers[packageName] = Timer(const Duration(milliseconds: 600), () {
+      _uninstallTimers.remove(packageName);
       _statuses.remove(packageName);
       notifyListeners();
     });
   }
 
-  void simulateFailure(String packageName, String message) {
-    _timers.remove(packageName)?.cancel();
-    _statuses[packageName] = _InstallFailed(message: message);
+  void dismissError(String packageName) {
+    final current = statusOf(packageName);
+    if (current is! _InstallFailed) return;
+    _restoreOrClear(packageName, current.previousInstalled);
     notifyListeners();
   }
 
+  void simulateUpdateAvailable(PrototypeAppItem app) {
+    final packageName = app.packageName;
+    _cancelIfActiveOrQueued(packageName);
+    _uninstallTimers.remove(packageName)?.cancel();
+    _statuses[packageName] = const _InstallInstalled(
+      versionName: "1.0.0",
+      versionCode: 1,
+    );
+    notifyListeners();
+    _processQueue();
+  }
+
+  void simulateFailure(String packageName, String message) {
+    final previousInstalled = _installedSnapshotOf(statusOf(packageName));
+    _cancelIfActiveOrQueued(packageName);
+    _uninstallTimers.remove(packageName)?.cancel();
+    _statuses[packageName] = _InstallFailed(
+      message: message,
+      previousInstalled: previousInstalled,
+    );
+    notifyListeners();
+    _processQueue();
+  }
+
   void openApp(PrototypeAppItem app) {
-    if (statusOf(app.packageName) is _InstallInstalled) {
+    final installed = _installedSnapshotOf(statusOf(app.packageName));
+    if (installed != null) {
       Toast.show("Opening ${app.name}...", cancelCurrent: true);
     } else {
       Toast.show("Unable to open ${app.name}.", cancelCurrent: true);
     }
   }
 
+  void _processQueue() {
+    if (_activePackage != null || _queue.isEmpty) return;
+
+    final next = _queue.removeAt(0);
+    final packageName = next.app.packageName;
+    final targetBuild = next.build;
+    final previousInstalled = next.previousInstalled;
+    _activePackage = packageName;
+
+    // Brief "Pending..." phase before bytes start streaming.
+    _activeTimer = Timer(const Duration(milliseconds: 450), () {
+      if (_activePackage != packageName) return;
+
+      const totalSteps = 10;
+      var step = 0;
+      _statuses[packageName] = _InstallDownloading(
+        build: targetBuild,
+        progress: 0.0,
+        previousInstalled: previousInstalled,
+      );
+      notifyListeners();
+
+      void scheduleDownloadTick() {
+        _activeTimer = Timer(const Duration(milliseconds: 220), () {
+          if (_activePackage != packageName) return;
+          step += 1;
+          if (step < totalSteps) {
+            _statuses[packageName] = _InstallDownloading(
+              build: targetBuild,
+              progress: step / totalSteps,
+              previousInstalled: previousInstalled,
+            );
+            notifyListeners();
+            scheduleDownloadTick();
+          } else {
+            // Seamlessly hand off to the OS package installer.
+            _statuses[packageName] = _InstallInstalling(
+              build: targetBuild,
+              previousInstalled: previousInstalled,
+            );
+            notifyListeners();
+
+            _activeTimer = Timer(const Duration(milliseconds: 900), () {
+              if (_activePackage != packageName) return;
+              _activeTimer = null;
+              _activePackage = null;
+              _statuses[packageName] = _InstallInstalled(
+                versionName: targetBuild.versionName,
+                versionCode: targetBuild.versionCode,
+              );
+              notifyListeners();
+              _processQueue();
+            });
+          }
+        });
+      }
+
+      scheduleDownloadTick();
+    });
+  }
+
+  void _cancelIfActiveOrQueued(String packageName) {
+    _queue.removeWhere((item) => item.app.packageName == packageName);
+    if (_activePackage == packageName) {
+      _activeTimer?.cancel();
+      _activeTimer = null;
+      _activePackage = null;
+    }
+  }
+
+  void _restoreOrClear(String packageName, _InstallInstalled? installed) {
+    if (installed != null) {
+      _statuses[packageName] = installed;
+    } else {
+      _statuses.remove(packageName);
+    }
+  }
+
+  static _InstallInstalled? _installedSnapshotOf(_InstallStatus status) =>
+      switch (status) {
+        final _InstallInstalled installed => installed,
+        _InstallPending(:final previousInstalled) ||
+        _InstallDownloading(:final previousInstalled) ||
+        _InstallInstalling(:final previousInstalled) ||
+        _InstallFailed(:final previousInstalled) => previousInstalled,
+        _InstallUninstalling(:final previousInstalled) => previousInstalled,
+        _InstallNotInstalled() => null,
+      };
+
   @override
   void dispose() {
-    for (final timer in _timers.values) {
+    _activeTimer?.cancel();
+    _activeTimer = null;
+    _activePackage = null;
+    _queue.clear();
+    for (final timer in _uninstallTimers.values) {
       timer.cancel();
     }
-    _timers.clear();
+    _uninstallTimers.clear();
     super.dispose();
   }
 }
@@ -3139,12 +3285,36 @@ class const _AppListItem({
   @override
   Widget build(BuildContext context) {
     final store = _InstallStoreScope.of(context);
+    final status = store.statusOf(app.packageName);
+    final hasUpdate = store.hasUpdateAvailable(app);
     final category = _categoryById(app.categoryId);
     final colorTheme = ColorTheme.of(context);
     final elevationTheme = ElevationTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
+
+    final (subtitleText, subtitleColor) = switch (status) {
+      _InstallPending(:final previousInstalled) => (
+        previousInstalled != null ? "Waiting to update..." : "Pending...",
+        colorTheme.primary,
+      ),
+      _InstallDownloading(:final progress, :final previousInstalled) => (
+        "${previousInstalled != null ? "Updating" : "Downloading"} · ${(progress * 100).round()}%",
+        colorTheme.primary,
+      ),
+      _InstallInstalling(:final previousInstalled) => (
+        previousInstalled != null ? "Updating..." : "Installing...",
+        colorTheme.primary,
+      ),
+      _InstallUninstalling() => (
+        "Uninstalling...",
+        colorTheme.onSurfaceVariant,
+      ),
+      _InstallFailed() => ("Installation failed", colorTheme.error),
+      _ => (app.shortDescription, colorTheme.onSurfaceVariant),
+    };
+
     return ListItemContainer(
       isFirst: isFirst,
       isLast: isLast,
@@ -3182,38 +3352,56 @@ class const _AppListItem({
               ),
               const SizedBox(height: 2.0),
               Text(
-                app.shortDescription,
+                subtitleText,
                 style: typescaleTheme.bodySmall.toTextStyle(
-                  color: colorTheme.onSurfaceVariant,
+                  color: subtitleColor,
                 ),
                 maxLines: 1,
                 overflow: .ellipsis,
               ),
             ],
           ),
-          // trailing: Skeleton.ignore(
-          //   child: _InstallActionButton(app: app, compact: true),
-          // ),
-          // trailing: Skeleton.ignore(
-          //   child: const Icon(MaterialSymbols.chevron_forward_rounded),
-          // ),
           trailing: Skeleton.ignore(
-            child: switch (store.statusOf(app.packageName)) {
-              _InstallDownloading() || _InstallInstalling() =>
-                const _ListItemLoadingIndicator(size: 24.0),
-              _InstallInstalled() => FilledButton(
-                style: LegacyThemeFactory.createButtonStyle(
-                  colorTheme: colorTheme,
-                  elevationTheme: elevationTheme,
-                  shapeTheme: shapeTheme,
-                  stateTheme: stateTheme,
-                  typescaleTheme: typescaleTheme,
-                  size: .small,
-                  color: .filled,
-                  tapTargetSize: .shrinkWrap,
+            child: switch (status) {
+              _InstallPending() ||
+              _InstallDownloading() ||
+              _InstallInstalling() ||
+              _InstallUninstalling() => const _ListItemLoadingIndicator(
+                size: 24.0,
+              ),
+              _InstallInstalled() when hasUpdate => SizedTouchTarget(
+                minimumSize: const .square(48.0),
+                child: FilledButton(
+                  style: LegacyThemeFactory.createButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    typescaleTheme: typescaleTheme,
+                    size: .small,
+                    color: .tonal,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  onPressed: () => store.install(app),
+                  child: const Text("Update"),
                 ),
-                onPressed: () => store.openApp(app),
-                child: const Text("Open"),
+              ),
+              _InstallInstalled() => SizedTouchTarget(
+                minimumSize: const .square(48.0),
+                child: FilledButton(
+                  style: LegacyThemeFactory.createButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    typescaleTheme: typescaleTheme,
+                    size: .small,
+                    color: .filled,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  onPressed: () => store.openApp(app),
+                  child: const Text("Open"),
+                ),
               ),
               _ => const Icon(MaterialSymbols.chevron_forward_rounded),
             },
@@ -3870,12 +4058,19 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                     states: const [.content, .loading, .error],
                     extraActions: [
                       (
+                        label: "Simulate update available",
+                        icon: MaterialSymbols.system_update_rounded,
+                        onPressed: () => _InstallStoreScope.of(
+                          context,
+                        ).simulateUpdateAvailable(app),
+                      ),
+                      (
                         label: "Simulate install failure",
                         icon: MaterialSymbols.warning_rounded,
                         onPressed: () => _InstallStoreScope.of(context)
                             .simulateFailure(
                               app.packageName,
-                              "Download failed: network connection interrupted.",
+                              "Installation failed: network connection interrupted.",
                             ),
                       ),
                     ],
@@ -4406,6 +4601,7 @@ class const _InstallActionButton({
     final store = _InstallStoreScope.of(context);
     final status = store.statusOf(app.packageName);
     final targetBuild = selectedBuild ?? _recommendedBuildForApp(app.id);
+    final hasUpdate = store.hasUpdateAvailable(app, build: targetBuild);
 
     ButtonStyle buttonStyle({
       required ButtonColor color,
@@ -4434,13 +4630,32 @@ class const _InstallActionButton({
           _InstallNotInstalled() => FilledButton(
             style: buttonStyle(color: .tonal),
             onPressed: targetBuild != null
-                ? () => store.startDownload(app, build: targetBuild)
+                ? () => store.install(app, build: targetBuild)
                 : null,
-            child: Text(targetBuild != null ? "Download" : "Unavailable"),
+            child: Text(targetBuild != null ? "Install" : "Unavailable"),
+          ),
+          _InstallPending() => OutlinedButton(
+            style: buttonStyle(color: .outlined),
+            onPressed: () => store.cancel(app.packageName),
+            child: Flex.horizontal(
+              mainAxisSize: .min,
+              spacing: 6.0,
+              children: [
+                SizedBox.square(
+                  dimension: 14.0,
+                  child: CircularProgressIndicator(
+                    value: null,
+                    strokeWidth: 2.0,
+                    color: colorTheme.primary,
+                  ),
+                ),
+                const Text("Cancel"),
+              ],
+            ),
           ),
           _InstallDownloading(:final progress) => OutlinedButton(
             style: buttonStyle(color: .outlined),
-            onPressed: () => store.cancelDownload(app.packageName),
+            onPressed: () => store.cancel(app.packageName),
             child: Flex.horizontal(
               mainAxisSize: .min,
               spacing: 6.0,
@@ -4457,12 +4672,7 @@ class const _InstallActionButton({
               ],
             ),
           ),
-          _InstallDownloaded() => FilledButton(
-            style: buttonStyle(color: .filled),
-            onPressed: () => store.install(app, build: targetBuild),
-            child: const Text("Install"),
-          ),
-          _InstallInstalling(:final progress) => FilledButton(
+          _InstallInstalling() => FilledButton(
             style: buttonStyle(color: .tonal),
             onPressed: null,
             child: Flex.horizontal(
@@ -4472,7 +4682,7 @@ class const _InstallActionButton({
                 SizedBox.square(
                   dimension: 14.0,
                   child: CircularProgressIndicator(
-                    value: progress,
+                    value: null,
                     strokeWidth: 2.0,
                     color: colorTheme.onSurfaceVariant,
                   ),
@@ -4481,8 +4691,13 @@ class const _InstallActionButton({
               ],
             ),
           ),
-          _InstallInstalled() => OutlinedButton(
-            style: buttonStyle(color: .outlined),
+          _InstallInstalled() when hasUpdate => FilledButton(
+            style: buttonStyle(color: .tonal),
+            onPressed: () => store.install(app, build: targetBuild),
+            child: const Text("Update"),
+          ),
+          _InstallInstalled() => FilledButton(
+            style: buttonStyle(color: .filled),
             onPressed: () => store.openApp(app),
             child: const Text("Open"),
           ),
@@ -4511,12 +4726,81 @@ class const _InstallActionButton({
               containerColor: colorTheme.errorContainer,
               contentColor: colorTheme.onErrorContainer,
             ),
-            onPressed: () => store.startDownload(app, build: targetBuild),
+            onPressed: () => store.install(app, build: targetBuild),
             child: const Text("Retry"),
           ),
         },
       );
     }
+
+    Widget buildProgressRow({
+      required String leadingLabel,
+      String? trailingLabel,
+      required double? progress,
+    }) => Flex.vertical(
+      crossAxisAlignment: .stretch,
+      spacing: 6.0,
+      children: [
+        Flex.horizontal(
+          spacing: 8.0,
+          children: [
+            Flexible.tight(
+              child: Text(
+                leadingLabel,
+                style: typescaleTheme.labelMedium.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: .ellipsis,
+              ),
+            ),
+            if (trailingLabel != null)
+              Text(
+                trailingLabel,
+                style: typescaleTheme.labelMedium.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+        LinearProgressIndicator(
+          value: progress,
+          color: colorTheme.primary,
+          backgroundColor: colorTheme.surfaceContainerHighest,
+        ),
+      ],
+    );
+
+    Widget buildSplitActions({
+      required String secondaryLabel,
+      required VoidCallback? onSecondaryPressed,
+      required String primaryLabel,
+      required VoidCallback? onPrimaryPressed,
+    }) => Flex.horizontal(
+      spacing: 12.0,
+      children: [
+        Flexible.tight(
+          child: SizedTouchTarget(
+            minimumSize: const .square(48.0),
+            child: OutlinedButton(
+              style: buttonStyle(color: .outlined, size: .medium),
+              onPressed: onSecondaryPressed,
+              child: Text(secondaryLabel),
+            ),
+          ),
+        ),
+        Flexible.tight(
+          child: SizedTouchTarget(
+            minimumSize: const .square(48.0),
+            child: FilledButton(
+              style: buttonStyle(color: .filled, size: .medium),
+              onPressed: onPrimaryPressed,
+              child: Text(primaryLabel),
+            ),
+          ),
+        ),
+      ],
+    );
 
     return switch (status) {
       _InstallNotInstalled() => SizedTouchTarget(
@@ -4524,160 +4808,118 @@ class const _InstallActionButton({
         child: FilledButton(
           style: buttonStyle(color: .filled, size: .medium),
           onPressed: targetBuild != null
-              ? () => store.startDownload(app, build: targetBuild)
+              ? () => store.install(app, build: targetBuild)
               : null,
-          child: Flex.horizontal(
-            mainAxisSize: .min,
-            spacing: 8.0,
-            children: [
-              const Icon(
-                MaterialSymbols.download_rounded,
-                size: 20.0,
-                opticalSize: 20.0,
-              ),
-              Text(targetBuild != null ? "Download" : "No compatible build"),
-            ],
-          ),
+          child: Text(targetBuild != null ? "Install" : "Not compatible"),
         ),
       ),
-      _InstallDownloading(:final progress) => SizedTouchTarget(
-        minimumSize: const .square(48.0),
-        child: OutlinedButton(
-          style: buttonStyle(color: .outlined, size: .medium),
-          onPressed: () => store.cancelDownload(app.packageName),
-          child: Flex.horizontal(
-            mainAxisSize: .min,
-            spacing: 10.0,
-            children: [
-              SizedBox.square(
-                dimension: 18.0,
-                child: CircularProgressIndicator(
-                  value: progress,
-                  strokeWidth: 2.0,
-                  color: colorTheme.primary,
-                ),
-              ),
-              Text(
-                progress != null
-                    ? "Cancel (${(progress * 100).round()}%)"
-                    : "Cancel",
-              ),
-            ],
+      _InstallPending(:final build, :final previousInstalled) => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 12.0,
+        children: [
+          buildProgressRow(
+            leadingLabel: previousInstalled != null
+                ? "Waiting to update..."
+                : "Pending...",
+            trailingLabel: _formatBytes(build.sizeInBytes),
+            progress: null,
           ),
-        ),
-      ),
-      _InstallDownloaded() => SizedTouchTarget(
-        minimumSize: const .square(48.0),
-        child: FilledButton(
-          style: buttonStyle(color: .filled, size: .medium),
-          onPressed: () => store.install(app, build: targetBuild),
-          child: const Flex.horizontal(
-            mainAxisSize: .min,
-            spacing: 8.0,
-            children: [
-              Icon(
-                MaterialSymbols.install_mobile_rounded,
-                size: 20.0,
-                opticalSize: 20.0,
-              ),
-              Text("Install"),
-            ],
+          buildSplitActions(
+            secondaryLabel: "Cancel",
+            onSecondaryPressed: () => store.cancel(app.packageName),
+            primaryLabel: "Open",
+            onPrimaryPressed: null,
           ),
-        ),
+        ],
       ),
-      _InstallInstalling(:final progress) => SizedTouchTarget(
-        minimumSize: const .square(48.0),
-        child: FilledButton(
-          style: buttonStyle(color: .tonal, size: .medium),
-          onPressed: null,
-          child: Flex.horizontal(
-            mainAxisSize: .min,
-            spacing: 10.0,
-            children: [
-              SizedBox.square(
-                dimension: 18.0,
-                child: CircularProgressIndicator(
-                  value: progress,
-                  strokeWidth: 2.0,
-                  color: colorTheme.onSurfaceVariant,
-                ),
-              ),
-              const Text("Installing..."),
-            ],
+      _InstallDownloading(
+        :final build,
+        :final progress,
+        :final previousInstalled,
+      ) =>
+        Flex.vertical(
+          crossAxisAlignment: .stretch,
+          spacing: 12.0,
+          children: [
+            buildProgressRow(
+              leadingLabel:
+                  "${previousInstalled != null ? "Updating" : "Downloading"} · ${(progress * 100).round()}%",
+              trailingLabel:
+                  "${_formatBytes((build.sizeInBytes * progress).round())} / ${_formatBytes(build.sizeInBytes)}",
+              progress: progress,
+            ),
+            buildSplitActions(
+              secondaryLabel: "Cancel",
+              onSecondaryPressed: () => store.cancel(app.packageName),
+              primaryLabel: "Open",
+              onPrimaryPressed: null,
+            ),
+          ],
+        ),
+      _InstallInstalling(:final previousInstalled) => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 12.0,
+        children: [
+          buildProgressRow(
+            leadingLabel: previousInstalled != null
+                ? "Updating..."
+                : "Installing...",
+            progress: null,
           ),
-        ),
+          buildSplitActions(
+            secondaryLabel: "Cancel",
+            onSecondaryPressed: null,
+            primaryLabel: "Open",
+            onPrimaryPressed: null,
+          ),
+        ],
       ),
-      _InstallInstalled(:final installedVersionName) => Flex.vertical(
+      _InstallInstalled(:final versionName) => Flex.vertical(
         crossAxisAlignment: .stretch,
         spacing: 8.0,
         children: [
-          Flex.horizontal(
-            spacing: 12.0,
-            children: [
-              Flexible.tight(
-                child: SizedTouchTarget(
-                  minimumSize: const .square(48.0),
-                  child: OutlinedButton(
-                    style: buttonStyle(color: .outlined, size: .medium),
-                    onPressed: () => store.uninstall(app.packageName),
-                    child: const Text("Uninstall"),
-                  ),
-                ),
-              ),
-              Flexible.tight(
-                child: SizedTouchTarget(
-                  minimumSize: const .square(48.0),
-                  child: FilledButton(
-                    style: buttonStyle(color: .filled, size: .medium),
-                    onPressed: () => store.openApp(app),
-                    child: const Text("Open"),
-                  ),
-                ),
-              ),
-            ],
+          buildSplitActions(
+            secondaryLabel: "Uninstall",
+            onSecondaryPressed: () => store.uninstall(app.packageName),
+            primaryLabel: hasUpdate ? "Update" : "Open",
+            onPrimaryPressed: hasUpdate
+                ? () => store.install(app, build: targetBuild)
+                : () => store.openApp(app),
           ),
-          if (installedVersionName != null)
-            Text(
-              "Installed version: v$installedVersionName",
-              style: typescaleTheme.labelSmall.toTextStyle(
-                color: colorTheme.onSurfaceVariant,
-              ),
-              textAlign: .center,
+          Text(
+            hasUpdate && targetBuild != null
+                ? "Installed v$versionName · Update available (v${targetBuild.versionName})"
+                : "Installed v$versionName",
+            style: typescaleTheme.labelSmall.toTextStyle(
+              color: colorTheme.onSurfaceVariant,
             ),
+            textAlign: .center,
+          ),
         ],
       ),
-      _InstallUninstalling() => SizedTouchTarget(
-        minimumSize: const .square(48.0),
-        child: OutlinedButton(
-          style: buttonStyle(color: .outlined, size: .medium),
-          onPressed: null,
-          child: Flex.horizontal(
-            mainAxisSize: .min,
-            spacing: 10.0,
-            children: [
-              SizedBox.square(
-                dimension: 18.0,
-                child: CircularProgressIndicator(
-                  value: null,
-                  strokeWidth: 2.0,
-                  color: colorTheme.onSurfaceVariant,
-                ),
-              ),
-              const Text("Uninstalling..."),
-            ],
-          ),
-        ),
-      ),
-      _InstallFailed(:final message) => Flex.vertical(
+      _InstallUninstalling() => Flex.vertical(
         crossAxisAlignment: .stretch,
-        spacing: 8.0,
+        spacing: 12.0,
+        children: [
+          buildProgressRow(leadingLabel: "Uninstalling...", progress: null),
+          buildSplitActions(
+            secondaryLabel: "Uninstall",
+            onSecondaryPressed: null,
+            primaryLabel: "Open",
+            onPrimaryPressed: null,
+          ),
+        ],
+      ),
+      _InstallFailed(:final message, :final previousInstalled) => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 10.0,
         children: [
           Surface(
             clipBehavior: .antiAlias,
             shape: shapeTheme.applyCorner(corner: shapeTheme.cornerMedium),
             color: colorTheme.errorContainer,
             child: Padding(
-              padding: const .symmetric(horizontal: 12.0, vertical: 8.0),
+              padding: const .fromLTRB(12.0, 6.0, 4.0, 6.0),
               child: Flex.horizontal(
                 spacing: 8.0,
                 children: [
@@ -4695,23 +4937,49 @@ class const _InstallActionButton({
                       ),
                     ),
                   ),
+                  SizedTouchTarget(
+                    minimumSize: const .square(48.0),
+                    child: IconButton(
+                      style: LegacyThemeFactory.createIconButtonStyle(
+                        colorTheme: colorTheme,
+                        elevationTheme: elevationTheme,
+                        shapeTheme: shapeTheme,
+                        stateTheme: stateTheme,
+                        color: .standard,
+                        size: .extraSmall,
+                        iconColor: colorTheme.onErrorContainer,
+                        tapTargetSize: .shrinkWrap,
+                      ),
+                      tooltip: "Dismiss",
+                      onPressed: () => store.dismissError(app.packageName),
+                      icon: const Icon(MaterialSymbols.close_rounded),
+                    ),
+                  ),
                 ],
               ),
             ),
           ),
-          SizedTouchTarget(
-            minimumSize: const .square(48.0),
-            child: FilledButton(
-              style: buttonStyle(
-                color: .tonal,
-                size: .medium,
-                containerColor: colorTheme.errorContainer,
-                contentColor: colorTheme.onErrorContainer,
+          if (previousInstalled != null)
+            buildSplitActions(
+              secondaryLabel: "Open",
+              onSecondaryPressed: () => store.openApp(app),
+              primaryLabel: "Try again",
+              onPrimaryPressed: () => store.install(app, build: targetBuild),
+            )
+          else
+            SizedTouchTarget(
+              minimumSize: const .square(48.0),
+              child: FilledButton(
+                style: buttonStyle(
+                  color: .tonal,
+                  size: .medium,
+                  containerColor: colorTheme.errorContainer,
+                  contentColor: colorTheme.onErrorContainer,
+                ),
+                onPressed: () => store.install(app, build: targetBuild),
+                child: const Text("Try again"),
               ),
-              onPressed: () => store.startDownload(app, build: targetBuild),
-              child: const Text("Retry Download"),
             ),
-          ),
         ],
       ),
     };
