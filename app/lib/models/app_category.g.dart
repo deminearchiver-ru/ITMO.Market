@@ -6,9 +6,9 @@ part of 'app_category.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AppCategory _$AppCategoryFromJson(Map<String, dynamic> json) =>
-    $checkedCreate('AppCategory', json, ($checkedConvert) {
-      final val = AppCategory(
+_AppCategory _$AppCategoryFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('_AppCategory', json, ($checkedConvert) {
+      final val = _AppCategory(
         id: $checkedConvert('id', (v) => v as String),
         name: $checkedConvert('name', (v) => v as String),
         slug: $checkedConvert('slug', (v) => v as String),
@@ -17,7 +17,7 @@ AppCategory _$AppCategoryFromJson(Map<String, dynamic> json) =>
       return val;
     }, fieldKeyMap: const {'appsCount': 'apps_count'});
 
-Map<String, dynamic> _$AppCategoryToJson(AppCategory instance) =>
+Map<String, dynamic> _$AppCategoryToJson(_AppCategory instance) =>
     <String, dynamic>{
       'id': instance.id,
       'name': instance.name,

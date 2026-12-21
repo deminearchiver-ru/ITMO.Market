@@ -16,13 +16,15 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppCategory {
 
-
+ String get id; String get name; String get slug; int get appsCount;
 /// Create a copy of AppCategory
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $AppCategoryCopyWith<AppCategory> get copyWith => _$AppCategoryCopyWithImpl<AppCategory>(this as AppCategory, _$identity);
 
+  /// Serializes this AppCategory to a JSON map.
+  Map<String, dynamic> toJson();
 
 
 @override
@@ -82,5 +84,82 @@ as int,
 }
 
 
+
+/// @nodoc
+@JsonSerializable()
+
+class _AppCategory implements AppCategory {
+  const _AppCategory({required this.id, required this.name, required this.slug, required this.appsCount});
+  factory _AppCategory.fromJson(Map<String, dynamic> json) => _$AppCategoryFromJson(json);
+
+@override final  String id;
+@override final  String name;
+@override final  String slug;
+@override final  int appsCount;
+
+/// Create a copy of AppCategory
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AppCategoryCopyWith<_AppCategory> get copyWith => __$AppCategoryCopyWithImpl<_AppCategory>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$AppCategoryToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppCategory&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.slug, slug) || other.slug == slug)&&(identical(other.appsCount, appsCount) || other.appsCount == appsCount));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,name,slug,appsCount);
+}
+
+@override
+String toString() {
+    return 'AppCategory(id: $id, name: $name, slug: $slug, appsCount: $appsCount)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AppCategoryCopyWith<$Res> implements $AppCategoryCopyWith<$Res> {
+  factory _$AppCategoryCopyWith(_AppCategory value, $Res Function(_AppCategory) _then) = __$AppCategoryCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String name, String slug, int appsCount
+});
+
+
+
+
+}
+/// @nodoc
+class __$AppCategoryCopyWithImpl<$Res>
+    implements _$AppCategoryCopyWith<$Res> {
+  __$AppCategoryCopyWithImpl(this._self, this._then);
+
+  final _AppCategory _self;
+  final $Res Function(_AppCategory) _then;
+
+/// Create a copy of AppCategory
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? slug = null,Object? appsCount = null,}) {
+  return _then(_AppCategory(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,slug: null == slug ? _self.slug : slug // ignore: cast_nullable_to_non_nullable
+as String,appsCount: null == appsCount ? _self.appsCount : appsCount // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
 
 // dart format on

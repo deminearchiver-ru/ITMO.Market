@@ -16,13 +16,15 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PaginatedList<T> {
 
-
+ List<T> get items; int get total; int get limit; int get offset; bool get end;
 /// Create a copy of PaginatedList
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $PaginatedListCopyWith<T, PaginatedList<T>> get copyWith => _$PaginatedListCopyWithImpl<T, PaginatedList<T>>(this as PaginatedList<T>, _$identity);
 
+  /// Serializes this PaginatedList to a JSON map.
+  Map<String, dynamic> toJson(Object? Function(T) toJsonT);
 
 
 @override
@@ -83,5 +85,90 @@ as bool,
 }
 
 
+
+/// @nodoc
+@JsonSerializable(genericArgumentFactories: true)
+
+class _PaginatedList<T> extends PaginatedList<T> {
+  const _PaginatedList({required  List<T> items, required this.total, required this.limit, required this.offset, required this.end}): _items = items,super._();
+  factory _PaginatedList.fromJson(Map<String, dynamic> json,T Function(Object?) fromJsonT) => _$PaginatedListFromJson(json,fromJsonT);
+
+ final  List<T> _items;
+@override List<T> get items {
+  if (_items is EqualUnmodifiableListView) return _items;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_items);
+}
+
+@override final  int total;
+@override final  int limit;
+@override final  int offset;
+@override final  bool end;
+
+/// Create a copy of PaginatedList
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PaginatedListCopyWith<T, _PaginatedList<T>> get copyWith => __$PaginatedListCopyWithImpl<T, _PaginatedList<T>>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson(Object? Function(T) toJsonT) {
+  return _$PaginatedListToJson<T>(this, toJsonT);
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PaginatedList<T>&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.total, total) || other.total == total)&&(identical(other.limit, limit) || other.limit == limit)&&(identical(other.offset, offset) || other.offset == offset)&&(identical(other.end, end) || other.end == end));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_items),total,limit,offset,end);
+}
+
+@override
+String toString() {
+    return 'PaginatedList<$T>(items: $items, total: $total, limit: $limit, offset: $offset, end: $end)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PaginatedListCopyWith<T,$Res> implements $PaginatedListCopyWith<T, $Res> {
+  factory _$PaginatedListCopyWith(_PaginatedList<T> value, $Res Function(_PaginatedList<T>) _then) = __$PaginatedListCopyWithImpl;
+@override @useResult
+$Res call({
+ List<T> items, int total, int limit, int offset, bool end
+});
+
+
+
+
+}
+/// @nodoc
+class __$PaginatedListCopyWithImpl<T,$Res>
+    implements _$PaginatedListCopyWith<T, $Res> {
+  __$PaginatedListCopyWithImpl(this._self, this._then);
+
+  final _PaginatedList<T> _self;
+  final $Res Function(_PaginatedList<T>) _then;
+
+/// Create a copy of PaginatedList
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? items = null,Object? total = null,Object? limit = null,Object? offset = null,Object? end = null,}) {
+  return _then(_PaginatedList<T>(
+items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
+as List<T>,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
+as int,limit: null == limit ? _self.limit : limit // ignore: cast_nullable_to_non_nullable
+as int,offset: null == offset ? _self.offset : offset // ignore: cast_nullable_to_non_nullable
+as int,end: null == end ? _self.end : end // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
 
 // dart format on

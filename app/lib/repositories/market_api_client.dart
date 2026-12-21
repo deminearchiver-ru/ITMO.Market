@@ -96,7 +96,7 @@ class MarketApiClient {
       query["search"] = normalizedSearch;
     }
     final payload = await _getJsonObject("api/v1/apps/", query);
-    final page = _decodeModel(
+    return _decodeModel<PaginatedList<AppInfo>>(
       payload,
       (json) => PaginatedList.fromJson(
         json,
@@ -104,7 +104,6 @@ class MarketApiClient {
       ),
       "PaginatedList<AppInfo>",
     );
-    return page.copyWith(items: List.unmodifiable(page.items));
   }
 
   /// `GET /api/v1/apps/{app_id}`
@@ -200,7 +199,7 @@ class MarketApiClient {
       "api/v1/builds/apps/$encodedId",
       query,
     );
-    final page = _decodeModel(
+    return _decodeModel<PaginatedList<AppBuild>>(
       payload,
       (json) => PaginatedList.fromJson(
         json,
@@ -208,7 +207,6 @@ class MarketApiClient {
       ),
       "PaginatedList<AppBuild>",
     );
-    return page.copyWith(items: List.unmodifiable(page.items));
   }
 
   /// Builds the absolute download URL for

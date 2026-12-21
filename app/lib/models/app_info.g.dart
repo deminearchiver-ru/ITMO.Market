@@ -6,11 +6,11 @@ part of 'app_info.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AppInfo _$AppInfoFromJson(Map<String, dynamic> json) => $checkedCreate(
-  'AppInfo',
+_AppInfo _$AppInfoFromJson(Map<String, dynamic> json) => $checkedCreate(
+  '_AppInfo',
   json,
   ($checkedConvert) {
-    final val = AppInfo(
+    final val = _AppInfo(
       id: $checkedConvert('id', (v) => v as String),
       name: $checkedConvert('name', (v) => v as String),
       descriptionShort: $checkedConvert(
@@ -34,7 +34,7 @@ AppInfo _$AppInfoFromJson(Map<String, dynamic> json) => $checkedCreate(
   },
 );
 
-Map<String, dynamic> _$AppInfoToJson(AppInfo instance) => <String, dynamic>{
+Map<String, dynamic> _$AppInfoToJson(_AppInfo instance) => <String, dynamic>{
   'id': instance.id,
   'name': instance.name,
   'description_short': instance.descriptionShort,

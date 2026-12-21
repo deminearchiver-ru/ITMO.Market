@@ -6,11 +6,11 @@ part of 'paginated_list.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-PaginatedList<T> _$PaginatedListFromJson<T>(
+_PaginatedList<T> _$PaginatedListFromJson<T>(
   Map<String, dynamic> json,
   T Function(Object? json) fromJsonT,
-) => $checkedCreate('PaginatedList', json, ($checkedConvert) {
-  final val = PaginatedList<T>(
+) => $checkedCreate('_PaginatedList', json, ($checkedConvert) {
+  final val = _PaginatedList<T>(
     items: $checkedConvert(
       'items',
       (v) => (v as List<dynamic>).map(fromJsonT).toList(),
@@ -24,7 +24,7 @@ PaginatedList<T> _$PaginatedListFromJson<T>(
 });
 
 Map<String, dynamic> _$PaginatedListToJson<T>(
-  PaginatedList<T> instance,
+  _PaginatedList<T> instance,
   Object? Function(T value) toJsonT,
 ) => <String, dynamic>{
   'items': instance.items.map(toJsonT).toList(),

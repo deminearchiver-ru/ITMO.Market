@@ -16,13 +16,15 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$HealthStatus {
 
-
+ String get status;
 /// Create a copy of HealthStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $HealthStatusCopyWith<HealthStatus> get copyWith => _$HealthStatusCopyWithImpl<HealthStatus>(this as HealthStatus, _$identity);
 
+  /// Serializes this HealthStatus to a JSON map.
+  Map<String, dynamic> toJson();
 
 
 @override
@@ -79,5 +81,76 @@ as String,
 }
 
 
+
+/// @nodoc
+@JsonSerializable()
+
+class _HealthStatus extends HealthStatus {
+  const _HealthStatus({required this.status}): super._();
+  factory _HealthStatus.fromJson(Map<String, dynamic> json) => _$HealthStatusFromJson(json);
+
+@override final  String status;
+
+/// Create a copy of HealthStatus
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$HealthStatusCopyWith<_HealthStatus> get copyWith => __$HealthStatusCopyWithImpl<_HealthStatus>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$HealthStatusToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HealthStatus&&(identical(other.status, status) || other.status == status));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,status);
+}
+
+@override
+String toString() {
+    return 'HealthStatus(status: $status)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$HealthStatusCopyWith<$Res> implements $HealthStatusCopyWith<$Res> {
+  factory _$HealthStatusCopyWith(_HealthStatus value, $Res Function(_HealthStatus) _then) = __$HealthStatusCopyWithImpl;
+@override @useResult
+$Res call({
+ String status
+});
+
+
+
+
+}
+/// @nodoc
+class __$HealthStatusCopyWithImpl<$Res>
+    implements _$HealthStatusCopyWith<$Res> {
+  __$HealthStatusCopyWithImpl(this._self, this._then);
+
+  final _HealthStatus _self;
+  final $Res Function(_HealthStatus) _then;
+
+/// Create a copy of HealthStatus
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? status = null,}) {
+  return _then(_HealthStatus(
+status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
 
 // dart format on

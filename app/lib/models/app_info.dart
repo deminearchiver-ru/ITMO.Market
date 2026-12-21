@@ -8,20 +8,21 @@ part 'app_info.g.dart';
 ///
 /// Mirrors `AppSchema` in `server/src/schemas.py`.
 @freezed
-@JsonSerializable()
-class const AppInfo({
-  required final String id,
-  required final String name,
-  required final String descriptionShort,
-  required final String descriptionFull,
-  required final int ageRating,
-  required final String categoryId,
-  required final String developer,
-  required final String packageName,
-}) with _$AppInfo {
-  factory fromJson(Map<String, Object?> json) => _$AppInfoFromJson(json);
+abstract class AppInfo with _$AppInfo {
+  const new _();
 
-  Map<String, Object?> toJson() => _$AppInfoToJson(this);
+  const factory({
+    required String id,
+    required String name,
+    required String descriptionShort,
+    required String descriptionFull,
+    required int ageRating,
+    required String categoryId,
+    required String developer,
+    required String packageName,
+  }) = _AppInfo;
+
+  factory fromJson(Map<String, Object?> json) => _$AppInfoFromJson(json);
 
   /// Display label for [ageRating] (for example `"0+"`, `"12+"`, `"18+"`).
   String get ageRatingLabel => "$ageRating+";

@@ -16,13 +16,15 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppInfo {
 
-
+ String get id; String get name; String get descriptionShort; String get descriptionFull; int get ageRating; String get categoryId; String get developer; String get packageName;
 /// Create a copy of AppInfo
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $AppInfoCopyWith<AppInfo> get copyWith => _$AppInfoCopyWithImpl<AppInfo>(this as AppInfo, _$identity);
 
+  /// Serializes this AppInfo to a JSON map.
+  Map<String, dynamic> toJson();
 
 
 @override
@@ -86,5 +88,90 @@ as String,
 }
 
 
+
+/// @nodoc
+@JsonSerializable()
+
+class _AppInfo extends AppInfo {
+  const _AppInfo({required this.id, required this.name, required this.descriptionShort, required this.descriptionFull, required this.ageRating, required this.categoryId, required this.developer, required this.packageName}): super._();
+  factory _AppInfo.fromJson(Map<String, dynamic> json) => _$AppInfoFromJson(json);
+
+@override final  String id;
+@override final  String name;
+@override final  String descriptionShort;
+@override final  String descriptionFull;
+@override final  int ageRating;
+@override final  String categoryId;
+@override final  String developer;
+@override final  String packageName;
+
+/// Create a copy of AppInfo
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AppInfoCopyWith<_AppInfo> get copyWith => __$AppInfoCopyWithImpl<_AppInfo>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$AppInfoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppInfo&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.descriptionShort, descriptionShort) || other.descriptionShort == descriptionShort)&&(identical(other.descriptionFull, descriptionFull) || other.descriptionFull == descriptionFull)&&(identical(other.ageRating, ageRating) || other.ageRating == ageRating)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.developer, developer) || other.developer == developer)&&(identical(other.packageName, packageName) || other.packageName == packageName));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,name,descriptionShort,descriptionFull,ageRating,categoryId,developer,packageName);
+}
+
+@override
+String toString() {
+    return 'AppInfo(id: $id, name: $name, descriptionShort: $descriptionShort, descriptionFull: $descriptionFull, ageRating: $ageRating, categoryId: $categoryId, developer: $developer, packageName: $packageName)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AppInfoCopyWith<$Res> implements $AppInfoCopyWith<$Res> {
+  factory _$AppInfoCopyWith(_AppInfo value, $Res Function(_AppInfo) _then) = __$AppInfoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String name, String descriptionShort, String descriptionFull, int ageRating, String categoryId, String developer, String packageName
+});
+
+
+
+
+}
+/// @nodoc
+class __$AppInfoCopyWithImpl<$Res>
+    implements _$AppInfoCopyWith<$Res> {
+  __$AppInfoCopyWithImpl(this._self, this._then);
+
+  final _AppInfo _self;
+  final $Res Function(_AppInfo) _then;
+
+/// Create a copy of AppInfo
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? descriptionShort = null,Object? descriptionFull = null,Object? ageRating = null,Object? categoryId = null,Object? developer = null,Object? packageName = null,}) {
+  return _then(_AppInfo(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,descriptionShort: null == descriptionShort ? _self.descriptionShort : descriptionShort // ignore: cast_nullable_to_non_nullable
+as String,descriptionFull: null == descriptionFull ? _self.descriptionFull : descriptionFull // ignore: cast_nullable_to_non_nullable
+as String,ageRating: null == ageRating ? _self.ageRating : ageRating // ignore: cast_nullable_to_non_nullable
+as int,categoryId: null == categoryId ? _self.categoryId : categoryId // ignore: cast_nullable_to_non_nullable
+as String,developer: null == developer ? _self.developer : developer // ignore: cast_nullable_to_non_nullable
+as String,packageName: null == packageName ? _self.packageName : packageName // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
 
 // dart format on

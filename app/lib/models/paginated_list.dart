@@ -5,22 +5,22 @@ part 'paginated_list.g.dart';
 
 /// Paginated response envelope shared by `AppList` and `AppBuildList` in
 /// `server/src/schemas.py`.
-@freezed
-@JsonSerializable(genericArgumentFactories: true)
-class const PaginatedList<T>({
-  required final List<T> items,
-  required final int total,
-  required final int limit,
-  required final int offset,
-  required final bool end,
-}) with _$PaginatedList<T> {
+@Freezed(genericArgumentFactories: true)
+abstract class PaginatedList<T> with _$PaginatedList<T> {
+  const new _();
+
+  const factory({
+    required List<T> items,
+    required int total,
+    required int limit,
+    required int offset,
+    required bool end,
+  }) = _PaginatedList<T>;
+
   factory fromJson(
     Map<String, Object?> json,
     T Function(Object? json) fromJsonT,
   ) => _$PaginatedListFromJson(json, fromJsonT);
-
-  Map<String, Object?> toJson(Object? Function(T value) toJsonT) =>
-      _$PaginatedListToJson(this, toJsonT);
 
   /// Whether more items can be requested after this page.
   bool get hasMore => !end;

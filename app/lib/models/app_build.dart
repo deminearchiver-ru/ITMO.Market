@@ -9,18 +9,17 @@ part 'app_build.g.dart';
 ///
 /// Mirrors `AppBuildSchema` in `server/src/schemas.py`.
 @freezed
-@JsonSerializable()
-class const AppBuild({
-  required final String id,
-  required final String appId,
-  required final String versionName,
-  required final int versionCode,
-  required final String architecture,
-  required final String filename,
-  required final int size,
-  @UtcDateTimeConverter() required final DateTime createdAt,
-}) with _$AppBuild {
-  factory fromJson(Map<String, Object?> json) => _$AppBuildFromJson(json);
+abstract class AppBuild with _$AppBuild {
+  const factory({
+    required String id,
+    required String appId,
+    required String versionName,
+    required int versionCode,
+    required String architecture,
+    required String filename,
+    required int size,
+    @UtcDateTimeConverter() required DateTime createdAt,
+  }) = _AppBuild;
 
-  Map<String, Object?> toJson() => _$AppBuildToJson(this);
+  factory fromJson(Map<String, Object?> json) => _$AppBuildFromJson(json);
 }

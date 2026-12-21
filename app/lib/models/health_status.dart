@@ -5,11 +5,12 @@ part 'health_status.g.dart';
 
 /// Health check response returned by `GET /api/v1/health`.
 @freezed
-@JsonSerializable()
-class const HealthStatus({required final String status}) with _$HealthStatus {
-  factory fromJson(Map<String, Object?> json) => _$HealthStatusFromJson(json);
+abstract class HealthStatus with _$HealthStatus {
+  const new _();
 
-  Map<String, Object?> toJson() => _$HealthStatusToJson(this);
+  const factory({required String status}) = _HealthStatus;
+
+  factory fromJson(Map<String, Object?> json) => _$HealthStatusFromJson(json);
 
   /// Whether the server reported an `"ok"` status.
   bool get isOk => status == "ok";

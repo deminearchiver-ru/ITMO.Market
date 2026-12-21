@@ -6,9 +6,9 @@ part of 'api_validation_error.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-ApiValidationError _$ApiValidationErrorFromJson(Map<String, dynamic> json) =>
-    $checkedCreate('ApiValidationError', json, ($checkedConvert) {
-      final val = ApiValidationError(
+_ApiValidationError _$ApiValidationErrorFromJson(Map<String, dynamic> json) =>
+    $checkedCreate('_ApiValidationError', json, ($checkedConvert) {
+      final val = _ApiValidationError(
         loc: $checkedConvert(
           'loc',
           (v) => (v as List<dynamic>).map((e) => e as Object).toList(),
@@ -21,7 +21,7 @@ ApiValidationError _$ApiValidationErrorFromJson(Map<String, dynamic> json) =>
       return val;
     });
 
-Map<String, dynamic> _$ApiValidationErrorToJson(ApiValidationError instance) =>
+Map<String, dynamic> _$ApiValidationErrorToJson(_ApiValidationError instance) =>
     <String, dynamic>{
       'loc': instance.loc,
       'msg': instance.msg,

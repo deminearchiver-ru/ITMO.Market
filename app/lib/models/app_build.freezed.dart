@@ -16,13 +16,15 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppBuild {
 
-
+ String get id; String get appId; String get versionName; int get versionCode; String get architecture; String get filename; int get size;@UtcDateTimeConverter() DateTime get createdAt;
 /// Create a copy of AppBuild
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $AppBuildCopyWith<AppBuild> get copyWith => _$AppBuildCopyWithImpl<AppBuild>(this as AppBuild, _$identity);
 
+  /// Serializes this AppBuild to a JSON map.
+  Map<String, dynamic> toJson();
 
 
 @override
@@ -86,5 +88,90 @@ as DateTime,
 }
 
 
+
+/// @nodoc
+@JsonSerializable()
+
+class _AppBuild implements AppBuild {
+  const _AppBuild({required this.id, required this.appId, required this.versionName, required this.versionCode, required this.architecture, required this.filename, required this.size, @UtcDateTimeConverter() required this.createdAt});
+  factory _AppBuild.fromJson(Map<String, dynamic> json) => _$AppBuildFromJson(json);
+
+@override final  String id;
+@override final  String appId;
+@override final  String versionName;
+@override final  int versionCode;
+@override final  String architecture;
+@override final  String filename;
+@override final  int size;
+@override@UtcDateTimeConverter() final  DateTime createdAt;
+
+/// Create a copy of AppBuild
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$AppBuildCopyWith<_AppBuild> get copyWith => __$AppBuildCopyWithImpl<_AppBuild>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$AppBuildToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppBuild&&(identical(other.id, id) || other.id == id)&&(identical(other.appId, appId) || other.appId == appId)&&(identical(other.versionName, versionName) || other.versionName == versionName)&&(identical(other.versionCode, versionCode) || other.versionCode == versionCode)&&(identical(other.architecture, architecture) || other.architecture == architecture)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.size, size) || other.size == size)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,appId,versionName,versionCode,architecture,filename,size,createdAt);
+}
+
+@override
+String toString() {
+    return 'AppBuild(id: $id, appId: $appId, versionName: $versionName, versionCode: $versionCode, architecture: $architecture, filename: $filename, size: $size, createdAt: $createdAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$AppBuildCopyWith<$Res> implements $AppBuildCopyWith<$Res> {
+  factory _$AppBuildCopyWith(_AppBuild value, $Res Function(_AppBuild) _then) = __$AppBuildCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String appId, String versionName, int versionCode, String architecture, String filename, int size,@UtcDateTimeConverter() DateTime createdAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$AppBuildCopyWithImpl<$Res>
+    implements _$AppBuildCopyWith<$Res> {
+  __$AppBuildCopyWithImpl(this._self, this._then);
+
+  final _AppBuild _self;
+  final $Res Function(_AppBuild) _then;
+
+/// Create a copy of AppBuild
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? appId = null,Object? versionName = null,Object? versionCode = null,Object? architecture = null,Object? filename = null,Object? size = null,Object? createdAt = null,}) {
+  return _then(_AppBuild(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,appId: null == appId ? _self.appId : appId // ignore: cast_nullable_to_non_nullable
+as String,versionName: null == versionName ? _self.versionName : versionName // ignore: cast_nullable_to_non_nullable
+as String,versionCode: null == versionCode ? _self.versionCode : versionCode // ignore: cast_nullable_to_non_nullable
+as int,architecture: null == architecture ? _self.architecture : architecture // ignore: cast_nullable_to_non_nullable
+as String,filename: null == filename ? _self.filename : filename // ignore: cast_nullable_to_non_nullable
+as String,size: null == size ? _self.size : size // ignore: cast_nullable_to_non_nullable
+as int,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
+}
 
 // dart format on

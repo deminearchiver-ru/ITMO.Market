@@ -7,14 +7,13 @@ part 'app_category.g.dart';
 ///
 /// Mirrors `CategorySchema` in `server/src/schemas.py`.
 @freezed
-@JsonSerializable()
-class const AppCategory({
-  required final String id,
-  required final String name,
-  required final String slug,
-  required final int appsCount,
-}) with _$AppCategory {
-  factory fromJson(Map<String, Object?> json) => _$AppCategoryFromJson(json);
+abstract class AppCategory with _$AppCategory {
+  const factory({
+    required String id,
+    required String name,
+    required String slug,
+    required int appsCount,
+  }) = _AppCategory;
 
-  Map<String, Object?> toJson() => _$AppCategoryToJson(this);
+  factory fromJson(Map<String, Object?> json) => _$AppCategoryFromJson(json);
 }

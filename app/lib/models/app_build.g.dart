@@ -6,11 +6,11 @@ part of 'app_build.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-AppBuild _$AppBuildFromJson(Map<String, dynamic> json) => $checkedCreate(
-  'AppBuild',
+_AppBuild _$AppBuildFromJson(Map<String, dynamic> json) => $checkedCreate(
+  '_AppBuild',
   json,
   ($checkedConvert) {
-    final val = AppBuild(
+    final val = _AppBuild(
       id: $checkedConvert('id', (v) => v as String),
       appId: $checkedConvert('app_id', (v) => v as String),
       versionName: $checkedConvert('version_name', (v) => v as String),
@@ -33,7 +33,7 @@ AppBuild _$AppBuildFromJson(Map<String, dynamic> json) => $checkedCreate(
   },
 );
 
-Map<String, dynamic> _$AppBuildToJson(AppBuild instance) => <String, dynamic>{
+Map<String, dynamic> _$AppBuildToJson(_AppBuild instance) => <String, dynamic>{
   'id': instance.id,
   'app_id': instance.appId,
   'version_name': instance.versionName,
