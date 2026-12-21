@@ -12,6 +12,46 @@ class App extends StatefulWidget {
 }
 
 class _AppState extends State<App> {
+  Widget _buildNavigatorWrapper(BuildContext context, Widget? child) {
+    if (child == null) return const SizedBox.shrink();
+    final colorTheme = ColorTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return DefaultLocalizedTextStyle(
+      style: typescaleTheme.bodyLarge.toTextStyle(color: colorTheme.onSurface),
+      child: TouchGroup(child: child),
+    );
+  }
+
+  Widget _buildApp(BuildContext context) => RawMaterialApp(
+    // Debugging
+    debugShowCheckedModeBanner: false,
+    scrollBehavior: kDebugMode
+        ? const MaterialScrollBehavior().copyWith(
+            dragDevices: PointerDeviceKind.values.toSet(),
+          )
+        : null,
+
+    // Localization
+    title: "ITMO.Market",
+
+    // Navigation
+    builder: _buildNavigatorWrapper,
+    home: const HomeScreen(),
+  );
+
+  @override
+  Widget build(BuildContext context) => AppTheme(
+    child: Builder(key: GlobalObjectKey(this), builder: _buildApp),
+  );
+}
+
+class const AppTheme({super.key, required final Widget child})
+    extends StatefulWidget {
+  @override
+  State<AppTheme> createState() => _AppThemeState();
+}
+
+class _AppThemeState extends State<AppTheme> {
   Widget _buildTypefaceTheme(BuildContext context, Widget child) =>
       TypefaceTheme.replaceWithData(
         data: TypefaceThemeData.defaults(overrides: _typography.typeface),
@@ -61,8 +101,7 @@ class _AppState extends State<App> {
         child: child,
       );
 
-  Widget _buildComponentThemes(BuildContext context, Widget child) =>
-      CombiningBuilder(useOuterContext: true, builders: const [], child: child);
+  Widget _buildComponentThemes(BuildContext context, Widget child) => child;
 
   Widget _buildLegacyThemes(BuildContext context, Widget child) {
     final colorTheme = ColorTheme.of(context);
@@ -83,7 +122,8 @@ class _AppState extends State<App> {
     );
   }
 
-  Widget _buildThemes(BuildContext context, Widget child) => CombiningBuilder(
+  @override
+  Widget build(BuildContext context) => CombiningBuilder(
     useOuterContext: false,
     builders: [
       _buildReferenceThemes,
@@ -91,41 +131,8 @@ class _AppState extends State<App> {
       _buildComponentThemes,
       _buildLegacyThemes,
     ],
-    child: child,
+    child: widget.child,
   );
-
-  Widget _buildNavigatorWrapper(BuildContext context, Widget? child) {
-    if (child == null) return const SizedBox.shrink();
-    final colorTheme = ColorTheme.of(context);
-    final typescaleTheme = TypescaleTheme.of(context);
-    return DefaultLocalizedTextStyle(
-      style: typescaleTheme.bodyLarge.toTextStyle(color: colorTheme.onSurface),
-      child: TouchGroup(child: child),
-    );
-  }
-
-  Widget _buildApp(BuildContext context) => RawMaterialApp(
-    // Debugging
-    debugShowCheckedModeBanner: false,
-    scrollBehavior: kDebugMode
-        ? const MaterialScrollBehavior().copyWith(
-            dragDevices: PointerDeviceKind.values.toSet(),
-          )
-        : null,
-
-    // Localization
-    title: "ITMO.Market",
-
-    // Navigation
-    builder: _buildNavigatorWrapper,
-    home: const HomeScreen(),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final appBuilder = Builder(key: GlobalObjectKey(this), builder: _buildApp);
-    return _buildThemes(context, appBuilder);
-  }
 
   static const _variant = DynamicSchemeVariant.cmf;
   static const _platform = DynamicSchemePlatform.phone;
