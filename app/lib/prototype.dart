@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
 import 'package:flutter/gestures.dart';
-import 'package:material/material.dart' show MaterialSymbols;
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
 
@@ -162,309 +161,615 @@ class _PrototypeAppState extends State<PrototypeApp> {
 }
 
 // ---------------------------------------------------------------------------
-// Simple data models (mirrors server/src/main.py) & static prototype data
+// Prototype data models (mirrors AppCategory, AppInfo, AppBuild) & static data
 // ---------------------------------------------------------------------------
 
 class const PrototypeCategory({
-  required final int id,
+  required final String id,
   required final String name,
   required final String slug,
-  required final IconData icon,
+  required final int appsCount,
+});
+
+class const PrototypeAppBuild({
+  required final String id,
+  required final String appId,
+  required final String versionName,
+  required final int versionCode,
+  required final String architecture,
+  required final String fileName,
+  required final int sizeInBytes,
+  required final DateTime createdAt,
 });
 
 class const PrototypeAppItem({
-  required final int id,
+  required final String id,
   required final String name,
   required final String developer,
-  required final String categorySlug,
+  required final String categoryId,
+  required final String packageName,
   required final String shortDescription,
   required final String fullDescription,
   required final int ageRating,
-  required final double rating,
-  required final String downloads,
-  required final String versionName,
-  required final int sizeKb,
+  final bool hasIcon = true,
   required final int screenshotCount,
   required final Color color,
   required final IconData icon,
-});
+}) {
+  String get ageRatingLabel => "$ageRating+";
+}
 
+// Sorted alphabetically by name, matching CategoryRepository / server ordering.
 const _categories = <PrototypeCategory>[
   PrototypeCategory(
-    id: 1,
+    id: "cat-finance",
     name: "Finance",
     slug: "finance",
-    icon: MaterialSymbols.account_balance_wallet_rounded,
+    appsCount: 2,
   ),
   PrototypeCategory(
-    id: 2,
-    name: "Tools",
-    slug: "tools",
-    icon: MaterialSymbols.build_rounded,
-  ),
-  PrototypeCategory(
-    id: 3,
+    id: "cat-games",
     name: "Games",
     slug: "games",
-    icon: MaterialSymbols.sports_esports_rounded,
+    appsCount: 2,
   ),
   PrototypeCategory(
-    id: 4,
+    id: "cat-government",
     name: "Government",
     slug: "government",
-    icon: MaterialSymbols.account_balance_rounded,
+    appsCount: 2,
   ),
   PrototypeCategory(
-    id: 5,
+    id: "cat-tools",
+    name: "Tools",
+    slug: "tools",
+    appsCount: 2,
+  ),
+  PrototypeCategory(
+    id: "cat-transport",
     name: "Transport",
     slug: "transport",
-    icon: MaterialSymbols.directions_transit_rounded,
+    appsCount: 2,
   ),
 ];
 
 const _apps = <PrototypeAppItem>[
   PrototypeAppItem(
-    id: 1,
+    id: "app-payflow",
     name: "PayFlow",
     developer: "PayFlow LLC",
-    categorySlug: "finance",
+    categoryId: "cat-finance",
+    packageName: "ru.payflow.app",
     shortDescription: "Instant transfers, cards, and spending insights.",
     fullDescription:
         "Manage everyday payments, virtual cards, and monthly budgets in one "
         "place. Track expenses by category, split bills with friends, and "
         "receive real-time notifications for every transaction.",
     ageRating: 6,
-    rating: 4.8,
-    downloads: "10M+",
-    versionName: "4.2.0",
-    sizeKb: 48200,
     screenshotCount: 4,
     color: Color(0xFF0F766E),
     icon: MaterialSymbols.credit_card_rounded,
   ),
   PrototypeAppItem(
-    id: 2,
+    id: "app-coinvault",
     name: "CoinVault",
     developer: "Nordic FinTech",
-    categorySlug: "finance",
+    categoryId: "cat-finance",
+    packageName: "com.nordicfintech.coinvault",
     shortDescription: "Savings goals and currency converter.",
     fullDescription:
         "Set automatic savings targets, monitor exchange rates, and plan "
         "recurring payments with a clean, distraction-free interface.",
     ageRating: 12,
-    rating: 4.6,
-    downloads: "1M+",
-    versionName: "2.8.1",
-    sizeKb: 31500,
     screenshotCount: 3,
     color: Color(0xFFB45309),
     icon: MaterialSymbols.savings_rounded,
   ),
   PrototypeAppItem(
-    id: 3,
+    id: "app-itmo-campus",
     name: "ITMO.Campus",
     developer: "ITMO University",
-    categorySlug: "tools",
+    categoryId: "cat-tools",
+    packageName: "ru.itmo.campus",
     shortDescription: "Schedule, campus map, and digital student ID.",
     fullDescription:
         "Everything needed for campus life: up-to-date class timetables, "
         "building navigation, exam grades, and quick digital pass access.",
     ageRating: 0,
-    rating: 4.9,
-    downloads: "100K+",
-    versionName: "3.5.0",
-    sizeKb: 26400,
     screenshotCount: 4,
     color: Color(0xFF1D4ED8),
     icon: MaterialSymbols.school_rounded,
   ),
   PrototypeAppItem(
-    id: 4,
+    id: "app-quickscan",
     name: "QuickScan",
     developer: "ToolBox Studio",
-    categorySlug: "tools",
+    categoryId: "cat-tools",
+    packageName: "studio.toolbox.quickscan",
     shortDescription: "Fast QR, barcode, and document scanner.",
     fullDescription:
         "Scan QR codes, Wi-Fi credentials, and paper documents directly to "
         "PDF. Works completely offline with automatic edge detection.",
     ageRating: 0,
-    rating: 4.7,
-    downloads: "500K+",
-    versionName: "1.9.4",
-    sizeKb: 14800,
     screenshotCount: 3,
     color: Color(0xFF4338CA),
     icon: MaterialSymbols.qr_code_scanner_rounded,
   ),
   PrototypeAppItem(
-    id: 5,
+    id: "app-pixel-quest",
     name: "Pixel Quest",
     developer: "PixelForge Games",
-    categorySlug: "games",
+    categoryId: "cat-games",
+    packageName: "games.pixelforge.quest",
     shortDescription: "Turn-based dungeon crawler with procedural floors.",
     fullDescription:
         "Explore randomly generated dungeons, collect relics, and master "
         "tactical turn-based combat across dozens of hand-crafted biomes.",
     ageRating: 12,
-    rating: 4.5,
-    downloads: "1M+",
-    versionName: "1.4.2",
-    sizeKb: 89300,
     screenshotCount: 5,
     color: Color(0xFF7E22CE),
     icon: MaterialSymbols.castle_rounded,
   ),
   PrototypeAppItem(
-    id: 6,
+    id: "app-block-2048",
     name: "Block 2048",
     developer: "SimplePlay",
-    categorySlug: "games",
+    categoryId: "cat-games",
+    packageName: "com.simpleplay.block2048",
     shortDescription: "Minimalist number puzzle with daily boards.",
     fullDescription:
         "Slide matching tiles to reach 2048 and beyond. Includes undo support, "
         "daily leaderboards, and multiple grid sizes.",
     ageRating: 0,
-    rating: 4.4,
-    downloads: "5M+",
-    versionName: "2.1.0",
-    sizeKb: 12100,
+    hasIcon: false,
     screenshotCount: 3,
     color: Color(0xFFC2410C),
     icon: MaterialSymbols.grid_view_rounded,
   ),
   PrototypeAppItem(
-    id: 7,
+    id: "app-civichub",
     name: "CivicHub",
     developer: "Digital Services Agency",
-    categorySlug: "government",
+    categoryId: "cat-government",
+    packageName: "gov.digital.civichub",
     shortDescription: "Digital documents, appointments, and public forms.",
     fullDescription:
         "Book municipal appointments, store verified digital certificates, and "
         "track application statuses securely from your phone.",
     ageRating: 6,
-    rating: 4.7,
-    downloads: "50M+",
-    versionName: "6.0.3",
-    sizeKb: 54700,
     screenshotCount: 4,
     color: Color(0xFF0066CC),
     icon: MaterialSymbols.verified_user_rounded,
   ),
   PrototypeAppItem(
-    id: 8,
+    id: "app-taxbuddy",
     name: "TaxBuddy",
     developer: "Public Finance Lab",
-    categorySlug: "government",
+    categoryId: "cat-government",
+    packageName: "ru.publicfinancelab.taxbuddy",
     shortDescription: "Simple receipts and self-employed tax reminders.",
     fullDescription:
         "Issue digital receipts in seconds, view annual income summaries, and "
         "get timely reminders before filing deadlines.",
     ageRating: 16,
-    rating: 4.6,
-    downloads: "5M+",
-    versionName: "2.3.0",
-    sizeKb: 22900,
-    screenshotCount: 3,
+    screenshotCount: 0,
     color: Color(0xFF0369A1),
     icon: MaterialSymbols.receipt_long_rounded,
   ),
   PrototypeAppItem(
-    id: 9,
+    id: "app-cityroute",
     name: "CityRoute",
     developer: "MetroMaps Inc.",
-    categorySlug: "transport",
+    categoryId: "cat-transport",
+    packageName: "com.metromaps.cityroute",
     shortDescription: "Live transit arrivals, offline maps, and routing.",
     fullDescription:
         "Plan bus, metro, and walking trips with real-time arrival estimates. "
         "Download city maps for reliable offline navigation anywhere.",
     ageRating: 0,
-    rating: 4.8,
-    downloads: "10M+",
-    versionName: "5.1.2",
-    sizeKb: 63400,
     screenshotCount: 4,
     color: Color(0xFF15803D),
     icon: MaterialSymbols.map_rounded,
   ),
   PrototypeAppItem(
-    id: 10,
+    id: "app-railpass",
     name: "RailPass",
     developer: "Transit Tickets Corp.",
-    categorySlug: "transport",
+    categoryId: "cat-transport",
+    packageName: "com.transittickets.railpass",
     shortDescription: "Train timetables, seat maps, and mobile tickets.",
     fullDescription:
         "Search suburban and intercity rail routes, pick seats on interactive "
         "car diagrams, and keep boarding passes ready offline.",
     ageRating: 8,
-    rating: 4.5,
-    downloads: "1M+",
-    versionName: "3.0.7",
-    sizeKb: 37600,
     screenshotCount: 3,
     color: Color(0xFFB91C1C),
     icon: MaterialSymbols.train_rounded,
   ),
 ];
 
+final _builds = <PrototypeAppBuild>[
+  PrototypeAppBuild(
+    id: "bld-payflow-arm64",
+    appId: "app-payflow",
+    versionName: "4.2.0",
+    versionCode: 420,
+    architecture: "arm64-v8a",
+    fileName: "payflow-4.2.0-arm64-v8a.apk",
+    sizeInBytes: 49356800,
+    createdAt: DateTime.utc(2026, 12, 12, 10, 30),
+  ),
+  PrototypeAppBuild(
+    id: "bld-payflow-armv7",
+    appId: "app-payflow",
+    versionName: "4.2.0",
+    versionCode: 420,
+    architecture: "armeabi-v7a",
+    fileName: "payflow-4.2.0-armeabi-v7a.apk",
+    sizeInBytes: 44105728,
+    createdAt: DateTime.utc(2026, 12, 12, 10, 30),
+  ),
+  PrototypeAppBuild(
+    id: "bld-coinvault-universal",
+    appId: "app-coinvault",
+    versionName: "2.8.1",
+    versionCode: 281,
+    architecture: "universal",
+    fileName: "coinvault-2.8.1-universal.apk",
+    sizeInBytes: 32256000,
+    createdAt: DateTime.utc(2026, 11, 28, 16, 15),
+  ),
+  PrototypeAppBuild(
+    id: "bld-itmo-campus-arm64",
+    appId: "app-itmo-campus",
+    versionName: "3.5.0",
+    versionCode: 350,
+    architecture: "arm64-v8a",
+    fileName: "itmo-campus-3.5.0-arm64-v8a.apk",
+    sizeInBytes: 27033600,
+    createdAt: DateTime.utc(2026, 12, 18, 9, 0),
+  ),
+  PrototypeAppBuild(
+    id: "bld-itmo-campus-universal",
+    appId: "app-itmo-campus",
+    versionName: "3.5.0",
+    versionCode: 350,
+    architecture: "universal",
+    fileName: "itmo-campus-3.5.0-universal.apk",
+    sizeInBytes: 35127296,
+    createdAt: DateTime.utc(2026, 12, 18, 9, 0),
+  ),
+  PrototypeAppBuild(
+    id: "bld-quickscan-arm64",
+    appId: "app-quickscan",
+    versionName: "1.9.4",
+    versionCode: 194,
+    architecture: "arm64-v8a",
+    fileName: "quickscan-1.9.4-arm64-v8a.apk",
+    sizeInBytes: 15155200,
+    createdAt: DateTime.utc(2026, 12, 5, 14, 20),
+  ),
+  PrototypeAppBuild(
+    id: "bld-pixel-quest-arm64",
+    appId: "app-pixel-quest",
+    versionName: "1.4.2",
+    versionCode: 142,
+    architecture: "arm64-v8a",
+    fileName: "pixel-quest-1.4.2-arm64-v8a.apk",
+    sizeInBytes: 91443200,
+    createdAt: DateTime.utc(2026, 12, 15, 19, 45),
+  ),
+  PrototypeAppBuild(
+    id: "bld-pixel-quest-x86_64",
+    appId: "app-pixel-quest",
+    versionName: "1.4.2",
+    versionCode: 142,
+    architecture: "x86_64",
+    fileName: "pixel-quest-1.4.2-x86_64.apk",
+    sizeInBytes: 94896128,
+    createdAt: DateTime.utc(2026, 12, 15, 19, 45),
+  ),
+  PrototypeAppBuild(
+    id: "bld-block-2048-universal",
+    appId: "app-block-2048",
+    versionName: "2.1.0",
+    versionCode: 210,
+    architecture: "universal",
+    fileName: "block-2048-2.1.0-universal.apk",
+    sizeInBytes: 12390400,
+    createdAt: DateTime.utc(2026, 10, 22, 11, 10),
+  ),
+  PrototypeAppBuild(
+    id: "bld-civichub-arm64",
+    appId: "app-civichub",
+    versionName: "6.0.3",
+    versionCode: 603,
+    architecture: "arm64-v8a",
+    fileName: "civichub-6.0.3-arm64-v8a.apk",
+    sizeInBytes: 56012800,
+    createdAt: DateTime.utc(2026, 12, 19, 8, 15),
+  ),
+  PrototypeAppBuild(
+    id: "bld-civichub-armv7",
+    appId: "app-civichub",
+    versionName: "6.0.3",
+    versionCode: 603,
+    architecture: "armeabi-v7a",
+    fileName: "civichub-6.0.3-armeabi-v7a.apk",
+    sizeInBytes: 51904512,
+    createdAt: DateTime.utc(2026, 12, 19, 8, 15),
+  ),
+  PrototypeAppBuild(
+    id: "bld-taxbuddy-universal",
+    appId: "app-taxbuddy",
+    versionName: "2.3.0",
+    versionCode: 230,
+    architecture: "universal",
+    fileName: "taxbuddy-2.3.0-universal.apk",
+    sizeInBytes: 23449600,
+    createdAt: DateTime.utc(2026, 11, 14, 13, 0),
+  ),
+  PrototypeAppBuild(
+    id: "bld-cityroute-arm64",
+    appId: "app-cityroute",
+    versionName: "5.1.2",
+    versionCode: 512,
+    architecture: "arm64-v8a",
+    fileName: "cityroute-5.1.2-arm64-v8a.apk",
+    sizeInBytes: 64921600,
+    createdAt: DateTime.utc(2026, 12, 16, 17, 5),
+  ),
+  PrototypeAppBuild(
+    id: "bld-railpass-arm64",
+    appId: "app-railpass",
+    versionName: "3.0.7",
+    versionCode: 307,
+    architecture: "arm64-v8a",
+    fileName: "railpass-3.0.7-arm64-v8a.apk",
+    sizeInBytes: 38502400,
+    createdAt: DateTime.utc(2026, 12, 2, 12, 40),
+  ),
+];
+
+const _preferredDeviceArchitectures = <String>["arm64-v8a", "armeabi-v7a"];
+const _universalArchitectures = <String>{"universal", "noarch", "all"};
+
+PrototypeCategory _categoryById(String id) => _categories.firstWhere(
+  (category) => category.id == id,
+  orElse: () => _categories.first,
+);
+
 PrototypeCategory _categoryBySlug(String slug) => _categories.firstWhere(
   (category) => category.slug == slug,
   orElse: () => _categories.first,
 );
 
-int _appCountForCategory(String slug) =>
-    _apps.where((app) => app.categorySlug == slug).length;
+IconData _categoryIconForSlug(String slug) => switch (slug) {
+  "finance" => MaterialSymbols.account_balance_wallet_rounded,
+  "games" => MaterialSymbols.sports_esports_rounded,
+  "government" => MaterialSymbols.account_balance_rounded,
+  "tools" => MaterialSymbols.build_rounded,
+  "transport" => MaterialSymbols.directions_transit_rounded,
+  _ => MaterialSymbols.category_rounded,
+};
 
-List<PrototypeAppItem> _similarAppsFor(PrototypeAppItem current) {
-  final sameCategory = _apps.where(
-    (app) => app.id != current.id && app.categorySlug == current.categorySlug,
-  );
-  final others = _apps.where(
-    (app) => app.id != current.id && app.categorySlug != current.categorySlug,
-  );
-  return [...sameCategory, ...others].take(5).toList();
+List<PrototypeAppBuild> _latestBuildsForApp(String appId) =>
+    _builds.where((build) => build.appId == appId).toList();
+
+PrototypeAppBuild? _selectRecommendedBuild(List<PrototypeAppBuild> builds) {
+  if (builds.isEmpty) return null;
+  final byArch = <String, PrototypeAppBuild>{};
+  for (final build in builds) {
+    final key = build.architecture.toLowerCase();
+    final existing = byArch[key];
+    if (existing == null || build.versionCode > existing.versionCode) {
+      byArch[key] = build;
+    }
+  }
+  for (final arch in _preferredDeviceArchitectures) {
+    if (byArch[arch] case final match?) return match;
+  }
+  for (final universal in _universalArchitectures) {
+    if (byArch[universal] case final match?) return match;
+  }
+  return null;
+}
+
+PrototypeAppBuild? _recommendedBuildForApp(String appId) =>
+    _selectRecommendedBuild(_latestBuildsForApp(appId));
+
+// Strictly same-category apps only, matching AppDetailBloc._loadSimilarApps.
+List<PrototypeAppItem> _similarAppsFor(PrototypeAppItem current) => _apps
+    .where(
+      (app) => app.id != current.id && app.categoryId == current.categoryId,
+    )
+    .take(5)
+    .toList();
+
+String _formatBytes(int bytes) {
+  if (bytes >= 1024 * 1024) {
+    return "${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB";
+  }
+  if (bytes >= 1024) {
+    return "${(bytes / 1024).toStringAsFixed(0)} KB";
+  }
+  return "$bytes B";
+}
+
+String _formatReleaseDate(DateTime date) {
+  const months = <String>[
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
+  final utc = date.toUtc();
+  return "${months[utc.month - 1]} ${utc.day}, ${utc.year}";
 }
 
 // ---------------------------------------------------------------------------
-// Shared in-memory UI state for Download / Cancel / Install / Open / Uninstall
+// Shared in-memory UI state for 7-state APK Download / Install / Uninstall
+// (mirrors AppInstallStatus & AppInstallBloc keyed by packageName)
 // ---------------------------------------------------------------------------
 
-enum _InstallStatus { notInstalled, downloading, downloaded, installed }
+sealed class const _InstallStatus();
+
+final class const _InstallNotInstalled() extends _InstallStatus;
+
+final class const _InstallDownloading({
+  required final String buildId,
+  final double? progress,
+}) extends _InstallStatus;
+
+final class const _InstallDownloaded({
+  required final String buildId,
+  required final String fileName,
+}) extends _InstallStatus;
+
+final class const _InstallInstalling({
+  required final String buildId,
+  final double? progress,
+}) extends _InstallStatus;
+
+final class const _InstallInstalled({
+  final String? installedVersionName,
+  final int? installedVersionCode,
+}) extends _InstallStatus;
+
+final class const _InstallUninstalling() extends _InstallStatus;
+
+final class const _InstallFailed({required final String message})
+    extends _InstallStatus;
 
 class _InstallStore extends ChangeNotifier {
-  final Map<int, _InstallStatus> _statuses = {};
-  final Map<int, Timer> _timers = {};
+  final Map<String, _InstallStatus> _statuses = {};
+  final Map<String, PrototypeAppBuild> _activeBuilds = {};
+  final Map<String, Timer> _timers = {};
 
-  _InstallStatus statusOf(int appId) => _statuses[appId] ?? .notInstalled;
+  _InstallStatus statusOf(String packageName) =>
+      _statuses[packageName] ?? const _InstallNotInstalled();
 
-  void startDownload(int appId) {
-    _timers[appId]?.cancel();
-    _statuses[appId] = .downloading;
+  void startDownload(PrototypeAppItem app, {PrototypeAppBuild? build}) {
+    final packageName = app.packageName;
+    final targetBuild = build ?? _recommendedBuildForApp(app.id);
+    _timers.remove(packageName)?.cancel();
+
+    if (targetBuild == null) {
+      _statuses[packageName] = _InstallFailed(
+        message: "No compatible build available for ${app.name}.",
+      );
+      notifyListeners();
+      return;
+    }
+
+    _activeBuilds[packageName] = targetBuild;
+    const totalSteps = 4;
+    var step = 0;
+    _statuses[packageName] = _InstallDownloading(
+      buildId: targetBuild.id,
+      progress: 0.0,
+    );
     notifyListeners();
-    _timers[appId] = Timer(const Duration(seconds: 3), () {
-      _timers.remove(appId);
-      if (_statuses[appId] == .downloading) {
-        _statuses[appId] = .downloaded;
+
+    void scheduleNextTick() {
+      _timers[packageName] = Timer(const Duration(milliseconds: 500), () {
+        step += 1;
+        if (step < totalSteps) {
+          _statuses[packageName] = _InstallDownloading(
+            buildId: targetBuild.id,
+            progress: step / totalSteps,
+          );
+          notifyListeners();
+          scheduleNextTick();
+        } else {
+          _timers.remove(packageName);
+          _statuses[packageName] = _InstallDownloaded(
+            buildId: targetBuild.id,
+            fileName: targetBuild.fileName,
+          );
+          notifyListeners();
+        }
+      });
+    }
+
+    scheduleNextTick();
+  }
+
+  void cancelDownload(String packageName) {
+    _timers.remove(packageName)?.cancel();
+    _statuses.remove(packageName);
+    notifyListeners();
+  }
+
+  void install(PrototypeAppItem app, {PrototypeAppBuild? build}) {
+    final packageName = app.packageName;
+    final targetBuild =
+        build ?? _activeBuilds[packageName] ?? _recommendedBuildForApp(app.id);
+    _timers.remove(packageName)?.cancel();
+
+    if (targetBuild == null) {
+      _statuses[packageName] = _InstallFailed(
+        message: "No compatible build available for ${app.name}.",
+      );
+      notifyListeners();
+      return;
+    }
+
+    _statuses[packageName] = _InstallInstalling(
+      buildId: targetBuild.id,
+      progress: 0.0,
+    );
+    notifyListeners();
+
+    _timers[packageName] = Timer(const Duration(milliseconds: 350), () {
+      _statuses[packageName] = _InstallInstalling(
+        buildId: targetBuild.id,
+        progress: 0.5,
+      );
+      notifyListeners();
+      _timers[packageName] = Timer(const Duration(milliseconds: 350), () {
+        _timers.remove(packageName);
+        _statuses[packageName] = _InstallInstalled(
+          installedVersionName: targetBuild.versionName,
+          installedVersionCode: targetBuild.versionCode,
+        );
         notifyListeners();
-      }
+      });
     });
   }
 
-  void cancelDownload(int appId) {
-    _timers.remove(appId)?.cancel();
-    _statuses[appId] = .notInstalled;
+  void uninstall(String packageName) {
+    _timers.remove(packageName)?.cancel();
+    _statuses[packageName] = const _InstallUninstalling();
+    notifyListeners();
+
+    _timers[packageName] = Timer(const Duration(milliseconds: 500), () {
+      _timers.remove(packageName);
+      _statuses.remove(packageName);
+      notifyListeners();
+    });
+  }
+
+  void simulateFailure(String packageName, String message) {
+    _timers.remove(packageName)?.cancel();
+    _statuses[packageName] = _InstallFailed(message: message);
     notifyListeners();
   }
 
-  void install(int appId) {
-    _timers.remove(appId)?.cancel();
-    _statuses[appId] = .installed;
-    notifyListeners();
-  }
-
-  void uninstall(int appId) {
-    _timers.remove(appId)?.cancel();
-    _statuses[appId] = .notInstalled;
-    notifyListeners();
+  void openApp(PrototypeAppItem app) {
+    if (statusOf(app.packageName) is _InstallInstalled) {
+      Toast.show("Opening ${app.name}...", cancelCurrent: true);
+    } else {
+      Toast.show("Unable to open ${app.name}.", cancelCurrent: true);
+    }
   }
 
   @override
@@ -486,18 +791,24 @@ class _InstallStoreScope extends InheritedNotifier<_InstallStore> {
 }
 
 // ---------------------------------------------------------------------------
-// Shared screen-state helpers (Content / Loading / Error) + MenuAnchor
+// Shared screen-state helpers + MenuAnchor + pagination footer
 // ---------------------------------------------------------------------------
 
 enum _ScreenState(final String label) {
   content("State: Content"),
   loading("State: Loading"),
+  empty("State: Empty"),
+  paginationError("State: Pagination error"),
   error("State: Error"),
 }
 
 class const _ScreenStateMenu({
   required final _ScreenState current,
   required final ValueChanged<_ScreenState> onChanged,
+  final List<_ScreenState> states = const [.content, .loading, .error],
+  final List<({String label, IconData icon, VoidCallback onPressed})>
+      extraActions =
+      const [],
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -506,6 +817,7 @@ class const _ScreenStateMenu({
     final shapeTheme = ShapeTheme.of(context);
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
+    final totalCount = states.length + extraActions.length;
 
     return MenuAnchor(
       animated: true,
@@ -537,7 +849,7 @@ class const _ScreenStateMenu({
         ),
       ),
       menuChildren: [
-        for (var i = 0; i < _ScreenState.values.length; i++)
+        for (var i = 0; i < states.length; i++)
           MenuItemButton(
             style: LegacyThemeFactory.createMenuButtonStyle(
               colorTheme: colorTheme,
@@ -546,16 +858,150 @@ class const _ScreenStateMenu({
               stateTheme: stateTheme,
               typescaleTheme: typescaleTheme,
               isFirst: i == 0,
-              isLast: i == _ScreenState.values.length - 1,
-              isSelected: _ScreenState.values[i] == current,
+              isLast: i == totalCount - 1,
+              isSelected: states[i] == current,
             ),
-            onPressed: () => onChanged(_ScreenState.values[i]),
-            leadingIcon: _ScreenState.values[i] == current
+            onPressed: () => onChanged(states[i]),
+            leadingIcon: states[i] == current
                 ? const Icon(MaterialSymbols.check_rounded)
                 : const SizedBox.square(dimension: 24.0),
-            child: Text(_ScreenState.values[i].label),
+            child: Text(states[i].label),
+          ),
+        for (var j = 0; j < extraActions.length; j++)
+          MenuItemButton(
+            style: LegacyThemeFactory.createMenuButtonStyle(
+              colorTheme: colorTheme,
+              elevationTheme: elevationTheme,
+              shapeTheme: shapeTheme,
+              stateTheme: stateTheme,
+              typescaleTheme: typescaleTheme,
+              isFirst: states.isEmpty && j == 0,
+              isLast: states.length + j == totalCount - 1,
+            ),
+            onPressed: extraActions[j].onPressed,
+            leadingIcon: Icon(extraActions[j].icon),
+            child: Text(extraActions[j].label),
           ),
       ],
+    );
+  }
+}
+
+class const _PaginationFooter({
+  required final bool isLoadingMore,
+  required final bool hasError,
+  required final bool hasMore,
+  required final VoidCallback onLoadMore,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+
+    if (isLoadingMore) {
+      return Padding(
+        padding: const .symmetric(vertical: 16.0),
+        child: Flex.horizontal(
+          mainAxisAlignment: .center,
+          spacing: 12.0,
+          children: [
+            SizedBox.square(
+              dimension: 20.0,
+              child: CircularProgressIndicator(
+                value: null,
+                strokeWidth: 2.0,
+                color: colorTheme.primary,
+              ),
+            ),
+            Text(
+              "Loading more apps...",
+              style: typescaleTheme.bodyMedium.toTextStyle(
+                color: colorTheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (hasError) {
+      return Padding(
+        padding: const .fromLTRB(8.0, 8.0, 8.0, 8.0),
+        child: Surface(
+          clipBehavior: .antiAlias,
+          shape: shapeTheme.applyCorner(corner: shapeTheme.cornerLarge),
+          color: colorTheme.errorContainer,
+          child: Padding(
+            padding: const .symmetric(horizontal: 16.0, vertical: 12.0),
+            child: Flex.horizontal(
+              spacing: 12.0,
+              children: [
+                Icon(
+                  MaterialSymbols.error_rounded,
+                  size: 20.0,
+                  opticalSize: 20.0,
+                  color: colorTheme.onErrorContainer,
+                ),
+                Flexible.tight(
+                  child: Text(
+                    "Couldn't load more apps.",
+                    style: typescaleTheme.bodyMedium.toTextStyle(
+                      color: colorTheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+                SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: FilledButton(
+                    style: LegacyThemeFactory.createButtonStyle(
+                      colorTheme: colorTheme,
+                      elevationTheme: elevationTheme,
+                      shapeTheme: shapeTheme,
+                      stateTheme: stateTheme,
+                      typescaleTheme: typescaleTheme,
+                      size: .extraSmall,
+                      color: .filled,
+                      containerColor: colorTheme.error,
+                      contentColor: colorTheme.onError,
+                      tapTargetSize: .shrinkWrap,
+                    ),
+                    onPressed: onLoadMore,
+                    child: const Text("Retry"),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (!hasMore) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const .symmetric(vertical: 12.0),
+      child: Align.center(
+        child: SizedTouchTarget(
+          minimumSize: const .square(48.0),
+          child: FilledButton(
+            style: LegacyThemeFactory.createButtonStyle(
+              colorTheme: colorTheme,
+              elevationTheme: elevationTheme,
+              shapeTheme: shapeTheme,
+              stateTheme: stateTheme,
+              typescaleTheme: typescaleTheme,
+              size: .small,
+              color: .tonal,
+              tapTargetSize: .shrinkWrap,
+            ),
+            onPressed: onLoadMore,
+            child: const Text("Load more"),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -951,11 +1397,52 @@ PreferredSizeWidget _buildPullToRefreshBottom(
 );
 
 // ---------------------------------------------------------------------------
-// 1. Onboarding Screen
+// 1. Onboarding Screen (includes ServerHealthCubit / GET /api/v1/health check)
 // ---------------------------------------------------------------------------
 
-class OnboardingScreen extends StatelessWidget {
+enum _ServerHealthStatus(final String label) {
+  checking("Health: Checking"),
+  healthy("Health: Healthy"),
+  unhealthy("Health: Unhealthy"),
+}
+
+class OnboardingScreen extends StatefulWidget {
   const new({super.key});
+
+  @override
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
+}
+
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  _ServerHealthStatus _healthStatus = .checking;
+  Timer? _healthTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkHealth();
+  }
+
+  @override
+  void dispose() {
+    _healthTimer?.cancel();
+    super.dispose();
+  }
+
+  void _checkHealth() {
+    _healthTimer?.cancel();
+    setState(() => _healthStatus = .checking);
+    _healthTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) {
+        setState(() => _healthStatus = .healthy);
+      }
+    });
+  }
+
+  void _setPreviewHealth(_ServerHealthStatus status) {
+    _healthTimer?.cancel();
+    setState(() => _healthStatus = status);
+  }
 
   void _openStore(BuildContext context) {
     Navigator.of(context).pushReplacement(
@@ -972,17 +1459,94 @@ class OnboardingScreen extends StatelessWidget {
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
 
+    final (
+      statusColor,
+      statusContentColor,
+      statusText,
+    ) = switch (_healthStatus) {
+      .checking => (
+        colorTheme.surfaceContainerHigh,
+        colorTheme.onSurfaceVariant,
+        "Checking server status...",
+      ),
+      .healthy => (
+        colorTheme.secondaryContainer,
+        colorTheme.onSecondaryContainer,
+        "Server online",
+      ),
+      .unhealthy => (
+        colorTheme.errorContainer,
+        colorTheme.onErrorContainer,
+        "Server unavailable",
+      ),
+    };
+
     return Scaffold(
       body: Padding(
         padding: .fromLTRB(
           padding.left + 24.0,
-          padding.top + 24.0,
+          padding.top + 8.0,
           padding.right + 24.0,
           padding.bottom + 24.0,
         ),
         child: Flex.vertical(
           crossAxisAlignment: .stretch,
           children: [
+            Align.centerEnd(
+              child: MenuAnchor(
+                animated: true,
+                style: LegacyThemeFactory.createMenuStyle(
+                  colorTheme: colorTheme,
+                  elevationTheme: elevationTheme,
+                  shapeTheme: shapeTheme,
+                ),
+                builder: (context, controller, child) => SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: IconButton(
+                    style: LegacyThemeFactory.createIconButtonStyle(
+                      colorTheme: colorTheme,
+                      elevationTheme: elevationTheme,
+                      shapeTheme: shapeTheme,
+                      stateTheme: stateTheme,
+                      color: .standard,
+                      tapTargetSize: .shrinkWrap,
+                    ),
+                    tooltip: "Preview server health",
+                    onPressed: () {
+                      if (controller.isOpen) {
+                        controller.close();
+                      } else {
+                        controller.open();
+                      }
+                    },
+                    icon: const MoreVertIcon(),
+                  ),
+                ),
+                menuChildren: [
+                  for (var i = 0; i < _ServerHealthStatus.values.length; i++)
+                    MenuItemButton(
+                      style: LegacyThemeFactory.createMenuButtonStyle(
+                        colorTheme: colorTheme,
+                        elevationTheme: elevationTheme,
+                        shapeTheme: shapeTheme,
+                        stateTheme: stateTheme,
+                        typescaleTheme: typescaleTheme,
+                        isFirst: i == 0,
+                        isLast: i == _ServerHealthStatus.values.length - 1,
+                        isSelected:
+                            _ServerHealthStatus.values[i] == _healthStatus,
+                      ),
+                      onPressed: () =>
+                          _setPreviewHealth(_ServerHealthStatus.values[i]),
+                      leadingIcon:
+                          _ServerHealthStatus.values[i] == _healthStatus
+                          ? const Icon(MaterialSymbols.check_rounded)
+                          : const SizedBox.square(dimension: 24.0),
+                      child: Text(_ServerHealthStatus.values[i].label),
+                    ),
+                ],
+              ),
+            ),
             const Flexible.tight(child: SizedBox.shrink()),
             Align.center(
               child: SizedBox.square(
@@ -1015,29 +1579,93 @@ class OnboardingScreen extends StatelessWidget {
             const SizedBox(height: 12.0),
             Text(
               "Discover, download, and manage Android apps across Finance, "
-              "Tools, Games, Government, and Transport.",
+              "Games, Government, Tools, and Transport.",
               style: typescaleTheme.bodyLarge.toTextStyle(
                 color: colorTheme.onSurfaceVariant,
               ),
               textAlign: .center,
             ),
+            const SizedBox(height: 20.0),
+            Align.center(
+              child: Surface(
+                clipBehavior: .antiAlias,
+                shape: shapeTheme.applyCorner(corner: shapeTheme.cornerFull),
+                color: statusColor,
+                child: Padding(
+                  padding: const .symmetric(horizontal: 14.0, vertical: 8.0),
+                  child: Flex.horizontal(
+                    mainAxisSize: .min,
+                    spacing: 8.0,
+                    children: [
+                      switch (_healthStatus) {
+                        .checking => SizedBox.square(
+                          dimension: 16.0,
+                          child: CircularProgressIndicator(
+                            value: null,
+                            strokeWidth: 2.0,
+                            color: statusContentColor,
+                          ),
+                        ),
+                        .healthy => Icon(
+                          MaterialSymbols.check_circle_rounded,
+                          fill: 1.0,
+                          size: 18.0,
+                          opticalSize: 20.0,
+                          color: statusContentColor,
+                        ),
+                        .unhealthy => Icon(
+                          MaterialSymbols.cloud_off_rounded,
+                          size: 18.0,
+                          opticalSize: 20.0,
+                          color: statusContentColor,
+                        ),
+                      },
+                      Text(
+                        statusText,
+                        style: typescaleTheme.labelLarge.toTextStyle(
+                          color: statusContentColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
             const Flexible.tight(child: SizedBox.shrink()),
             SizedTouchTarget(
               minimumSize: const .square(48.0),
-              child: FilledButton(
-                style: LegacyThemeFactory.createButtonStyle(
-                  colorTheme: colorTheme,
-                  elevationTheme: elevationTheme,
-                  shapeTheme: shapeTheme,
-                  stateTheme: stateTheme,
-                  typescaleTheme: typescaleTheme,
-                  size: .medium,
-                  color: .filled,
-                  tapTargetSize: .shrinkWrap,
+              child: switch (_healthStatus) {
+                .unhealthy => FilledButton(
+                  style: LegacyThemeFactory.createButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    typescaleTheme: typescaleTheme,
+                    size: .medium,
+                    color: .tonal,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  onPressed: _checkHealth,
+                  child: const Text("Retry Connection"),
                 ),
-                onPressed: () => _openStore(context),
-                child: const Text("Explore Apps"),
-              ),
+                .checking || .healthy => FilledButton(
+                  style: LegacyThemeFactory.createButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    typescaleTheme: typescaleTheme,
+                    size: .medium,
+                    color: .filled,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  onPressed: _healthStatus == .healthy
+                      ? () => _openStore(context)
+                      : null,
+                  child: const Text("Explore Apps"),
+                ),
+              },
             ),
           ],
         ),
@@ -1047,7 +1675,7 @@ class OnboardingScreen extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// 2. App Showcase Screen (all apps or filtered by category)
+// 2. App Showcase Screen (all apps or filtered by category, with pagination)
 // ---------------------------------------------------------------------------
 
 class StoreScreen extends StatefulWidget {
@@ -1060,25 +1688,103 @@ class StoreScreen extends StatefulWidget {
 }
 
 class _StoreScreenState extends State<StoreScreen> {
-  _ScreenState _screenState = .content;
+  static const _pageSize = 6;
 
-  List<PrototypeAppItem> get _visibleApps => switch (widget.category) {
+  _ScreenState _screenState = .content;
+  String? _selectedCategorySlug;
+  int _loadedCount = _pageSize;
+  bool _isLoadingMore = false;
+  Timer? _paginationTimer;
+
+  @override
+  void dispose() {
+    _paginationTimer?.cancel();
+    super.dispose();
+  }
+
+  PrototypeCategory? get _activeCategory =>
+      widget.category ??
+      switch (_selectedCategorySlug) {
+        final slug? => _categoryBySlug(slug),
+        null => null,
+      };
+
+  List<PrototypeAppItem> get _allMatchingApps => switch (_activeCategory) {
     final category? =>
-      _apps.where((app) => app.categorySlug == category.slug).toList(),
+      _apps.where((app) => app.categoryId == category.id).toList(),
     null => _apps,
   };
 
+  List<PrototypeAppItem> get _pagedApps {
+    final all = _allMatchingApps;
+    if (_screenState == .empty) return const [];
+    return all.take(_loadedCount).toList();
+  }
+
+  bool get _hasMore =>
+      _screenState != .empty && _loadedCount < _allMatchingApps.length;
+
+  void _selectCategorySlug(String? slug) {
+    if (_selectedCategorySlug == slug) return;
+    _paginationTimer?.cancel();
+    setState(() {
+      _selectedCategorySlug = slug;
+      _loadedCount = _pageSize;
+      _isLoadingMore = false;
+      if (_screenState == .paginationError) {
+        _screenState = .content;
+      }
+    });
+  }
+
+  void _loadNextPage() {
+    if (_isLoadingMore || !_hasMore || _screenState == .loading) return;
+    _paginationTimer?.cancel();
+    setState(() {
+      _isLoadingMore = true;
+      if (_screenState == .paginationError) {
+        _screenState = .content;
+      }
+    });
+    _paginationTimer = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      setState(() {
+        _loadedCount = (_loadedCount + _pageSize).clamp(
+          0,
+          _allMatchingApps.length,
+        );
+        _isLoadingMore = false;
+      });
+    });
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (_screenState == .content &&
+        !_isLoadingMore &&
+        _hasMore &&
+        notification.metrics.pixels >=
+            notification.metrics.maxScrollExtent - 160.0) {
+      _loadNextPage();
+    }
+    return false;
+  }
+
   Future<void> _onRefresh() async {
+    _paginationTimer?.cancel();
     await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) {
-      setState(() => _screenState = .content);
+      setState(() {
+        _screenState = .content;
+        _loadedCount = _pageSize;
+        _isLoadingMore = false;
+      });
     }
   }
 
   void _openSearch() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AppSearchScreen(category: widget.category),
+        builder: (_) => AppSearchScreen(category: _activeCategory),
       ),
     );
   }
@@ -1103,13 +1809,17 @@ class _StoreScreenState extends State<StoreScreen> {
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
-    final apps = _visibleApps;
+    final allApps = _allMatchingApps;
+    final apps = _screenState == .loading ? allApps : _pagedApps;
+    final totalCount = _screenState == .empty ? 0 : allApps.length;
+    final hasPaginationError = _screenState == .paginationError;
+
     final Widget list = SliverPadding(
       padding: .fromLTRB(
         padding.left + 8.0,
         widget.category == null ? 0.0 : 4.0,
         padding.right + 8.0,
-        padding.bottom + 16.0,
+        0.0,
       ),
       sliver: SliverList.separated(
         itemCount: apps.length,
@@ -1130,147 +1840,268 @@ class _StoreScreenState extends State<StoreScreen> {
     return Scaffold(
       body: DefaultPullToRefresh(
         onRefresh: _onRefresh,
-        builder: (context, controller) => CustomScrollView(
-          physics: AlwaysScrollableScrollPhysics(
-            parent: controller.createScrollPhysics(),
-          ),
-          slivers: [
-            ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) => _PrototypeAppBar(
-                leading: widget.category != null
-                    ? _BackIconButton(onPressed: () => Navigator.pop(context))
-                    : null,
-                title: switch (widget.category) {
-                  final category? => Text(
-                    category.name,
-                    style: typescaleTheme.titleLarge.toTextStyle(
-                      color: colorTheme.onSurface,
-                    ),
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                  ),
-                  null => Text(
-                    "ITMO.Market",
-                    style: typescaleTheme.titleLargeEmphasized
-                        .copyWith(
-                          font: ["Google Sans Flex"],
-                          wght: 1000.0,
-                          wdth: 100.0,
-                          rond: 100.0,
-                        )
-                        .toTextStyle(color: colorTheme.primary),
-                  ),
-                },
-                actions: [
-                  _SearchButton(onPressed: _openSearch),
-                  _ScreenStateMenu(
-                    current: _screenState,
-                    onChanged: (state) => setState(() => _screenState = state),
-                  ),
-                ],
-                bottom: _buildPullToRefreshBottom(context, controller),
-              ),
-            ),
-            ...switch (_screenState) {
-              .error => [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _ErrorStateView(
-                    onRetry: () => setState(() => _screenState = .content),
-                  ),
+        builder: (context, controller) =>
+            NotificationListener<ScrollNotification>(
+              onNotification: _onScrollNotification,
+              child: CustomScrollView(
+                physics: AlwaysScrollableScrollPhysics(
+                  parent: controller.createScrollPhysics(),
                 ),
-              ],
-              .content || .loading => [
-                if (widget.category == null)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: .fromLTRB(
-                        padding.left + 16.0,
-                        4.0,
-                        padding.right + 16.0,
-                        8.0,
-                      ),
-                      child: Flex.horizontal(
-                        spacing: 12.0,
-                        children: [
-                          Flexible.tight(
-                            child: Text(
-                              "Apps",
-                              style: typescaleTheme.titleMediumEmphasized
-                                  .toTextStyle(color: colorTheme.onSurface),
-                            ),
-                          ),
-                          SizedTouchTarget(
-                            minimumSize: const .square(48.0),
-                            child: TextButton(
-                              style: LegacyThemeFactory.createButtonStyle(
-                                colorTheme: colorTheme,
-                                elevationTheme: elevationTheme,
-                                shapeTheme: shapeTheme,
-                                stateTheme: stateTheme,
-                                typescaleTheme: typescaleTheme,
-                                size: .extraSmall,
-                                color: .text,
-                                tapTargetSize: .shrinkWrap,
-                              ),
-                              onPressed: _openCategories,
-                              child: const Flex.horizontal(
-                                mainAxisSize: .min,
-                                spacing: 4.0,
-                                children: [
-                                  Icon(
-                                    MaterialSymbols.category_rounded,
-                                    fill: 1.0,
-                                    opticalSize: 20.0,
-                                    size: 20.0,
-                                  ),
-                                  Text("Categories"),
-                                  Icon(
-                                    MaterialSymbols.chevron_forward_rounded,
-                                    opticalSize: 20.0,
-                                    size: 20.0,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (apps.isEmpty && _screenState != .loading)
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Align.center(
-                      child: Text(
-                        "No apps found.",
-                        style: typescaleTheme.bodyLarge.toTextStyle(
-                          color: colorTheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  )
-                else
+                slivers: [
                   ListenableBuilder(
                     listenable: controller,
-                    builder: (context, _) => SliverSkeletonizer(
-                      enabled:
-                          _screenState == .loading || controller.isRefreshing,
-                      child: list,
+                    builder: (context, _) => _PrototypeAppBar(
+                      leading: widget.category != null
+                          ? _BackIconButton(
+                              onPressed: () => Navigator.pop(context),
+                            )
+                          : null,
+                      title: switch (widget.category) {
+                        final category? => Text(
+                          category.name,
+                          style: typescaleTheme.titleLarge.toTextStyle(
+                            color: colorTheme.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: .ellipsis,
+                        ),
+                        null => Text(
+                          "ITMO.Market",
+                          style: typescaleTheme.titleLargeEmphasized
+                              .copyWith(
+                                font: ["Google Sans Flex"],
+                                wght: 1000.0,
+                                wdth: 100.0,
+                                rond: 100.0,
+                              )
+                              .toTextStyle(color: colorTheme.primary),
+                        ),
+                      },
+                      actions: [
+                        _SearchButton(onPressed: _openSearch),
+                        _ScreenStateMenu(
+                          current: _screenState,
+                          states: const [
+                            .content,
+                            .loading,
+                            .empty,
+                            .paginationError,
+                            .error,
+                          ],
+                          onChanged: (state) {
+                            _paginationTimer?.cancel();
+                            setState(() {
+                              _screenState = state;
+                              _isLoadingMore = false;
+                              if (state == .paginationError) {
+                                _loadedCount = _pageSize;
+                              }
+                            });
+                          },
+                        ),
+                      ],
+                      bottom: _buildPullToRefreshBottom(context, controller),
                     ),
                   ),
-              ],
-            },
-          ],
+                  ...switch (_screenState) {
+                    .error => [
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: _ErrorStateView(
+                          onRetry: () =>
+                              setState(() => _screenState = .content),
+                        ),
+                      ),
+                    ],
+                    .content || .loading || .empty || .paginationError => [
+                      if (widget.category == null) ...[
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: .fromLTRB(
+                              padding.left + 16.0,
+                              4.0,
+                              padding.right + 16.0,
+                              4.0,
+                            ),
+                            child: Flex.horizontal(
+                              spacing: 12.0,
+                              children: [
+                                Flexible.tight(
+                                  child: Text(
+                                    _screenState == .loading
+                                        ? "Apps"
+                                        : "Apps · $totalCount",
+                                    style: typescaleTheme.titleMediumEmphasized
+                                        .toTextStyle(
+                                          color: colorTheme.onSurface,
+                                        ),
+                                  ),
+                                ),
+                                SizedTouchTarget(
+                                  minimumSize: const .square(48.0),
+                                  child: TextButton(
+                                    style: LegacyThemeFactory.createButtonStyle(
+                                      colorTheme: colorTheme,
+                                      elevationTheme: elevationTheme,
+                                      shapeTheme: shapeTheme,
+                                      stateTheme: stateTheme,
+                                      typescaleTheme: typescaleTheme,
+                                      size: .extraSmall,
+                                      color: .text,
+                                      tapTargetSize: .shrinkWrap,
+                                    ),
+                                    onPressed: _openCategories,
+                                    child: const Flex.horizontal(
+                                      mainAxisSize: .min,
+                                      spacing: 4.0,
+                                      children: [
+                                        Icon(
+                                          MaterialSymbols.category_rounded,
+                                          fill: 1.0,
+                                          opticalSize: 20.0,
+                                          size: 20.0,
+                                        ),
+                                        Text("Categories"),
+                                        Icon(
+                                          MaterialSymbols
+                                              .chevron_forward_rounded,
+                                          opticalSize: 20.0,
+                                          size: 20.0,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        SliverToBoxAdapter(
+                          child: SizedBox(
+                            height: 44.0,
+                            child: ListView(
+                              scrollDirection: .horizontal,
+                              padding: .fromLTRB(
+                                padding.left + 12.0,
+                                0.0,
+                                padding.right + 12.0,
+                                8.0,
+                              ),
+                              children: [
+                                _CategoryFilterChip(
+                                  label: "All",
+                                  selected: _selectedCategorySlug == null,
+                                  onPressed: () => _selectCategorySlug(null),
+                                ),
+                                for (final category in _categories) ...[
+                                  const SizedBox(width: 8.0),
+                                  _CategoryFilterChip(
+                                    label: category.name,
+                                    selected:
+                                        _selectedCategorySlug == category.slug,
+                                    onPressed: () =>
+                                        _selectCategorySlug(category.slug),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (apps.isEmpty && _screenState != .loading)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Align.center(
+                            child: Text(
+                              "No apps found.",
+                              style: typescaleTheme.bodyLarge.toTextStyle(
+                                color: colorTheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        )
+                      else ...[
+                        ListenableBuilder(
+                          listenable: controller,
+                          builder: (context, _) => SliverSkeletonizer(
+                            enabled:
+                                _screenState == .loading ||
+                                controller.isRefreshing,
+                            child: list,
+                          ),
+                        ),
+                        if (_screenState != .loading)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: .fromLTRB(
+                                padding.left,
+                                0.0,
+                                padding.right,
+                                padding.bottom + 16.0,
+                              ),
+                              child: _PaginationFooter(
+                                isLoadingMore: _isLoadingMore,
+                                hasError: hasPaginationError,
+                                hasMore: _hasMore,
+                                onLoadMore: _loadNextPage,
+                              ),
+                            ),
+                          )
+                        else
+                          SliverToBoxAdapter(
+                            child: SizedBox(height: padding.bottom + 16.0),
+                          ),
+                      ],
+                    ],
+                  },
+                ],
+              ),
+            ),
+      ),
+    );
+  }
+}
+
+class const _CategoryFilterChip({
+  required final String label,
+  required final bool selected,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return SizedTouchTarget(
+      minimumSize: const .square(48.0),
+      child: FilledButton(
+        style: LegacyThemeFactory.createButtonStyle(
+          colorTheme: colorTheme,
+          elevationTheme: elevationTheme,
+          shapeTheme: shapeTheme,
+          stateTheme: stateTheme,
+          typescaleTheme: typescaleTheme,
+          size: .extraSmall,
+          shape: .round,
+          color: selected ? .tonal : .outlined,
+          isSelected: selected,
+          selectedShape: .round,
+          selectedContainerColor: colorTheme.secondaryContainer,
+          selectedContentColor: colorTheme.onSecondaryContainer,
+          tapTargetSize: .shrinkWrap,
         ),
+        onPressed: onPressed,
+        child: Text(label),
       ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// 2b. App Search View (opened by tapping the Search button on StoreScreen)
+// 2b. App Search View (mirrors AppSearchBloc: recent queries, debounce,
+//     pagination, loading/error/retry, expanded AppBarWithSearch visuals)
 // ---------------------------------------------------------------------------
 
 class AppSearchScreen extends StatefulWidget {
@@ -1283,52 +2114,193 @@ class AppSearchScreen extends StatefulWidget {
 }
 
 class _AppSearchScreenState extends State<AppSearchScreen> {
+  static const _pageSize = 5;
+  static const _maximumRecentQueries = 10;
+
   final _searchController = TextEditingController();
-  String _query = "";
+  String _inputText = "";
+  String _committedQuery = "";
+  late List<String> _recentQueries;
+  _ScreenState _screenState = .content;
+  bool _isSearching = false;
+  int _loadedCount = _pageSize;
+  bool _isLoadingMore = false;
+  Timer? _debounceTimer;
+  Timer? _paginationTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _recentQueries = switch (widget.category) {
+      final category? =>
+        _apps
+            .where((app) => app.categoryId == category.id)
+            .map((app) => app.name)
+            .take(2)
+            .toList(),
+      null => ["ITMO", "Finance", "Maps"],
+    };
+  }
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
+    _paginationTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   List<PrototypeAppItem> get _scopedApps => switch (widget.category) {
     final category? =>
-      _apps.where((app) => app.categorySlug == category.slug).toList(),
+      _apps.where((app) => app.categoryId == category.id).toList(),
     null => _apps,
   };
 
-  List<String> get _suggestions => switch (widget.category) {
-    final category? =>
-      _apps
-          .where((app) => app.categorySlug == category.slug)
-          .map((app) => app.name)
-          .toList(),
-    null => const ["Finance", "Campus", "Scanner", "Games", "Maps"],
-  };
-
-  List<PrototypeAppItem> get _results {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return const [];
+  List<PrototypeAppItem> get _allResults {
+    final q = _committedQuery.trim().toLowerCase();
+    if (q.isEmpty || _screenState == .empty) return const [];
     return _scopedApps.where((app) {
-      final category = _categoryBySlug(app.categorySlug);
+      final category = _categoryById(app.categoryId);
       return app.name.toLowerCase().contains(q) ||
           app.developer.toLowerCase().contains(q) ||
+          app.packageName.toLowerCase().contains(q) ||
           app.shortDescription.toLowerCase().contains(q) ||
+          app.fullDescription.toLowerCase().contains(q) ||
           category.name.toLowerCase().contains(q);
     }).toList();
   }
 
-  void _applySuggestion(String suggestion) {
+  List<PrototypeAppItem> get _pagedResults =>
+      _allResults.take(_loadedCount).toList();
+
+  bool get _hasMore => _loadedCount < _allResults.length;
+
+  void _recordRecentQuery(String query) {
+    final normalized = query.toLowerCase();
+    final updated = <String>[
+      query,
+      for (final item in _recentQueries)
+        if (item.toLowerCase() != normalized) item,
+    ];
+    _recentQueries = updated.length > _maximumRecentQueries
+        ? updated.sublist(0, _maximumRecentQueries)
+        : updated;
+  }
+
+  void _onQueryChanged(String value) {
+    _debounceTimer?.cancel();
+    _paginationTimer?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _inputText = value;
+        _committedQuery = "";
+        _isSearching = false;
+        _isLoadingMore = false;
+        _loadedCount = _pageSize;
+        if (_screenState == .paginationError) {
+          _screenState = .content;
+        }
+      });
+      return;
+    }
+
+    setState(() {
+      _inputText = value;
+      _isSearching = true;
+      _isLoadingMore = false;
+    });
+    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      setState(() {
+        _committedQuery = trimmed;
+        _loadedCount = _pageSize;
+        _isSearching = false;
+      });
+    });
+  }
+
+  void _submitQuery(String value) {
+    _debounceTimer?.cancel();
+    _paginationTimer?.cancel();
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) {
+      _clearQuery();
+      return;
+    }
     _searchController
-      ..text = suggestion
-      ..selection = TextSelection.collapsed(offset: suggestion.length);
-    setState(() => _query = suggestion);
+      ..text = trimmed
+      ..selection = TextSelection.collapsed(offset: trimmed.length);
+    setState(() {
+      _inputText = trimmed;
+      _committedQuery = trimmed;
+      _loadedCount = _pageSize;
+      _isSearching = false;
+      _isLoadingMore = false;
+      if (_screenState == .error || _screenState == .paginationError) {
+        _screenState = .content;
+      }
+      _recordRecentQuery(trimmed);
+    });
   }
 
   void _clearQuery() {
+    _debounceTimer?.cancel();
+    _paginationTimer?.cancel();
     _searchController.clear();
-    setState(() => _query = "");
+    setState(() {
+      _inputText = "";
+      _committedQuery = "";
+      _loadedCount = _pageSize;
+      _isSearching = false;
+      _isLoadingMore = false;
+      if (_screenState == .paginationError) {
+        _screenState = .content;
+      }
+    });
+  }
+
+  void _removeRecentQuery(String query) {
+    setState(() {
+      _recentQueries = [
+        for (final item in _recentQueries)
+          if (item != query) item,
+      ];
+    });
+  }
+
+  void _clearRecentQueries() {
+    setState(() => _recentQueries = const []);
+  }
+
+  void _loadNextPage() {
+    if (_isLoadingMore || !_hasMore) return;
+    _paginationTimer?.cancel();
+    setState(() {
+      _isLoadingMore = true;
+      if (_screenState == .paginationError) {
+        _screenState = .content;
+      }
+    });
+    _paginationTimer = Timer(const Duration(milliseconds: 700), () {
+      if (!mounted) return;
+      setState(() {
+        _loadedCount = (_loadedCount + _pageSize).clamp(0, _allResults.length);
+        _isLoadingMore = false;
+      });
+    });
+  }
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (_screenState == .content &&
+        !_isSearching &&
+        !_isLoadingMore &&
+        _hasMore &&
+        notification.metrics.pixels >=
+            notification.metrics.maxScrollExtent - 160.0) {
+      _loadNextPage();
+    }
+    return false;
   }
 
   void _openAppDetail(PrototypeAppItem app) {
@@ -1346,9 +2318,11 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
-    final trimmedQuery = _query.trim();
-    final results = _results;
-    final suggestions = _suggestions;
+    final trimmedQuery = _committedQuery.trim();
+    final hasQuery = _inputText.trim().isNotEmpty;
+    final allResults = _allResults;
+    final results = _pagedResults;
+    final isLoading = _screenState == .loading || _isSearching;
 
     const searchBarHeight = 56.0;
     final inputTextStyle = defaultTextStyle.merge(
@@ -1412,7 +2386,8 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                       textInputAction: .search,
                       textCapitalization: .none,
                       keyboardType: .text,
-                      onChanged: (value) => setState(() => _query = value),
+                      onChanged: _onQueryChanged,
+                      onSubmitted: _submitQuery,
                       decoration: InputDecoration(
                         border: .none,
                         hintText: switch (widget.category) {
@@ -1428,166 +2403,341 @@ class _AppSearchScreenState extends State<AppSearchScreen> {
                           minHeight: searchBarHeight,
                           maxHeight: searchBarHeight,
                         ),
-                        contentPadding: EdgeInsetsDirectional.only(
-                          top: inputVerticalPadding,
-                          bottom: inputVerticalPadding,
-                          end: _query.isEmpty ? 16.0 : 0.0,
+                        contentPadding: .symmetric(
+                          vertical: inputVerticalPadding,
                         ),
                       ),
                     ),
                   ),
-                  if (_query.isNotEmpty)
-                    Padding(
-                      padding: const .symmetric(horizontal: 8.0),
-                      child: SizedTouchTarget(
-                        minimumSize: const .square(48.0),
-                        child: IconButton(
-                          style: LegacyThemeFactory.createIconButtonStyle(
-                            colorTheme: colorTheme,
-                            elevationTheme: elevationTheme,
-                            shapeTheme: shapeTheme,
-                            stateTheme: stateTheme,
-                            color: .standard,
-                            tapTargetSize: .shrinkWrap,
+                  Padding(
+                    padding: const .symmetric(horizontal: 8.0),
+                    child: Flex.horizontal(
+                      mainAxisSize: .min,
+                      spacing: 8.0,
+                      children: [
+                        if (_inputText.isNotEmpty)
+                          SizedTouchTarget(
+                            minimumSize: const .square(48.0),
+                            child: IconButton(
+                              style: LegacyThemeFactory.createIconButtonStyle(
+                                colorTheme: colorTheme,
+                                elevationTheme: elevationTheme,
+                                shapeTheme: shapeTheme,
+                                stateTheme: stateTheme,
+                                color: .standard,
+                                tapTargetSize: .shrinkWrap,
+                              ),
+                              tooltip: "Clear search",
+                              onPressed: _clearQuery,
+                              icon: const Icon(MaterialSymbols.clear_rounded),
+                            ),
                           ),
-                          tooltip: "Clear search",
-                          onPressed: _clearQuery,
-                          icon: const Icon(MaterialSymbols.clear_rounded),
+                        _ScreenStateMenu(
+                          current: _screenState,
+                          states: const [
+                            .content,
+                            .loading,
+                            .empty,
+                            .paginationError,
+                            .error,
+                          ],
+                          onChanged: (state) {
+                            _debounceTimer?.cancel();
+                            _paginationTimer?.cancel();
+                            setState(() {
+                              _screenState = state;
+                              _isSearching = false;
+                              _isLoadingMore = false;
+                              if (state == .paginationError) {
+                                _loadedCount = _pageSize;
+                              }
+                            });
+                          },
                         ),
-                      ),
+                      ],
                     ),
+                  ),
                 ],
               ),
             ),
           ),
           Flexible.tight(
-            child: trimmedQuery.isEmpty
-                ? CustomScrollView(
-                    slivers: [
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: .fromLTRB(
-                            padding.left + 24.0,
-                            12.0,
-                            padding.right + 24.0,
-                            4.0,
-                          ),
-                          child: Text(
-                            "Suggestions",
-                            style: typescaleTheme.titleSmall.toTextStyle(
-                              color: colorTheme.onSurfaceVariant,
-                            ),
-                          ),
+            child: switch (_screenState) {
+              .error => _ErrorStateView(
+                onRetry: () {
+                  setState(() => _screenState = .content);
+                  if (trimmedQuery.isNotEmpty) {
+                    _submitQuery(trimmedQuery);
+                  }
+                },
+              ),
+              _ when isLoading => CustomScrollView(
+                slivers: [
+                  SliverSkeletonizer(
+                    enabled: true,
+                    child: SliverPadding(
+                      padding: .fromLTRB(
+                        padding.left + 8.0,
+                        4.0,
+                        padding.right + 8.0,
+                        0.0,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: 4,
+                        separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+                        itemBuilder: (context, index) => _AppListItem(
+                          app: _apps[index],
+                          isFirst: index == 0,
+                          isLast: index == 3,
+                          onTap: () {},
                         ),
                       ),
-                      SliverPadding(
-                        padding: .fromLTRB(
-                          padding.left + 8.0,
-                          0.0,
-                          padding.right + 8.0,
-                          0.0,
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: 8.0 + padding.bottom),
+                  ),
+                ],
+              ),
+              _ when !hasQuery =>
+                _recentQueries.isEmpty || _screenState == .empty
+                    ? Align.center(
+                        child: Padding(
+                          padding: const .all(24.0),
+                          child: Flex.vertical(
+                            mainAxisSize: .min,
+                            crossAxisAlignment: .center,
+                            spacing: 12.0,
+                            children: [
+                              SearchSparkIcon(
+                                opticalSize: 32.0,
+                                size: 32.0,
+                                color: colorTheme.onSurfaceVariant,
+                              ),
+                              Text(
+                                switch (widget.category) {
+                                  final category? =>
+                                    "Search in ${category.name} by name, "
+                                        "developer, or description.",
+                                  null =>
+                                    "Search apps by name, developer, "
+                                        "or description.",
+                                },
+                                style: typescaleTheme.bodyLarge.toTextStyle(
+                                  color: colorTheme.onSurfaceVariant,
+                                ),
+                                textAlign: .center,
+                              ),
+                            ],
+                          ),
                         ),
-                        sliver: SliverList.separated(
-                          itemCount: suggestions.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 2.0),
-                          itemBuilder: (context, index) {
-                            final suggestion = suggestions[index];
-                            return ListItemContainer(
-                              isFirst: index == 0,
-                              isLast: index == suggestions.length - 1,
-                              containerColor: const .all(Colors.transparent),
-                              child: ListItemInteraction(
-                                onTap: () => _applySuggestion(suggestion),
-                                child: ListItemLayout(
-                                  leading: SizedBox.square(
-                                    dimension: 32.0,
-                                    child: Surface(
-                                      shape: shapeTheme.applyCorner(
-                                        corner: shapeTheme.cornerFull,
+                      )
+                    : CustomScrollView(
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: .fromLTRB(
+                                padding.left + 24.0,
+                                8.0,
+                                padding.right + 16.0,
+                                4.0,
+                              ),
+                              child: Flex.horizontal(
+                                spacing: 8.0,
+                                children: [
+                                  Flexible.tight(
+                                    child: Text(
+                                      "Recent searches",
+                                      style: typescaleTheme.titleSmall
+                                          .toTextStyle(
+                                            color: colorTheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ),
+                                  SizedTouchTarget(
+                                    minimumSize: const .square(48.0),
+                                    child: TextButton(
+                                      style:
+                                          LegacyThemeFactory.createButtonStyle(
+                                            colorTheme: colorTheme,
+                                            elevationTheme: elevationTheme,
+                                            shapeTheme: shapeTheme,
+                                            stateTheme: stateTheme,
+                                            typescaleTheme: typescaleTheme,
+                                            size: .extraSmall,
+                                            color: .text,
+                                            tapTargetSize: .shrinkWrap,
+                                          ),
+                                      onPressed: _clearRecentQueries,
+                                      child: const Text("Clear all"),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          SliverPadding(
+                            padding: .fromLTRB(
+                              padding.left + 8.0,
+                              0.0,
+                              padding.right + 8.0,
+                              0.0,
+                            ),
+                            sliver: SliverList.separated(
+                              itemCount: _recentQueries.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 2.0),
+                              itemBuilder: (context, index) {
+                                final recentQuery = _recentQueries[index];
+                                return ListItemContainer(
+                                  isFirst: index == 0,
+                                  isLast: index == _recentQueries.length - 1,
+                                  containerColor: const .all(
+                                    Colors.transparent,
+                                  ),
+                                  child: ListItemInteraction(
+                                    onTap: () => _submitQuery(recentQuery),
+                                    child: ListItemLayout(
+                                      leading: SizedBox.square(
+                                        dimension: 32.0,
+                                        child: Surface(
+                                          shape: shapeTheme.applyCorner(
+                                            corner: shapeTheme.cornerFull,
+                                          ),
+                                          color:
+                                              colorTheme.surfaceContainerHigh,
+                                          child: const Icon(
+                                            MaterialSymbols.history_rounded,
+                                            opticalSize: 20.0,
+                                            size: 20.0,
+                                          ),
+                                        ),
                                       ),
-                                      color: colorTheme.surfaceContainerHigh,
-                                      child: const Icon(
-                                        MaterialSymbols.search_rounded,
-                                        opticalSize: 20.0,
-                                        size: 20.0,
+                                      label: Text(
+                                        recentQuery,
+                                        maxLines: 1,
+                                        overflow: .ellipsis,
+                                      ),
+                                      trailing: SizedTouchTarget(
+                                        minimumSize: const .square(48.0),
+                                        child: IconButton(
+                                          style:
+                                              LegacyThemeFactory.createIconButtonStyle(
+                                                colorTheme: colorTheme,
+                                                elevationTheme: elevationTheme,
+                                                shapeTheme: shapeTheme,
+                                                stateTheme: stateTheme,
+                                                color: .standard,
+                                                size: .extraSmall,
+                                                tapTargetSize: .shrinkWrap,
+                                              ),
+                                          tooltip: "Remove recent search",
+                                          onPressed: () =>
+                                              _removeRecentQuery(recentQuery),
+                                          icon: const Icon(
+                                            MaterialSymbols.close_rounded,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  label: Text(
-                                    suggestion,
-                                    maxLines: 1,
-                                    overflow: .ellipsis,
-                                  ),
-                                  trailing: const Icon(
-                                    MaterialSymbols.north_west_rounded,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      SliverToBoxAdapter(
-                        child: SizedBox(height: 8.0 + padding.bottom),
-                      ),
-                    ],
-                  )
-                : results.isEmpty
-                ? Align.center(
-                    child: Padding(
-                      padding: const .all(24.0),
-                      child: Flex.vertical(
-                        mainAxisSize: .min,
-                        crossAxisAlignment: .center,
-                        spacing: 12.0,
-                        children: [
-                          SearchSparkIcon(
-                            opticalSize: 32.0,
-                            size: 32.0,
-                            color: colorTheme.onSurfaceVariant,
-                          ),
-                          Text(
-                            'No apps found for "$trimmedQuery".',
-                            style: typescaleTheme.bodyLarge.toTextStyle(
-                              color: colorTheme.onSurfaceVariant,
+                                );
+                              },
                             ),
-                            textAlign: .center,
+                          ),
+                          SliverToBoxAdapter(
+                            child: SizedBox(height: 8.0 + padding.bottom),
                           ),
                         ],
                       ),
-                    ),
-                  )
-                : CustomScrollView(
-                    slivers: [
-                      SliverPadding(
-                        padding: .fromLTRB(
-                          padding.left + 8.0,
-                          4.0,
-                          padding.right + 8.0,
-                          0.0,
-                        ),
-                        sliver: SliverList.separated(
-                          itemCount: results.length,
-                          separatorBuilder: (_, _) =>
-                              const SizedBox(height: 2.0),
-                          itemBuilder: (context, index) {
-                            final app = results[index];
-                            return _AppListItem(
-                              key: ValueKey(app.id),
-                              app: app,
-                              isFirst: index == 0,
-                              isLast: index == results.length - 1,
-                              onTap: () => _openAppDetail(app),
-                            );
-                          },
-                        ),
+              _ when results.isEmpty => Align.center(
+                child: Padding(
+                  padding: const .all(24.0),
+                  child: Flex.vertical(
+                    mainAxisSize: .min,
+                    crossAxisAlignment: .center,
+                    spacing: 12.0,
+                    children: [
+                      SearchSparkIcon(
+                        opticalSize: 32.0,
+                        size: 32.0,
+                        color: colorTheme.onSurfaceVariant,
                       ),
-                      SliverToBoxAdapter(
-                        child: SizedBox(height: 8.0 + padding.bottom),
+                      Text(
+                        'No apps found for "$trimmedQuery".',
+                        style: typescaleTheme.bodyLarge.toTextStyle(
+                          color: colorTheme.onSurfaceVariant,
+                        ),
+                        textAlign: .center,
                       ),
                     ],
                   ),
+                ),
+              ),
+              _ => NotificationListener<ScrollNotification>(
+                onNotification: _onScrollNotification,
+                child: CustomScrollView(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: .fromLTRB(
+                          padding.left + 16.0,
+                          8.0,
+                          padding.right + 16.0,
+                          8.0,
+                        ),
+                        child: Text(
+                          allResults.length == 1
+                              ? "1 result"
+                              : "${allResults.length} results",
+                          style: typescaleTheme.titleSmall.toTextStyle(
+                            color: colorTheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SliverPadding(
+                      padding: .fromLTRB(
+                        padding.left + 8.0,
+                        0.0,
+                        padding.right + 8.0,
+                        0.0,
+                      ),
+                      sliver: SliverList.separated(
+                        itemCount: results.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+                        itemBuilder: (context, index) {
+                          final app = results[index];
+                          return _AppListItem(
+                            key: ValueKey(app.id),
+                            app: app,
+                            isFirst: index == 0,
+                            isLast: index == results.length - 1,
+                            onTap: () => _openAppDetail(app),
+                          );
+                        },
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: .fromLTRB(
+                          padding.left,
+                          0.0,
+                          padding.right,
+                          8.0 + padding.bottom,
+                        ),
+                        child: _PaginationFooter(
+                          isLoadingMore: _isLoadingMore,
+                          hasError: _screenState == .paginationError,
+                          hasMore: _hasMore,
+                          onLoadMore: _loadNextPage,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            },
           ),
         ],
       ),
@@ -1604,7 +2754,7 @@ class const _AppListItem({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final category = _categoryBySlug(app.categorySlug);
+    final category = _categoryById(app.categoryId);
     final colorTheme = ColorTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     return ListItemContainer(
@@ -1618,13 +2768,21 @@ class const _AppListItem({
             mainAxisSize: .min,
             crossAxisAlignment: .start,
             children: [
-              Text(
-                app.name,
-                style: typescaleTheme.bodyMedium.toTextStyle(
-                  color: colorTheme.onSurface,
-                ),
-                maxLines: 1,
-                overflow: .ellipsis,
+              Flex.horizontal(
+                spacing: 6.0,
+                children: [
+                  Flexible.loose(
+                    child: Text(
+                      app.name,
+                      style: typescaleTheme.bodyMedium.toTextStyle(
+                        color: colorTheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: .ellipsis,
+                    ),
+                  ),
+                  _AppMetricBadge(child: Text(app.ageRatingLabel)),
+                ],
               ),
               const SizedBox(height: 2.0),
               Text(
@@ -1635,33 +2793,14 @@ class const _AppListItem({
                 maxLines: 1,
                 overflow: .ellipsis,
               ),
-              const SizedBox(height: 6.0),
-              Wrap(
-                spacing: 4.0,
-                runSpacing: 4.0,
-                children: [
-                  _AppMetricBadge(child: Text("${app.ageRating}+")),
-                  _AppMetricBadge(
-                    child: Flex.horizontal(
-                      mainAxisSize: .min,
-                      spacing: 2.0,
-                      children: [
-                        Text(app.rating.toStringAsFixed(1)),
-                        const Icon(MaterialSymbols.star_rounded, fill: 1.0),
-                      ],
-                    ),
-                  ),
-                  _AppMetricBadge(
-                    child: Flex.horizontal(
-                      mainAxisSize: .min,
-                      spacing: 2.0,
-                      children: [
-                        const Icon(MaterialSymbols.download_rounded),
-                        Text(app.downloads),
-                      ],
-                    ),
-                  ),
-                ],
+              const SizedBox(height: 4.0),
+              Text(
+                app.shortDescription,
+                style: typescaleTheme.bodySmall.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                maxLines: 2,
+                overflow: .ellipsis,
               ),
             ],
           ),
@@ -1736,10 +2875,15 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   }
 
   List<PrototypeCategory> get _filteredCategories {
+    if (_screenState == .empty) return const [];
     final q = _filterQuery.trim().toLowerCase();
     if (q.isEmpty) return _categories;
     return _categories
-        .where((category) => category.name.toLowerCase().contains(q))
+        .where(
+          (category) =>
+              category.name.toLowerCase().contains(q) ||
+              category.slug.toLowerCase().contains(q),
+        )
         .toList();
   }
 
@@ -1776,7 +2920,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         separatorBuilder: (_, _) => const SizedBox(height: 2.0),
         itemBuilder: (context, index) {
           final category = items[index];
-          final count = _appCountForCategory(category.slug);
+          final count = category.appsCount;
           return ListItemContainer(
             isFirst: index == 0,
             isLast: index == items.length - 1,
@@ -1794,7 +2938,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       color: colorTheme.secondaryContainer,
                       child: Align.center(
                         child: Icon(
-                          category.icon,
+                          _categoryIconForSlug(category.slug),
                           size: 20.0,
                           opticalSize: 20.0,
                           color: colorTheme.onSecondaryContainer,
@@ -1841,6 +2985,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 ),
                 trailing: _ScreenStateMenu(
                   current: _screenState,
+                  states: const [.content, .loading, .empty, .error],
                   onChanged: (state) => setState(() => _screenState = state),
                 ),
                 bottom: _buildPullToRefreshBottom(context, controller),
@@ -1855,7 +3000,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   ),
                 ),
               ],
-              .content || .loading => [
+              .content || .loading || .empty || .paginationError => [
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: .fromLTRB(
@@ -1882,7 +3027,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                         hasScrollBody: false,
                         child: Align.center(
                           child: Text(
-                            "No matching categories.",
+                            _filterQuery.trim().isEmpty
+                                ? "No categories available."
+                                : "No matching categories.",
                             style: typescaleTheme.bodyLarge.toTextStyle(
                               color: colorTheme.onSurfaceVariant,
                             ),
@@ -1908,7 +3055,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// 4. App Detail Screen
+// 4. App Detail Screen (mirrors AppDetailBloc + AppBuild + AppInstallBloc)
 // ---------------------------------------------------------------------------
 
 class AppDetailScreen extends StatefulWidget {
@@ -1922,6 +3069,17 @@ class AppDetailScreen extends StatefulWidget {
 
 class _AppDetailScreenState extends State<AppDetailScreen> {
   _ScreenState _screenState = .content;
+  late final List<PrototypeAppBuild> _latestBuilds;
+  late final PrototypeAppBuild? _recommendedBuild;
+  PrototypeAppBuild? _selectedBuild;
+
+  @override
+  void initState() {
+    super.initState();
+    _latestBuilds = _latestBuildsForApp(widget.app.id);
+    _recommendedBuild = _selectRecommendedBuild(_latestBuilds);
+    _selectedBuild = _recommendedBuild;
+  }
 
   Future<void> _onRefresh() async {
     await Future<void>.delayed(const Duration(seconds: 2));
@@ -1950,13 +3108,16 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
     final app = widget.app;
-    final category = _categoryBySlug(app.categorySlug);
+    final category = _categoryById(app.categoryId);
     final similarApps = _similarAppsFor(app);
-    final sizeMb = (app.sizeKb / 1024.0).toStringAsFixed(1);
+    final activeBuild = _selectedBuild;
+
     final Widget detailContent = SliverList.list(
       children: [
         Padding(
@@ -2003,9 +3164,18 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                               runSpacing: 6.0,
                               children: [
                                 _MetaBadge(label: category.name),
-                                _MetaBadge(label: "${app.ageRating}+"),
-                                _MetaBadge(label: "v${app.versionName}"),
-                                _MetaBadge(label: "$sizeMb MB"),
+                                _MetaBadge(label: app.ageRatingLabel),
+                                if (activeBuild != null) ...[
+                                  _MetaBadge(
+                                    label: "v${activeBuild.versionName}",
+                                  ),
+                                  _MetaBadge(
+                                    label: _formatBytes(
+                                      activeBuild.sizeInBytes,
+                                    ),
+                                  ),
+                                  _MetaBadge(label: activeBuild.architecture),
+                                ],
                               ],
                             ),
                           ],
@@ -2014,52 +3184,59 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                     ],
                   ),
                   Skeleton.unite(
-                    child: _InstallActionButton(app: app, compact: false),
+                    child: _InstallActionButton(
+                      app: app,
+                      selectedBuild: activeBuild,
+                      compact: false,
+                    ),
                   ),
                 ],
               ),
             ),
           ),
         ),
-        Padding(
-          padding: .fromLTRB(
-            padding.left + 16.0,
-            0.0,
-            padding.right + 16.0,
-            12.0,
-          ),
-          child: Skeleton.keep(
-            child: Text(
-              "Screenshots",
-              style: typescaleTheme.titleMediumEmphasized.toTextStyle(
-                color: colorTheme.onSurface,
+        if (app.screenshotCount > 0) ...[
+          Padding(
+            padding: .fromLTRB(
+              padding.left + 16.0,
+              0.0,
+              padding.right + 16.0,
+              12.0,
+            ),
+            child: Skeleton.keep(
+              child: Text(
+                "Screenshots",
+                style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                  color: colorTheme.onSurface,
+                ),
               ),
             ),
           ),
-        ),
-        SizedBox(
-          height: 220.0,
-          child: ListView.separated(
-            scrollDirection: .horizontal,
-            padding: .fromLTRB(
-              padding.left + 8.0,
-              0.0,
-              padding.right + 8.0,
-              0.0,
-            ),
-            itemCount: app.screenshotCount,
-            separatorBuilder: (_, _) => const SizedBox(width: 8.0),
-            itemBuilder: (context, index) => _ScreenshotPreviewCard(
-              app: app,
-              index: index,
-              onTap: () => _openScreenshots(index),
+          SizedBox(
+            height: 220.0,
+            child: ListView.separated(
+              scrollDirection: .horizontal,
+              padding: .fromLTRB(
+                padding.left + 8.0,
+                0.0,
+                padding.right + 8.0,
+                0.0,
+              ),
+              itemCount: app.screenshotCount,
+              separatorBuilder: (_, _) => const SizedBox(width: 8.0),
+              itemBuilder: (context, index) => _ScreenshotPreviewCard(
+                app: app,
+                index: index,
+                onTap: () => _openScreenshots(index),
+              ),
             ),
           ),
-        ),
+          const SizedBox(height: 16.0),
+        ],
         Padding(
           padding: .fromLTRB(
             padding.left + 8.0,
-            16.0,
+            0.0,
             padding.right + 8.0,
             16.0,
           ),
@@ -2082,6 +3259,12 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                     ),
                   ),
                   Text(
+                    app.shortDescription,
+                    style: typescaleTheme.bodyLarge.toTextStyle(
+                      color: colorTheme.onSurface,
+                    ),
+                  ),
+                  Text(
                     app.fullDescription,
                     style: typescaleTheme.bodyMedium.toTextStyle(
                       color: colorTheme.onSurfaceVariant,
@@ -2094,44 +3277,161 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
         ),
         Padding(
           padding: .fromLTRB(
-            padding.left + 16.0,
+            padding.left + 8.0,
             0.0,
-            padding.right + 16.0,
-            12.0,
+            padding.right + 8.0,
+            16.0,
           ),
-          child: Skeleton.keep(
-            child: Text(
-              "Similar apps",
-              style: typescaleTheme.titleMediumEmphasized.toTextStyle(
-                color: colorTheme.onSurface,
+          child: Surface(
+            clipBehavior: .antiAlias,
+            shape: shapeTheme.applyCorner(corner: shapeTheme.cornerLarge),
+            color: colorTheme.surface,
+            child: Padding(
+              padding: const .all(16.0),
+              child: Flex.vertical(
+                crossAxisAlignment: .start,
+                spacing: 10.0,
+                children: [
+                  Skeleton.keep(
+                    child: Text(
+                      "App info & builds",
+                      style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                        color: colorTheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  _DetailInfoRow(label: "Package", value: app.packageName),
+                  _DetailInfoRow(label: "Category", value: category.name),
+                  _DetailInfoRow(
+                    label: "Age rating",
+                    value: app.ageRatingLabel,
+                  ),
+                  if (activeBuild != null) ...[
+                    _DetailInfoRow(
+                      label: "Version",
+                      value:
+                          "${activeBuild.versionName} (${activeBuild.versionCode})",
+                    ),
+                    _DetailInfoRow(
+                      label: "Architecture",
+                      value: activeBuild.architecture,
+                    ),
+                    _DetailInfoRow(
+                      label: "APK file",
+                      value: activeBuild.fileName,
+                    ),
+                    _DetailInfoRow(
+                      label: "Download size",
+                      value: _formatBytes(activeBuild.sizeInBytes),
+                    ),
+                    _DetailInfoRow(
+                      label: "Released",
+                      value: _formatReleaseDate(activeBuild.createdAt),
+                    ),
+                  ] else
+                    Text(
+                      "No compatible APK builds available for this device.",
+                      style: typescaleTheme.bodyMedium.toTextStyle(
+                        color: colorTheme.error,
+                      ),
+                    ),
+                  if (_latestBuilds.length > 1) ...[
+                    const SizedBox(height: 4.0),
+                    Skeleton.keep(
+                      child: Text(
+                        "Available architectures",
+                        style: typescaleTheme.labelLarge.toTextStyle(
+                          color: colorTheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    Wrap(
+                      spacing: 8.0,
+                      runSpacing: 8.0,
+                      children: [
+                        for (final build in _latestBuilds)
+                          SizedTouchTarget(
+                            minimumSize: const .square(48.0),
+                            child: FilledButton(
+                              style: LegacyThemeFactory.createButtonStyle(
+                                colorTheme: colorTheme,
+                                elevationTheme: elevationTheme,
+                                shapeTheme: shapeTheme,
+                                stateTheme: stateTheme,
+                                typescaleTheme: typescaleTheme,
+                                size: .extraSmall,
+                                shape: .round,
+                                color: build.id == activeBuild?.id
+                                    ? .tonal
+                                    : .outlined,
+                                isSelected: build.id == activeBuild?.id,
+                                selectedShape: .round,
+                                selectedContainerColor:
+                                    colorTheme.secondaryContainer,
+                                selectedContentColor:
+                                    colorTheme.onSecondaryContainer,
+                                tapTargetSize: .shrinkWrap,
+                              ),
+                              onPressed: () =>
+                                  setState(() => _selectedBuild = build),
+                              child: Text(
+                                build.id == _recommendedBuild?.id
+                                    ? "${build.architecture} (Recommended)"
+                                    : build.architecture,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
         ),
-        Padding(
-          padding: .only(bottom: padding.bottom + 24.0),
-          child: SizedBox(
-            height: 196.0,
-            child: ListView.separated(
-              scrollDirection: .horizontal,
-              padding: .fromLTRB(
-                padding.left + 8.0,
-                0.0,
-                padding.right + 8.0,
-                0.0,
+        if (similarApps.isNotEmpty) ...[
+          Padding(
+            padding: .fromLTRB(
+              padding.left + 16.0,
+              0.0,
+              padding.right + 16.0,
+              12.0,
+            ),
+            child: Skeleton.keep(
+              child: Text(
+                "Similar apps",
+                style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                  color: colorTheme.onSurface,
+                ),
               ),
-              itemCount: similarApps.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8.0),
-              itemBuilder: (context, index) {
-                final similar = similarApps[index];
-                return _SimilarAppCard(
-                  app: similar,
-                  onTap: () => _openSimilarApp(similar),
-                );
-              },
             ),
           ),
-        ),
+          Padding(
+            padding: .only(bottom: padding.bottom + 24.0),
+            child: SizedBox(
+              height: 196.0,
+              child: ListView.separated(
+                scrollDirection: .horizontal,
+                padding: .fromLTRB(
+                  padding.left + 8.0,
+                  0.0,
+                  padding.right + 8.0,
+                  0.0,
+                ),
+                itemCount: similarApps.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8.0),
+                itemBuilder: (context, index) {
+                  final similar = similarApps[index];
+                  return _SimilarAppCard(
+                    app: similar,
+                    onTap: () => _openSimilarApp(similar),
+                  );
+                },
+              ),
+            ),
+          ),
+        ] else
+          SizedBox(height: padding.bottom + 8.0),
       ],
     );
 
@@ -2160,6 +3460,18 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                 actions: [
                   _ScreenStateMenu(
                     current: _screenState,
+                    states: const [.content, .loading, .error],
+                    extraActions: [
+                      (
+                        label: "Simulate install failure",
+                        icon: MaterialSymbols.warning_rounded,
+                        onPressed: () => _InstallStoreScope.of(context)
+                            .simulateFailure(
+                              app.packageName,
+                              "Download failed: network connection interrupted.",
+                            ),
+                      ),
+                    ],
                     onChanged: (state) => setState(() => _screenState = state),
                   ),
                 ],
@@ -2175,7 +3487,7 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
                   ),
                 ),
               ],
-              .content || .loading => [
+              .content || .loading || .empty || .paginationError => [
                 ListenableBuilder(
                   listenable: controller,
                   builder: (context, _) => SliverSkeletonizer(
@@ -2189,6 +3501,42 @@ class _AppDetailScreenState extends State<AppDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class const _DetailInfoRow({
+  required final String label,
+  required final String value,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return Flex.horizontal(
+      crossAxisAlignment: .start,
+      spacing: 12.0,
+      children: [
+        SizedBox(
+          width: 112.0,
+          child: Skeleton.keep(
+            child: Text(
+              label,
+              style: typescaleTheme.bodySmall.toTextStyle(
+                color: colorTheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+        Flexible.tight(
+          child: Text(
+            value,
+            style: typescaleTheme.bodyMedium.toTextStyle(
+              color: colorTheme.onSurface,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -2279,7 +3627,6 @@ class const _SimilarAppCard({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final category = _categoryBySlug(app.categorySlug);
     final colorTheme = ColorTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
     final stateTheme = StateTheme.of(context);
@@ -2314,7 +3661,7 @@ class const _SimilarAppCard({
                   overflow: .ellipsis,
                 ),
                 Text(
-                  category.name,
+                  app.developer,
                   style: typescaleTheme.labelSmall.toTextStyle(
                     color: colorTheme.onSurfaceVariant,
                   ),
@@ -2602,7 +3949,7 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
 }
 
 // ---------------------------------------------------------------------------
-// Reusable UI components (App icon + 5-state Download/Install button)
+// Reusable UI components (App icon fallback + 7-state Download/Install button)
 // ---------------------------------------------------------------------------
 
 class const _AppIconTile({
@@ -2611,6 +3958,7 @@ class const _AppIconTile({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
     final corner = size >= 72.0
         ? shapeTheme.cornerLarge
@@ -2621,13 +3969,13 @@ class const _AppIconTile({
         child: Surface(
           clipBehavior: .antiAlias,
           shape: shapeTheme.applyCorner(corner: corner),
-          color: app.color,
+          color: app.hasIcon ? app.color : colorTheme.surfaceContainerHigh,
           child: Align.center(
             child: Icon(
-              app.icon,
+              app.hasIcon ? app.icon : MaterialSymbols.android_rounded,
               size: size * 0.52,
               opticalSize: (size * 0.52).clamp(20.0, 48.0),
-              color: Colors.white,
+              color: app.hasIcon ? Colors.white : colorTheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -2638,10 +3986,9 @@ class const _AppIconTile({
 
 class const _InstallActionButton({
   required final PrototypeAppItem app,
+  final PrototypeAppBuild? selectedBuild,
   required final bool compact,
 }) extends StatelessWidget {
-  void _openApp() => Toast.show("Opening ${app.name}...", cancelCurrent: true);
-
   @override
   Widget build(BuildContext context) {
     final colorTheme = ColorTheme.of(context);
@@ -2650,11 +3997,15 @@ class const _InstallActionButton({
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
     final store = _InstallStoreScope.of(context);
-    final status = store.statusOf(app.id);
+    final status = store.statusOf(app.packageName);
+    final targetBuild = selectedBuild ?? _recommendedBuildForApp(app.id);
 
     ButtonStyle buttonStyle({
       required ButtonColor color,
       ButtonSize size = .small,
+      Color? containerColor,
+      Color? contentColor,
+      Color? outlineColor,
     }) => LegacyThemeFactory.createButtonStyle(
       colorTheme: colorTheme,
       elevationTheme: elevationTheme,
@@ -2663,6 +4014,9 @@ class const _InstallActionButton({
       typescaleTheme: typescaleTheme,
       size: size,
       color: color,
+      containerColor: containerColor,
+      contentColor: contentColor,
+      outlineColor: outlineColor,
       tapTargetSize: .shrinkWrap,
     );
 
@@ -2670,55 +4024,120 @@ class const _InstallActionButton({
       return SizedTouchTarget(
         minimumSize: const .square(48.0),
         child: switch (status) {
-          .notInstalled => FilledButton(
+          _InstallNotInstalled() => FilledButton(
             style: buttonStyle(color: .tonal),
-            onPressed: () => store.startDownload(app.id),
-            child: const Text("Download"),
+            onPressed: targetBuild != null
+                ? () => store.startDownload(app, build: targetBuild)
+                : null,
+            child: Text(targetBuild != null ? "Download" : "Unavailable"),
           ),
-          .downloading => OutlinedButton(
+          _InstallDownloading(:final progress) => OutlinedButton(
             style: buttonStyle(color: .outlined),
-            onPressed: () => store.cancelDownload(app.id),
-            child: const Text("Cancel"),
+            onPressed: () => store.cancelDownload(app.packageName),
+            child: Flex.horizontal(
+              mainAxisSize: .min,
+              spacing: 6.0,
+              children: [
+                SizedBox.square(
+                  dimension: 14.0,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 2.0,
+                    color: colorTheme.primary,
+                  ),
+                ),
+                const Text("Cancel"),
+              ],
+            ),
           ),
-          .downloaded => FilledButton(
+          _InstallDownloaded() => FilledButton(
             style: buttonStyle(color: .filled),
-            onPressed: () => store.install(app.id),
+            onPressed: () => store.install(app, build: targetBuild),
             child: const Text("Install"),
           ),
-          .installed => OutlinedButton(
+          _InstallInstalling(:final progress) => FilledButton(
+            style: buttonStyle(color: .tonal),
+            onPressed: null,
+            child: Flex.horizontal(
+              mainAxisSize: .min,
+              spacing: 6.0,
+              children: [
+                SizedBox.square(
+                  dimension: 14.0,
+                  child: CircularProgressIndicator(
+                    value: progress,
+                    strokeWidth: 2.0,
+                    color: colorTheme.onSurfaceVariant,
+                  ),
+                ),
+                const Text("Installing"),
+              ],
+            ),
+          ),
+          _InstallInstalled() => OutlinedButton(
             style: buttonStyle(color: .outlined),
-            onPressed: _openApp,
+            onPressed: () => store.openApp(app),
             child: const Text("Open"),
+          ),
+          _InstallUninstalling() => OutlinedButton(
+            style: buttonStyle(color: .outlined),
+            onPressed: null,
+            child: Flex.horizontal(
+              mainAxisSize: .min,
+              spacing: 6.0,
+              children: [
+                SizedBox.square(
+                  dimension: 14.0,
+                  child: CircularProgressIndicator(
+                    value: null,
+                    strokeWidth: 2.0,
+                    color: colorTheme.onSurfaceVariant,
+                  ),
+                ),
+                const Text("Removing"),
+              ],
+            ),
+          ),
+          _InstallFailed() => FilledButton(
+            style: buttonStyle(
+              color: .tonal,
+              containerColor: colorTheme.errorContainer,
+              contentColor: colorTheme.onErrorContainer,
+            ),
+            onPressed: () => store.startDownload(app, build: targetBuild),
+            child: const Text("Retry"),
           ),
         },
       );
     }
 
     return switch (status) {
-      .notInstalled => SizedTouchTarget(
+      _InstallNotInstalled() => SizedTouchTarget(
         minimumSize: const .square(48.0),
         child: FilledButton(
           style: buttonStyle(color: .filled, size: .medium),
-          onPressed: () => store.startDownload(app.id),
-          child: const Flex.horizontal(
+          onPressed: targetBuild != null
+              ? () => store.startDownload(app, build: targetBuild)
+              : null,
+          child: Flex.horizontal(
             mainAxisSize: .min,
             spacing: 8.0,
             children: [
-              Icon(
+              const Icon(
                 MaterialSymbols.download_rounded,
                 size: 20.0,
                 opticalSize: 20.0,
               ),
-              Text("Download"),
+              Text(targetBuild != null ? "Download" : "No compatible build"),
             ],
           ),
         ),
       ),
-      .downloading => SizedTouchTarget(
+      _InstallDownloading(:final progress) => SizedTouchTarget(
         minimumSize: const .square(48.0),
         child: OutlinedButton(
           style: buttonStyle(color: .outlined, size: .medium),
-          onPressed: () => store.cancelDownload(app.id),
+          onPressed: () => store.cancelDownload(app.packageName),
           child: Flex.horizontal(
             mainAxisSize: .min,
             spacing: 10.0,
@@ -2726,21 +4145,25 @@ class const _InstallActionButton({
               SizedBox.square(
                 dimension: 18.0,
                 child: CircularProgressIndicator(
-                  value: null,
+                  value: progress,
                   strokeWidth: 2.0,
-                  color: colorTheme.onSurfaceVariant,
+                  color: colorTheme.primary,
                 ),
               ),
-              const Text("Cancel"),
+              Text(
+                progress != null
+                    ? "Cancel (${(progress * 100).round()}%)"
+                    : "Cancel",
+              ),
             ],
           ),
         ),
       ),
-      .downloaded => SizedTouchTarget(
+      _InstallDownloaded() => SizedTouchTarget(
         minimumSize: const .square(48.0),
         child: FilledButton(
           style: buttonStyle(color: .filled, size: .medium),
-          onPressed: () => store.install(app.id),
+          onPressed: () => store.install(app, build: targetBuild),
           child: const Flex.horizontal(
             mainAxisSize: .min,
             spacing: 8.0,
@@ -2755,27 +4178,131 @@ class const _InstallActionButton({
           ),
         ),
       ),
-      .installed => Flex.horizontal(
-        spacing: 12.0,
+      _InstallInstalling(:final progress) => SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: FilledButton(
+          style: buttonStyle(color: .tonal, size: .medium),
+          onPressed: null,
+          child: Flex.horizontal(
+            mainAxisSize: .min,
+            spacing: 10.0,
+            children: [
+              SizedBox.square(
+                dimension: 18.0,
+                child: CircularProgressIndicator(
+                  value: progress,
+                  strokeWidth: 2.0,
+                  color: colorTheme.onSurfaceVariant,
+                ),
+              ),
+              const Text("Installing..."),
+            ],
+          ),
+        ),
+      ),
+      _InstallInstalled(:final installedVersionName) => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 8.0,
         children: [
-          Flexible.tight(
-            child: SizedTouchTarget(
-              minimumSize: const .square(48.0),
-              child: OutlinedButton(
-                style: buttonStyle(color: .outlined, size: .medium),
-                onPressed: () => store.uninstall(app.id),
-                child: const Text("Uninstall"),
+          Flex.horizontal(
+            spacing: 12.0,
+            children: [
+              Flexible.tight(
+                child: SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: OutlinedButton(
+                    style: buttonStyle(color: .outlined, size: .medium),
+                    onPressed: () => store.uninstall(app.packageName),
+                    child: const Text("Uninstall"),
+                  ),
+                ),
+              ),
+              Flexible.tight(
+                child: SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: FilledButton(
+                    style: buttonStyle(color: .filled, size: .medium),
+                    onPressed: () => store.openApp(app),
+                    child: const Text("Open"),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (installedVersionName != null)
+            Text(
+              "Installed version: v$installedVersionName",
+              style: typescaleTheme.labelSmall.toTextStyle(
+                color: colorTheme.onSurfaceVariant,
+              ),
+              textAlign: .center,
+            ),
+        ],
+      ),
+      _InstallUninstalling() => SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: OutlinedButton(
+          style: buttonStyle(color: .outlined, size: .medium),
+          onPressed: null,
+          child: Flex.horizontal(
+            mainAxisSize: .min,
+            spacing: 10.0,
+            children: [
+              SizedBox.square(
+                dimension: 18.0,
+                child: CircularProgressIndicator(
+                  value: null,
+                  strokeWidth: 2.0,
+                  color: colorTheme.onSurfaceVariant,
+                ),
+              ),
+              const Text("Uninstalling..."),
+            ],
+          ),
+        ),
+      ),
+      _InstallFailed(:final message) => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 8.0,
+        children: [
+          Surface(
+            clipBehavior: .antiAlias,
+            shape: shapeTheme.applyCorner(corner: shapeTheme.cornerMedium),
+            color: colorTheme.errorContainer,
+            child: Padding(
+              padding: const .symmetric(horizontal: 12.0, vertical: 8.0),
+              child: Flex.horizontal(
+                spacing: 8.0,
+                children: [
+                  Icon(
+                    MaterialSymbols.error_rounded,
+                    size: 18.0,
+                    opticalSize: 20.0,
+                    color: colorTheme.onErrorContainer,
+                  ),
+                  Flexible.tight(
+                    child: Text(
+                      message,
+                      style: typescaleTheme.bodySmall.toTextStyle(
+                        color: colorTheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-          Flexible.tight(
-            child: SizedTouchTarget(
-              minimumSize: const .square(48.0),
-              child: FilledButton(
-                style: buttonStyle(color: .filled, size: .medium),
-                onPressed: _openApp,
-                child: const Text("Open"),
+          SizedTouchTarget(
+            minimumSize: const .square(48.0),
+            child: FilledButton(
+              style: buttonStyle(
+                color: .tonal,
+                size: .medium,
+                containerColor: colorTheme.errorContainer,
+                contentColor: colorTheme.onErrorContainer,
               ),
+              onPressed: () => store.startDownload(app, build: targetBuild),
+              child: const Text("Retry Download"),
             ),
           ),
         ],
