@@ -12,100 +12,86 @@ class App extends StatefulWidget {
 }
 
 class _AppState extends State<App> {
-  SingleChildWidget _buildTypefaceTheme(BuildContext context) =>
-      TypefaceTheme.mergeWithData(data: _typography.typeface);
-
-  List<SingleChildWidget> _buildReferenceThemes(BuildContext context) => [
-    _buildTypefaceTheme(context),
-  ];
-
-  SingleChildWidget _buildColorTheme(BuildContext context) =>
-      SingleChildBuilder(
-        builder: (_, child) {
-          final brightness = MediaQuery.platformBrightnessOf(context);
-          final highContrast = MediaQuery.highContrastOf(context);
-          final contrastLevel = highContrast ? 1.0 : 0.0;
-
-          final colorTheme = DynamicColor.dynamicColorSchemeWithFallback(
-            .withDefaults(
-              sourceColor: .fromArgb(0xFF0277FF),
-              isDark: brightness == .dark,
-              contrastLevel: contrastLevel,
-              variant: _variant,
-              platform: _platform,
-              specVersion: _specVersion,
-            ),
-          ).toColorTheme();
-
-          return ColorTheme.replaceWithData(
-            data: colorTheme,
-            child: child ?? const SizedBox.shrink(),
-          );
-        },
+  Widget _buildTypefaceTheme(BuildContext context, Widget child) =>
+      TypefaceTheme.replaceWithData(
+        data: TypefaceThemeData.defaults(overrides: _typography.typeface),
+        child: child,
       );
 
-  SingleChildWidget _buildSpringTheme(BuildContext context) =>
-      SingleChildBuilder(
-        builder: (context, child) => SpringTheme(
-          data: const .defaultsExpressive(),
-          child: child ?? const SizedBox.shrink(),
-        ),
+  Widget _buildReferenceThemes(BuildContext context, Widget child) =>
+      CombiningBuilder(
+        useOuterContext: true,
+        builders: [_buildTypefaceTheme],
+        child: child,
       );
 
-  SingleChildWidget _buildTypescaleTheme(BuildContext context) =>
-      TypescaleTheme.mergeWithData(data: _typography.typescale);
+  Widget _buildColorTheme(BuildContext context, Widget child) {
+    final brightness = MediaQuery.platformBrightnessOf(context);
+    final highContrast = MediaQuery.highContrastOf(context);
+    final contrastLevel = highContrast ? 1.0 : 0.0;
 
-  List<SingleChildWidget> _buildSystemThemes(BuildContext context) => [
-    _buildColorTheme(context),
-    _buildSpringTheme(context),
-    _buildTypescaleTheme(context),
-    // const MeasurementTheme.mergeWithData(data: .from(space100: 4.0)),
-    // const ShapeTheme.mergeWithData(data: .from(cornerFamily: .cut)),
-  ];
+    final colorTheme = DynamicColor.dynamicColorSchemeWithFallback(
+      .withDefaults(
+        sourceColor: .fromArgb(0xFF0277FF),
+        isDark: brightness == .dark,
+        contrastLevel: contrastLevel,
+        variant: _variant,
+        platform: _platform,
+        specVersion: _specVersion,
+      ),
+    ).toColorTheme();
 
-  List<SingleChildWidget> _buildComponentThemes(BuildContext context) => [];
+    return ColorTheme.replaceWithData(data: colorTheme, child: child);
+  }
 
-  List<SingleChildWidget> _buildLegacyThemes(BuildContext context) {
+  Widget _buildSpringTheme(BuildContext context, Widget child) =>
+      SpringTheme(data: const .defaultsExpressive(), child: child);
+
+  Widget _buildTypescaleTheme(BuildContext context, Widget child) =>
+      TypescaleTheme.replaceWithData(
+        data: .defaultsOf(context, overrides: _typography.typescale),
+        child: child,
+      );
+
+  Widget _buildSystemThemes(BuildContext context, Widget child) =>
+      CombiningBuilder(
+        useOuterContext: true,
+        builders: [_buildColorTheme, _buildSpringTheme, _buildTypescaleTheme],
+        child: child,
+      );
+
+  Widget _buildComponentThemes(BuildContext context, Widget child) =>
+      CombiningBuilder(useOuterContext: true, builders: const [], child: child);
+
+  Widget _buildLegacyThemes(BuildContext context, Widget child) {
     final colorTheme = ColorTheme.of(context);
     final elevationTheme = ElevationTheme.of(context);
     final shapeTheme = ShapeTheme.of(context);
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
-    return [
-      SingleChildBuilder(
-        builder: (context, child) => Theme(
-          data: LegacyThemeFactory.createTheme(
-            colorTheme: colorTheme,
-            elevationTheme: elevationTheme,
-            shapeTheme: shapeTheme,
-            stateTheme: stateTheme,
-            typescaleTheme: typescaleTheme,
-            scaffoldBackgroundColor: colorTheme.surfaceContainer,
-          ),
-          child: child ?? const SizedBox.shrink(),
-        ),
+    return Theme(
+      data: LegacyThemeFactory.createTheme(
+        colorTheme: colorTheme,
+        elevationTheme: elevationTheme,
+        shapeTheme: shapeTheme,
+        stateTheme: stateTheme,
+        typescaleTheme: typescaleTheme,
+        scaffoldBackgroundColor: colorTheme.surfaceContainer,
       ),
-    ];
+      child: child,
+    );
   }
 
-  Widget _buildThemes(BuildContext context, Widget child) {
-    final builders = <List<SingleChildWidget> Function(BuildContext context)>[
+  Widget _buildThemes(BuildContext context, Widget child) => CombiningBuilder(
+    useOuterContext: false,
+    builders: [
       _buildReferenceThemes,
       _buildSystemThemes,
       _buildComponentThemes,
       _buildLegacyThemes,
-    ];
-    return Nested(
-      children: [
-        for (final builder in builders)
-          SingleChildBuilder(
-            builder: (context, child) =>
-                Nested(children: builder(context), child: child),
-          ),
-      ],
-      child: child,
-    );
-  }
+    ],
+    child: child,
+  );
 
   Widget _buildNavigatorWrapper(BuildContext context, Widget? child) {
     if (child == null) return const SizedBox.shrink();
