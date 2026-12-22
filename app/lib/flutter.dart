@@ -91,13 +91,20 @@ export 'package:material/material.dart'
 export 'package:linked_layouts/linked_layouts.dart';
 export 'package:touch_targets/touch_targets.dart';
 
-// Adjacent libraries
-
+// Icons
+export 'src/icons/google_symbols/arrow_back.dart';
+export 'src/icons/google_symbols/check.dart';
+export 'src/icons/google_symbols/chevron_forward.dart';
+export 'src/icons/google_symbols/close.dart';
 export 'src/icons/google_symbols/more_vert.dart';
 export 'src/icons/google_symbols/search_spark.dart';
+export 'src/icons/google_symbols/search.dart';
+
+// Theme
 export 'src/theme/dynamic_color.dart';
 export 'src/theme/legacy.dart';
 export 'src/theme/typography.dart';
+
 export 'src/app_bar_with_search.dart';
 export 'src/predictive_back_gesture_detector.dart';
 export 'src/pull_to_refresh.dart';
