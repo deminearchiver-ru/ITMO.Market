@@ -6,12 +6,11 @@ import 'package:app/prototype/config/backend_install_coordinator.dart';
 import 'package:app/repositories/repositories.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-class BackendDependencyScope extends StatefulWidget {
-  const new({super.key, required this.baseUri, required this.child});
-
-  final Uri baseUri;
-  final Widget child;
-
+class const BackendDependencyScope({
+  super.key,
+  required final Uri baseUri,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<BackendDependencyScope> createState() =>
       _BackendDependencyScopeState();

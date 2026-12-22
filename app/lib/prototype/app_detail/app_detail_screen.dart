@@ -5,16 +5,16 @@ import 'package:app/prototype/app_detail/poc_app_detail_screen.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/poc/poc.dart';
 
-class AppDetailScreen extends StatelessWidget {
-  const new({super.key, this.app, this.backendApp, this.backendAppId})
-    : assert(
-        app != null || backendApp != null || backendAppId != null,
-        "Either app, backendApp, or backendAppId must be provided.",
-      );
-
-  final PrototypeAppItem? app;
-  final AppInfo? backendApp;
-  final String? backendAppId;
+class const AppDetailScreen({
+  super.key,
+  final PrototypeAppItem? app,
+  final AppInfo? backendApp,
+  final String? backendAppId,
+}) extends StatelessWidget {
+  this : assert(
+           app != null || backendApp != null || backendAppId != null,
+           "Either app, backendApp, or backendAppId must be provided.",
+         );
 
   @override
   Widget build(BuildContext context) =>

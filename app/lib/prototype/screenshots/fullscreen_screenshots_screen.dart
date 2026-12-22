@@ -2,12 +2,11 @@ import 'package:app/flutter.dart';
 import 'package:app/prototype/shared/shared.dart';
 import 'package:app/prototype/view_models/view_models.dart';
 
-class FullscreenScreenshotsScreen extends StatefulWidget {
-  const new({super.key, required this.screenshots, required this.initialIndex});
-
-  final List<PrototypeScreenshot> screenshots;
-  final int initialIndex;
-
+class const FullscreenScreenshotsScreen({
+  super.key,
+  required final List<PrototypeScreenshot> screenshots,
+  required final int initialIndex,
+}) extends StatefulWidget {
   @override
   State<FullscreenScreenshotsScreen> createState() =>
       _FullscreenScreenshotsScreenState();
@@ -121,11 +120,9 @@ class _FullscreenScreenshotsScreenState
   }
 }
 
-class _ZoomableScreenshotPage extends StatefulWidget {
-  const new({required this.screenshot});
-
-  final PrototypeScreenshot screenshot;
-
+class const _ZoomableScreenshotPage({
+  required final PrototypeScreenshot screenshot,
+}) extends StatefulWidget {
   @override
   State<_ZoomableScreenshotPage> createState() =>
       _ZoomableScreenshotPageState();

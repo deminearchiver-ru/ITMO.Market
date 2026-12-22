@@ -310,8 +310,11 @@ class InstallStore extends ChangeNotifier {
   }
 }
 
-class InstallStoreScope extends InheritedNotifier<InstallStore> {
-  const new({super.key, required super.notifier, required super.child});
+class const InstallStoreScope({
+  super.key,
+  required super.notifier,
+  required super.child,
+}) extends InheritedNotifier<InstallStore> {
 
   static InstallStore of(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<InstallStoreScope>()!

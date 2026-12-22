@@ -82,9 +82,7 @@ class const _CategoryListSliver({
   }
 }
 
-class _PocCategoriesScreen extends StatefulWidget {
-  const new();
-
+class const _PocCategoriesScreen() extends StatefulWidget {
   @override
   State<_PocCategoriesScreen> createState() => _PocCategoriesScreenState();
 }
@@ -197,9 +195,7 @@ class _PocCategoriesScreenState extends State<_PocCategoriesScreen> {
   }
 }
 
-class _BackendCategoriesScreen extends StatefulWidget {
-  const new();
-
+class const _BackendCategoriesScreen() extends StatefulWidget {
   @override
   State<_BackendCategoriesScreen> createState() =>
       _BackendCategoriesScreenState();

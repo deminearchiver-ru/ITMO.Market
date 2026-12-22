@@ -144,9 +144,11 @@ class BackendInstallCoordinatorController extends ChangeNotifier {
   }
 }
 
-class BackendInstallCoordinatorScope
-    extends InheritedNotifier<BackendInstallCoordinatorController> {
-  const new({super.key, required super.notifier, required super.child});
+class const BackendInstallCoordinatorScope({
+  super.key,
+  required super.notifier,
+  required super.child,
+}) extends InheritedNotifier<BackendInstallCoordinatorController> {
 
   static BackendInstallCoordinatorController of(
     BuildContext context,
@@ -155,11 +157,10 @@ class BackendInstallCoordinatorScope
       .notifier!;
 }
 
-class BackendInstallCoordinator extends StatefulWidget {
-  const new({super.key, required this.child});
-
-  final Widget child;
-
+class const BackendInstallCoordinator({
+  super.key,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<BackendInstallCoordinator> createState() =>
       _BackendInstallCoordinatorState();

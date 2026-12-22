@@ -19,11 +19,8 @@ class const BackendAppSearchScreen({super.key, final AppCategory? category})
   );
 }
 
-class _BackendAppSearchView extends StatefulWidget {
-  const new({this.category});
-
-  final AppCategory? category;
-
+class const _BackendAppSearchView({final AppCategory? category})
+    extends StatefulWidget {
   @override
   State<_BackendAppSearchView> createState() => _BackendAppSearchViewState();
 }

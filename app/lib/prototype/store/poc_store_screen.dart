@@ -9,11 +9,8 @@ import 'package:app/prototype/search/search.dart';
 import 'package:app/prototype/shared/shared.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class PocStoreScreen extends StatefulWidget {
-  const new({super.key, this.category});
-
-  final PrototypeCategory? category;
-
+class const PocStoreScreen({super.key, final PrototypeCategory? category})
+    extends StatefulWidget {
   @override
   State<PocStoreScreen> createState() => _PocStoreScreenState();
 }

@@ -8,11 +8,10 @@ import 'package:app/prototype/shared/shared.dart';
 import 'package:app/prototype/view_models/view_models.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class PocAppDetailScreen extends StatefulWidget {
-  const new({super.key, required this.app});
-
-  final PrototypeAppItem app;
-
+class const PocAppDetailScreen({
+  super.key,
+  required final PrototypeAppItem app,
+}) extends StatefulWidget {
   @override
   State<PocAppDetailScreen> createState() => _PocAppDetailScreenState();
 }

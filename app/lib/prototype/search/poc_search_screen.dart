@@ -6,11 +6,10 @@ import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/search/search_widgets.dart';
 import 'package:app/prototype/shared/shared.dart';
 
-class PocAppSearchScreen extends StatefulWidget {
-  const new({super.key, this.category});
-
-  final PrototypeCategory? category;
-
+class const PocAppSearchScreen({
+  super.key,
+  final PrototypeCategory? category,
+}) extends StatefulWidget {
   @override
   State<PocAppSearchScreen> createState() => _PocAppSearchScreenState();
 }

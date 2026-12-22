@@ -163,11 +163,8 @@ Future<void> showServerUrlDialog(BuildContext context) async {
   }
 }
 
-class _ServerUrlDialog extends StatefulWidget {
-  const new({required this.initialUri});
-
-  final Uri initialUri;
-
+class const _ServerUrlDialog({required final Uri initialUri})
+    extends StatefulWidget {
   @override
   State<_ServerUrlDialog> createState() => _ServerUrlDialogState();
 }

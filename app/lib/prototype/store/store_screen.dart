@@ -5,11 +5,11 @@ import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/store/backend_store_screen.dart';
 import 'package:app/prototype/store/poc_store_screen.dart';
 
-class StoreScreen extends StatelessWidget {
-  const new({super.key, this.category, this.backendCategory});
-
-  final PrototypeCategory? category;
-  final AppCategory? backendCategory;
+class const StoreScreen({
+  super.key,
+  final PrototypeCategory? category,
+  final AppCategory? backendCategory,
+}) extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>

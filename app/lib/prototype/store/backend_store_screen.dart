@@ -25,11 +25,8 @@ class const BackendStoreScreen({super.key, final AppCategory? category})
   );
 }
 
-class _BackendStoreView extends StatefulWidget {
-  const new({this.category});
-
-  final AppCategory? category;
-
+class const _BackendStoreView({final AppCategory? category})
+    extends StatefulWidget {
   @override
   State<_BackendStoreView> createState() => _BackendStoreViewState();
 }

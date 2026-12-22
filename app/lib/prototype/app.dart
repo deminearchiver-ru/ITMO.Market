@@ -6,9 +6,7 @@ import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/store/store.dart';
 import 'package:flutter/gestures.dart';
 
-class PrototypeApp extends StatefulWidget {
-  const new({super.key});
-
+class const PrototypeApp({super.key}) extends StatefulWidget {
   @override
   State<PrototypeApp> createState() => _PrototypeAppState();
 }

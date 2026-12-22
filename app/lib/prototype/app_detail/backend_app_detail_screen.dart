@@ -35,12 +35,10 @@ class const BackendAppDetailScreen({super.key,
   );
 }
 
-class _BackendAppDetailView extends StatefulWidget {
-  const new({required this.appId, this.initialApp});
-
-  final String appId;
-  final AppInfo? initialApp;
-
+class const _BackendAppDetailView({
+  required final String appId,
+  final AppInfo? initialApp,
+}) extends StatefulWidget {
   @override
   State<_BackendAppDetailView> createState() => _BackendAppDetailViewState();
 }

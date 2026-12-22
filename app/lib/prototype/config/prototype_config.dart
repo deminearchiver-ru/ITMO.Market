@@ -71,9 +71,11 @@ class PrototypeConfigController extends ChangeNotifier {
   }
 }
 
-class PrototypeConfigScope
-    extends InheritedNotifier<PrototypeConfigController> {
-  const new({super.key, required super.notifier, required super.child});
+class const PrototypeConfigScope({
+  super.key,
+  required super.notifier,
+  required super.child,
+}) extends InheritedNotifier<PrototypeConfigController> {
 
   static PrototypeConfigController of(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<PrototypeConfigScope>()!

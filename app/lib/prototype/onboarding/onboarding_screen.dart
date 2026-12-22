@@ -22,9 +22,7 @@ class const OnboardingScreen({super.key}) extends StatelessWidget {
       };
 }
 
-class _PocOnboardingScreen extends StatefulWidget {
-  const new();
-
+class const _PocOnboardingScreen() extends StatefulWidget {
   @override
   State<_PocOnboardingScreen> createState() => _PocOnboardingScreenState();
 }
