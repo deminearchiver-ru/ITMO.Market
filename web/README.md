@@ -1,13 +1,16 @@
-# ITMO.Market Dashboard
+# React + Vite
 
-This workspace will contain the ITMO.Market dashboard in the form a of web app. We are still deciding whether to use Flutter Web or classic Web Technologies (including frameworks) for this part.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-Currently, possible technologies for building this part of ITMO.Market include:
+Currently, two official plugins are available:
 
-- Flutter Web
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-- Plain HTML, CSS & JavaScript (TypeScript).
+## React Compiler
 
-- Solid 2.0 - a well-tested, battle-ready release of the innovative reactive web framework, Solid.js.
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-- React - a classic reactive framework, the most common choice for building web frontends.
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
