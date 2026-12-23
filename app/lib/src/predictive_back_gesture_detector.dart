@@ -46,29 +46,26 @@ class _PredictiveBackGestureDetectorState
   bool get _isEnabled =>
       widget.route.isCurrent && widget.route.popGestureEnabled;
 
-  PredictiveBackPhase _phase = .idle;
-
   PredictiveBackPhase get phase => _phase;
-  set phase(PredictiveBackPhase value) {
+  PredictiveBackPhase _phase = .idle;
+  set phase(PredictiveBackPhase phase) {
     if (_phase != phase && mounted) {
       setState(() => _phase = phase);
     }
   }
 
-  PredictiveBackEvent? _startBackEvent;
-
   /// The back event when the gesture first started.
   PredictiveBackEvent? get startBackEvent => _startBackEvent;
+  PredictiveBackEvent? _startBackEvent;
   set startBackEvent(PredictiveBackEvent? startBackEvent) {
     if (_startBackEvent != startBackEvent && mounted) {
       setState(() => _startBackEvent = startBackEvent);
     }
   }
 
-  PredictiveBackEvent? _currentBackEvent;
-
   /// The most recent back event during the gesture.
   PredictiveBackEvent? get currentBackEvent => _currentBackEvent;
+  PredictiveBackEvent? _currentBackEvent;
   set currentBackEvent(PredictiveBackEvent? currentBackEvent) {
     if (_currentBackEvent != currentBackEvent && mounted) {
       setState(() => _currentBackEvent = currentBackEvent);
@@ -80,9 +77,11 @@ class _PredictiveBackGestureDetectorState
   @override
   bool handleStartBackGesture(PredictiveBackEvent backEvent) {
     phase = .start;
+
     final gestureInProgress = !backEvent.isButtonEvent && _isEnabled;
     if (!gestureInProgress) return false;
-    widget.route.handleStartBackGesture(progress: 1 - backEvent.progress);
+
+    widget.route.handleStartBackGesture(progress: 1.0 - backEvent.progress);
     startBackEvent = currentBackEvent = backEvent;
     return true;
   }
@@ -90,6 +89,7 @@ class _PredictiveBackGestureDetectorState
   @override
   void handleUpdateBackGestureProgress(PredictiveBackEvent backEvent) {
     phase = .update;
+
     widget.route.handleUpdateBackGestureProgress(
       progress: 1.0 - backEvent.progress,
     );
@@ -99,6 +99,7 @@ class _PredictiveBackGestureDetectorState
   @override
   void handleCancelBackGesture() {
     phase = .cancel;
+
     widget.route.handleCancelBackGesture();
     startBackEvent = currentBackEvent = null;
   }
@@ -106,6 +107,7 @@ class _PredictiveBackGestureDetectorState
   @override
   void handleCommitBackGesture() {
     phase = .commit;
+
     widget.route.handleCommitBackGesture();
     startBackEvent = currentBackEvent = null;
   }
