@@ -1,12 +1,25 @@
 targets:
   $default:
+    sources:
+      exclude:
+        - lib/src/icons/**
     builders:
       freezed:
+        # generate_for:
+        #   exclude:
+        #     - lib/src/icons/**
         options:
           map: false
           when: false
       json_serializable:
+        # generate_for:
+        #   exclude:
+        #     - lib/src/icons/**
         options:
           checked: true
           explicit_to_json: true
           field_rename: snake
+      # source_gen:combining_builder:
+      #   generate_for:
+      #     exclude:
+      #       - lib/src/icons/**
