@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   Form,
@@ -25,17 +25,28 @@ import { storeApi } from "../api/client";
 const { Title } = Typography;
 const { TextArea } = Input;
 
-const AGE_RATINGS = [0, 6, 8, 12, 16, 18].map((age) => ({
-  label: `${age}+`,
-  value: age,
-}));
+const AGE_RATINGS = [
+  { label: "0+", value: 0 },
+  { label: "6+", value: 6 },
+  { label: "8+", value: 8 },
+  { label: "12+", value: 12 },
+  { label: "16+", value: 16 },
+  { label: "18+", value: 18 },
+];
 
-const ARCHITECTURES = ["arm64-v8a", "armeabi-v7a", "x86_64", "universal"].map(
-  (arch) => ({
-    label: arch,
-    value: arch,
-  }),
-);
+const ARCHITECTURES = [
+  { label: "arm64-v8a", value: "arm64-v8a" },
+  { label: "armeabi-v7a", value: "armeabi-v7a" },
+  { label: "x86_64", value: "x86_64" },
+  { label: "universal", value: "universal" },
+];
+
+const STATIC_BUILD_COLUMNS = [
+  { title: "Версия", dataIndex: "version_name", key: "version_name" },
+  { title: "Код", dataIndex: "version_code", key: "version_code" },
+  { title: "Архитектура", dataIndex: "architecture", key: "architecture" },
+  { title: "Файл", dataIndex: "filename", key: "filename" },
+];
 
 export default function AppFormPage() {
   const { id } = useParams();
@@ -57,7 +68,7 @@ export default function AppFormPage() {
   const [versionCode, setVersionCode] = useState(1);
   const [architecture, setArchitecture] = useState("arm64-v8a");
 
-  const loadExistingMedia = async (appId) => {
+  const loadExistingMedia = useCallback(async (appId) => {
     try {
       const [screensRes, buildsRes] = await Promise.all([
         storeApi.getScreenshots(appId),
@@ -68,7 +79,103 @@ export default function AppFormPage() {
     } catch {
       message.error("Не удалось загрузить медиафайлы и сборки");
     }
-  };
+  }, []);
+
+  const handleDeleteExistingScreenshot = useCallback(
+    async (index) => {
+      try {
+        await storeApi.deleteScreenshot(id, index);
+        message.success("Скриншот удалён");
+        await loadExistingMedia(id);
+      } catch {
+        message.error("Не удалось удалить скриншот");
+      }
+    },
+    [id, loadExistingMedia],
+  );
+
+  const handleDeleteBuild = useCallback(async (buildId) => {
+    try {
+      await storeApi.deleteBuild(buildId);
+      message.success("Сборка удалена");
+      setBuilds((prev) => prev.filter((b) => b.id !== buildId));
+    } catch {
+      message.error("Не удалось удалить сборку");
+    }
+  }, []);
+
+  const onFinish = useCallback(
+    async (values) => {
+      setSubmitting(true);
+      try {
+        let targetAppId = id;
+
+        if (isEdit) {
+          const { package_name, ...updatePayload } = values;
+          await storeApi.updateApp(id, updatePayload);
+        } else {
+          const res = await storeApi.createApp(values);
+          targetAppId = res.data.id;
+        }
+
+        if (iconFile.length > 0) {
+          await storeApi.uploadIcon(targetAppId, iconFile[0]);
+        }
+
+        for (const file of screenshotFiles) {
+          await storeApi.uploadScreenshot(targetAppId, file);
+        }
+
+        if (apkFile.length > 0) {
+          await storeApi.uploadBuild(targetAppId, {
+            version_name: versionName,
+            version_code: versionCode,
+            architecture,
+            file: apkFile[0],
+          });
+        }
+
+        message.success(
+          isEdit ? "Изменения сохранены" : "Приложение опубликовано",
+        );
+        navigate("/apps");
+      } catch (error) {
+        message.error(error.response?.data?.detail || "Ошибка при сохранении");
+      } finally {
+        setSubmitting(false);
+      }
+    },
+    [
+      id,
+      isEdit,
+      iconFile,
+      screenshotFiles,
+      apkFile,
+      versionName,
+      versionCode,
+      architecture,
+      navigate,
+    ],
+  );
+
+  const buildColumns = useMemo(
+    () => [
+      ...STATIC_BUILD_COLUMNS,
+      {
+        title: "Действия",
+        key: "actions",
+        render: (_, record) => (
+          <Popconfirm
+            title="Удалить сборку?"
+            onConfirm={() => handleDeleteBuild(record.id)}
+          >
+            <Button danger size="small" icon={<DeleteOutlined />} />
+          </Popconfirm>
+        ),
+      },
+    ],
+    [handleDeleteBuild],
+  );
 
   useEffect(() => {
     const loadData = async () => {
@@ -99,93 +206,13 @@ export default function AppFormPage() {
     };
 
     loadData();
-  }, [id, isEdit, form]);
-
-  const onFinish = async (values) => {
-    setSubmitting(true);
-    try {
-      let targetAppId = id;
-
-      if (isEdit) {
-        const { package_name, ...updatePayload } = values;
-        await storeApi.updateApp(id, updatePayload);
-      } else {
-        const res = await storeApi.createApp(values);
-        targetAppId = res.data.id;
-      }
-
-      if (iconFile.length > 0) {
-        await storeApi.uploadIcon(targetAppId, iconFile[0]);
-      }
-
-      for (const file of screenshotFiles) {
-        await storeApi.uploadScreenshot(targetAppId, file);
-      }
-
-      if (apkFile.length > 0) {
-        await storeApi.uploadBuild(targetAppId, {
-          version_name: versionName,
-          version_code: versionCode,
-          architecture,
-          file: apkFile[0],
-        });
-      }
-
-      message.success(
-        isEdit ? "Изменения сохранены" : "Приложение опубликовано",
-      );
-      navigate("/apps");
-    } catch (error) {
-      message.error(error.response?.data?.detail || "Ошибка при сохранении");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDeleteExistingScreenshot = async (index) => {
-    try {
-      await storeApi.deleteScreenshot(id, index);
-      message.success("Скриншот удалён");
-      await loadExistingMedia(id);
-    } catch {
-      message.error("Не удалось удалить скриншот");
-    }
-  };
-
-  const handleDeleteBuild = async (buildId) => {
-    try {
-      await storeApi.deleteBuild(buildId);
-      message.success("Сборка удалена");
-      setBuilds((prev) => prev.filter((b) => b.id !== buildId));
-    } catch {
-      message.error("Не удалось удалить сборку");
-    }
-  };
+  }, [id, isEdit, form, loadExistingMedia]);
 
   if (loading) {
     return (
       <Spin size="large" style={{ display: "block", margin: "60px auto" }} />
     );
   }
-
-  const buildColumns = [
-    { title: "Версия", dataIndex: "version_name", key: "version_name" },
-    { title: "Код", dataIndex: "version_code", key: "version_code" },
-    { title: "Архитектура", dataIndex: "architecture", key: "architecture" },
-    { title: "Файл", dataIndex: "filename", key: "filename" },
-    {
-      title: "Действия",
-      key: "actions",
-      render: (_, record) => (
-        <Popconfirm
-          title="Удалить сборку?"
-          onConfirm={() => handleDeleteBuild(record.id)}
-        >
-          <Button danger size="small" icon={<DeleteOutlined />} />
-        </Popconfirm>
-      ),
-    },
-  ];
 
   return (
     <div style={{ maxWidth: 760 }}>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Table,
@@ -18,6 +18,7 @@ import {
   DeleteOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
+
 import { storeApi } from "../api/client";
 
 const { Title } = Typography;
@@ -30,16 +31,16 @@ export default function AppsListPage() {
   const [selectedCategory, setSelectedCategory] = useState(null);
   const navigate = useNavigate();
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       const response = await storeApi.getCategories();
       setCategories(response.data);
     } catch {
       message.error("Не удалось загрузить категории");
     }
-  };
+  }, []);
 
-  const fetchApps = async () => {
+  const fetchApps = useCallback(async () => {
     setLoading(true);
     try {
       const params = {};
@@ -52,17 +53,9 @@ export default function AppsListPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  useEffect(() => {
-    fetchApps();
   }, [search, selectedCategory]);
 
-  const handleDelete = async (id) => {
+  const handleDelete = useCallback(async (id) => {
     try {
       await storeApi.deleteApp(id);
       message.success("Приложение удалено");
@@ -70,12 +63,23 @@ export default function AppsListPage() {
     } catch {
       message.error("Ошибка при удалении");
     }
-  };
+  }, []);
 
-  const getCategoryName = (categoryId) => {
-    const found = categories.find((c) => c.id === categoryId);
-    return found ? found.name : categoryId;
-  };
+  const getCategoryName = useCallback(
+    (categoryId) => {
+      const found = categories.find((c) => c.id === categoryId);
+      return found ? found.name : categoryId;
+    },
+    [categories],
+  );
+
+  useEffect(() => {
+    fetchCategories();
+  }, [fetchCategories]);
+
+  useEffect(() => {
+    fetchApps();
+  }, [fetchApps]);
 
   const columns = [
     {

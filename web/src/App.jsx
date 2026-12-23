@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
 import LoginPage from "./pages/LoginPage";
 import AdminLayout from "./components/AdminLayout";
 import AppsListPage from "./pages/AppsListPage";

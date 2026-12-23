@@ -13,14 +13,6 @@ export default function AdminLayout() {
     navigate("/login");
   };
 
-  const menuItems = [
-    {
-      key: "/apps",
-      icon: <AppstoreOutlined />,
-      label: "Приложения",
-    },
-  ];
-
   return (
     <Layout style={{ minHeight: "100vh" }}>
       <Sider theme="dark" width={220}>
@@ -33,7 +25,13 @@ export default function AdminLayout() {
           theme="dark"
           mode="inline"
           selectedKeys={["/apps"]}
-          items={menuItems}
+          items={[
+            {
+              key: "/apps",
+              icon: <AppstoreOutlined />,
+              label: "Приложения",
+            },
+          ]}
           onClick={({ key }) => navigate(key)}
         />
       </Sider>
