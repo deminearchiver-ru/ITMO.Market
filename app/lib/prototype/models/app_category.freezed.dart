@@ -14,9 +14,13 @@ part of 'app_category.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$AppCategory {
+mixin _$AppCategory implements DiagnosticableTreeMixin {
 
- String get id; String get name; String get slug; int get appsCount;
+/// Category UUID.
+ String get id;/// Display name shown in the storefront.
+ String get name;/// Unique URL-safe slug passed to `GET /api/v1/apps/?category=<slug>`.
+ String get slug;/// Number of applications currently assigned to this category.
+ int get appsCount;
 /// Create a copy of AppCategory
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,6 +30,13 @@ $AppCategoryCopyWith<AppCategory> get copyWith => _$AppCategoryCopyWithImpl<AppC
   /// Serializes this AppCategory to a JSON map.
   Map<String, dynamic> toJson();
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  final _this = this as AppCategory;
+  properties
+    ..add(DiagnosticsProperty('type', 'AppCategory'))
+    ..add(DiagnosticsProperty('id', _this.id))..add(DiagnosticsProperty('name', _this.name))..add(DiagnosticsProperty('slug', _this.slug))..add(DiagnosticsProperty('appsCount', _this.appsCount));
+}
 
 @override
 bool operator ==(Object other) {
@@ -41,7 +52,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as AppCategory;
   return 'AppCategory(id: ${_this.id}, name: ${_this.name}, slug: ${_this.slug}, appsCount: ${_this.appsCount})';
 }
@@ -88,13 +99,17 @@ as int,
 /// @nodoc
 @JsonSerializable()
 
-class _AppCategory implements AppCategory {
+class _AppCategory with DiagnosticableTreeMixin implements AppCategory {
   const _AppCategory({required this.id, required this.name, required this.slug, required this.appsCount});
   factory _AppCategory.fromJson(Map<String, dynamic> json) => _$AppCategoryFromJson(json);
 
+/// Category UUID.
 @override final  String id;
+/// Display name shown in the storefront.
 @override final  String name;
+/// Unique URL-safe slug passed to `GET /api/v1/apps/?category=<slug>`.
 @override final  String slug;
+/// Number of applications currently assigned to this category.
 @override final  int appsCount;
 
 /// Create a copy of AppCategory
@@ -106,6 +121,12 @@ _$AppCategoryCopyWith<_AppCategory> get copyWith => __$AppCategoryCopyWithImpl<_
 @override
 Map<String, dynamic> toJson() {
   return _$AppCategoryToJson(this, );
+}
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppCategory'))
+    ..add(DiagnosticsProperty('id', id))..add(DiagnosticsProperty('name', name))..add(DiagnosticsProperty('slug', slug))..add(DiagnosticsProperty('appsCount', appsCount));
 }
 
 @override
@@ -120,7 +141,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppCategory(id: $id, name: $name, slug: $slug, appsCount: $appsCount)';
 }
 

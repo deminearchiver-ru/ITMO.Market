@@ -13,11 +13,17 @@ part of 'app_install_status.dart';
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
-mixin _$AppInstallStatus {
+mixin _$AppInstallStatus implements DiagnosticableTreeMixin {
 
 
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus'))
+    ;
+}
 
 @override
 bool operator ==(Object other) {
@@ -29,7 +35,7 @@ bool operator ==(Object other) {
 int get hashCode => runtimeType.hashCode;
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus()';
 }
 
@@ -46,7 +52,7 @@ $AppInstallStatusCopyWith(AppInstallStatus _, $Res Function(AppInstallStatus) __
 /// @nodoc
 
 
-class AppNotInstalled extends AppInstallStatus {
+class AppNotInstalled extends AppInstallStatus with DiagnosticableTreeMixin {
   const AppNotInstalled(): super._();
   
 
@@ -54,6 +60,12 @@ class AppNotInstalled extends AppInstallStatus {
 
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus.notInstalled'))
+    ;
+}
 
 @override
 bool operator ==(Object other) {
@@ -65,7 +77,7 @@ bool operator ==(Object other) {
 int get hashCode => runtimeType.hashCode;
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus.notInstalled()';
 }
 
@@ -78,11 +90,14 @@ String toString() {
 /// @nodoc
 
 
-class AppDownloading extends AppInstallStatus {
-  const AppDownloading({required this.buildId, this.progress}): super._();
+class AppDownloading extends AppInstallStatus with DiagnosticableTreeMixin {
+  const AppDownloading({required this.buildId, this.progress}): assert(progress == null || (progress >= 0.0 && progress <= 1.0), 'progress must be within 0.0..1.0'),super._();
   
 
+/// UUID of the build currently being downloaded.
  final  String buildId;
+/// Normalized download progress in `0.0..1.0`, or `null` when
+/// indeterminate.
  final  double? progress;
 
 /// Create a copy of AppInstallStatus
@@ -92,6 +107,12 @@ class AppDownloading extends AppInstallStatus {
 $AppDownloadingCopyWith<AppDownloading> get copyWith => _$AppDownloadingCopyWithImpl<AppDownloading>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus.downloading'))
+    ..add(DiagnosticsProperty('buildId', buildId))..add(DiagnosticsProperty('progress', progress));
+}
 
 @override
 bool operator ==(Object other) {
@@ -105,7 +126,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus.downloading(buildId: $buildId, progress: $progress)';
 }
 
@@ -148,11 +169,13 @@ as double?,
 /// @nodoc
 
 
-class AppDownloaded extends AppInstallStatus {
+class AppDownloaded extends AppInstallStatus with DiagnosticableTreeMixin {
   const AppDownloaded({required this.buildId, required this.apkUri}): super._();
   
 
+/// UUID of the downloaded build.
  final  String buildId;
+/// Local file or content URI pointing to the downloaded APK.
  final  Uri apkUri;
 
 /// Create a copy of AppInstallStatus
@@ -162,6 +185,12 @@ class AppDownloaded extends AppInstallStatus {
 $AppDownloadedCopyWith<AppDownloaded> get copyWith => _$AppDownloadedCopyWithImpl<AppDownloaded>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus.downloaded'))
+    ..add(DiagnosticsProperty('buildId', buildId))..add(DiagnosticsProperty('apkUri', apkUri));
+}
 
 @override
 bool operator ==(Object other) {
@@ -175,7 +204,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus.downloaded(buildId: $buildId, apkUri: $apkUri)';
 }
 
@@ -218,11 +247,14 @@ as Uri,
 /// @nodoc
 
 
-class AppInstalling extends AppInstallStatus {
-  const AppInstalling({required this.buildId, this.progress}): super._();
+class AppInstalling extends AppInstallStatus with DiagnosticableTreeMixin {
+  const AppInstalling({required this.buildId, this.progress}): assert(progress == null || (progress >= 0.0 && progress <= 1.0), 'progress must be within 0.0..1.0'),super._();
   
 
+/// UUID of the build currently being installed.
  final  String buildId;
+/// Normalized installation progress in `0.0..1.0`, or `null` when
+/// indeterminate.
  final  double? progress;
 
 /// Create a copy of AppInstallStatus
@@ -232,6 +264,12 @@ class AppInstalling extends AppInstallStatus {
 $AppInstallingCopyWith<AppInstalling> get copyWith => _$AppInstallingCopyWithImpl<AppInstalling>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus.installing'))
+    ..add(DiagnosticsProperty('buildId', buildId))..add(DiagnosticsProperty('progress', progress));
+}
 
 @override
 bool operator ==(Object other) {
@@ -245,7 +283,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus.installing(buildId: $buildId, progress: $progress)';
 }
 
@@ -288,11 +326,13 @@ as double?,
 /// @nodoc
 
 
-class AppInstalled extends AppInstallStatus {
+class AppInstalled extends AppInstallStatus with DiagnosticableTreeMixin {
   const AppInstalled({this.installedVersionName, this.installedVersionCode}): super._();
   
 
+/// Human-readable installed version name, if reported by the host OS.
  final  String? installedVersionName;
+/// Monotonic installed Android version code, if reported by the host OS.
  final  int? installedVersionCode;
 
 /// Create a copy of AppInstallStatus
@@ -302,6 +342,12 @@ class AppInstalled extends AppInstallStatus {
 $AppInstalledCopyWith<AppInstalled> get copyWith => _$AppInstalledCopyWithImpl<AppInstalled>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus.installed'))
+    ..add(DiagnosticsProperty('installedVersionName', installedVersionName))..add(DiagnosticsProperty('installedVersionCode', installedVersionCode));
+}
 
 @override
 bool operator ==(Object other) {
@@ -315,7 +361,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus.installed(installedVersionName: $installedVersionName, installedVersionCode: $installedVersionCode)';
 }
 
@@ -358,7 +404,7 @@ as int?,
 /// @nodoc
 
 
-class AppUninstalling extends AppInstallStatus {
+class AppUninstalling extends AppInstallStatus with DiagnosticableTreeMixin {
   const AppUninstalling(): super._();
   
 
@@ -366,6 +412,12 @@ class AppUninstalling extends AppInstallStatus {
 
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus.uninstalling'))
+    ;
+}
 
 @override
 bool operator ==(Object other) {
@@ -377,7 +429,7 @@ bool operator ==(Object other) {
 int get hashCode => runtimeType.hashCode;
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus.uninstalling()';
 }
 
@@ -390,10 +442,11 @@ String toString() {
 /// @nodoc
 
 
-class AppInstallFailed extends AppInstallStatus {
+class AppInstallFailed extends AppInstallStatus with DiagnosticableTreeMixin {
   const AppInstallFailed({required this.message}): super._();
   
 
+/// Human-readable error message describing the failure.
  final  String message;
 
 /// Create a copy of AppInstallStatus
@@ -403,6 +456,12 @@ class AppInstallFailed extends AppInstallStatus {
 $AppInstallFailedCopyWith<AppInstallFailed> get copyWith => _$AppInstallFailedCopyWithImpl<AppInstallFailed>(this, _$identity);
 
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppInstallStatus.failed'))
+    ..add(DiagnosticsProperty('message', message));
+}
 
 @override
 bool operator ==(Object other) {
@@ -416,7 +475,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppInstallStatus.failed(message: $message)';
 }
 

@@ -14,9 +14,15 @@ part of 'paginated_list.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$PaginatedList<T extends Object?> {
+mixin _$PaginatedList<T extends Object?> implements DiagnosticableTreeMixin {
 
- List<T> get items;@JsonKey(name: "total") int get totalCount; int get limit; int get offset;@JsonKey(name: "end") bool get hasReachedEnd;
+/// Items returned in the current page slice.
+ List<T> get items;/// Total number of matching items across all pages on the server.
+@JsonKey(name: "total") int get totalCount;/// Maximum page size requested (`1..100`).
+ int get limit;/// Zero-based starting offset of this page.
+ int get offset;/// Server-computed flag indicating whether the end of the collection has
+/// been reached (`offset + limit >= total`).
+@JsonKey(name: "end") bool get hasReachedEnd;
 /// Create a copy of PaginatedList
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,6 +32,13 @@ $PaginatedListCopyWith<T, PaginatedList<T>> get copyWith => _$PaginatedListCopyW
   /// Serializes this PaginatedList to a JSON map.
   Map<String, dynamic> toJson(Object? Function(T) toJsonT);
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  final _this = this as PaginatedList<T>;
+  properties
+    ..add(DiagnosticsProperty('type', 'PaginatedList<$T>'))
+    ..add(DiagnosticsProperty('items', _this.items))..add(DiagnosticsProperty('totalCount', _this.totalCount))..add(DiagnosticsProperty('limit', _this.limit))..add(DiagnosticsProperty('offset', _this.offset))..add(DiagnosticsProperty('hasReachedEnd', _this.hasReachedEnd));
+}
 
 @override
 bool operator ==(Object other) {
@@ -41,7 +54,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as PaginatedList<T>;
   return 'PaginatedList<$T>(items: ${_this.items}, totalCount: ${_this.totalCount}, limit: ${_this.limit}, offset: ${_this.offset}, hasReachedEnd: ${_this.hasReachedEnd})';
 }
@@ -89,20 +102,27 @@ as bool,
 /// @nodoc
 @JsonSerializable(genericArgumentFactories: true)
 
-class _PaginatedList<T extends Object?> extends PaginatedList<T> {
+class _PaginatedList<T extends Object?> extends PaginatedList<T> with DiagnosticableTreeMixin {
   const _PaginatedList({required  List<T> items, @JsonKey(name: "total") required this.totalCount, required this.limit, required this.offset, @JsonKey(name: "end") required this.hasReachedEnd}): _items = items,super._();
   factory _PaginatedList.fromJson(Map<String, dynamic> json,T Function(Object?) fromJsonT) => _$PaginatedListFromJson(json,fromJsonT);
 
+/// Items returned in the current page slice.
  final  List<T> _items;
+/// Items returned in the current page slice.
 @override List<T> get items {
   if (_items is EqualUnmodifiableListView) return _items;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_items);
 }
 
+/// Total number of matching items across all pages on the server.
 @override@JsonKey(name: "total") final  int totalCount;
+/// Maximum page size requested (`1..100`).
 @override final  int limit;
+/// Zero-based starting offset of this page.
 @override final  int offset;
+/// Server-computed flag indicating whether the end of the collection has
+/// been reached (`offset + limit >= total`).
 @override@JsonKey(name: "end") final  bool hasReachedEnd;
 
 /// Create a copy of PaginatedList
@@ -114,6 +134,12 @@ _$PaginatedListCopyWith<T, _PaginatedList<T>> get copyWith => __$PaginatedListCo
 @override
 Map<String, dynamic> toJson(Object? Function(T) toJsonT) {
   return _$PaginatedListToJson<T>(this, toJsonT);
+}
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'PaginatedList<$T>'))
+    ..add(DiagnosticsProperty('items', items))..add(DiagnosticsProperty('totalCount', totalCount))..add(DiagnosticsProperty('limit', limit))..add(DiagnosticsProperty('offset', offset))..add(DiagnosticsProperty('hasReachedEnd', hasReachedEnd));
 }
 
 @override
@@ -128,7 +154,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'PaginatedList<$T>(items: $items, totalCount: $totalCount, limit: $limit, offset: $offset, hasReachedEnd: $hasReachedEnd)';
 }
 

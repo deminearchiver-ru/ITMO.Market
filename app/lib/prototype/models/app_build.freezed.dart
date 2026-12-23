@@ -14,9 +14,18 @@ part of 'app_build.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$AppBuild {
+mixin _$AppBuild implements DiagnosticableTreeMixin {
 
- String get id; String get appId; String get versionName; int get versionCode; String get architecture;@JsonKey(name: "filename") String get fileName;@JsonKey(name: "size") int get sizeInBytes;@UtcDateTimeConverter() DateTime get createdAt;
+/// Build UUID.
+ String get id;/// Parent application UUID.
+ String get appId;/// Human-readable version string (for example `"3.4.0"`).
+ String get versionName;/// Monotonic Android integer version code used for update comparisons.
+ int get versionCode;/// Target ABI identifier (for example `"arm64-v8a"`, `"armeabi-v7a"`, or
+/// `"universal"`).
+ String get architecture;/// Stored APK file name on the server (wire key `filename`).
+@JsonKey(name: "filename") String get fileName;/// APK size in bytes (wire key `size`).
+@JsonKey(name: "size") int get sizeInBytes;/// UTC timestamp when the build was uploaded.
+@UtcDateTimeConverter() DateTime get createdAt;
 /// Create a copy of AppBuild
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,6 +35,13 @@ $AppBuildCopyWith<AppBuild> get copyWith => _$AppBuildCopyWithImpl<AppBuild>(thi
   /// Serializes this AppBuild to a JSON map.
   Map<String, dynamic> toJson();
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  final _this = this as AppBuild;
+  properties
+    ..add(DiagnosticsProperty('type', 'AppBuild'))
+    ..add(DiagnosticsProperty('id', _this.id))..add(DiagnosticsProperty('appId', _this.appId))..add(DiagnosticsProperty('versionName', _this.versionName))..add(DiagnosticsProperty('versionCode', _this.versionCode))..add(DiagnosticsProperty('architecture', _this.architecture))..add(DiagnosticsProperty('fileName', _this.fileName))..add(DiagnosticsProperty('sizeInBytes', _this.sizeInBytes))..add(DiagnosticsProperty('createdAt', _this.createdAt));
+}
 
 @override
 bool operator ==(Object other) {
@@ -41,7 +57,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as AppBuild;
   return 'AppBuild(id: ${_this.id}, appId: ${_this.appId}, versionName: ${_this.versionName}, versionCode: ${_this.versionCode}, architecture: ${_this.architecture}, fileName: ${_this.fileName}, sizeInBytes: ${_this.sizeInBytes}, createdAt: ${_this.createdAt})';
 }
@@ -92,17 +108,26 @@ as DateTime,
 /// @nodoc
 @JsonSerializable()
 
-class _AppBuild implements AppBuild {
+class _AppBuild with DiagnosticableTreeMixin implements AppBuild {
   const _AppBuild({required this.id, required this.appId, required this.versionName, required this.versionCode, required this.architecture, @JsonKey(name: "filename") required this.fileName, @JsonKey(name: "size") required this.sizeInBytes, @UtcDateTimeConverter() required this.createdAt});
   factory _AppBuild.fromJson(Map<String, dynamic> json) => _$AppBuildFromJson(json);
 
+/// Build UUID.
 @override final  String id;
+/// Parent application UUID.
 @override final  String appId;
+/// Human-readable version string (for example `"3.4.0"`).
 @override final  String versionName;
+/// Monotonic Android integer version code used for update comparisons.
 @override final  int versionCode;
+/// Target ABI identifier (for example `"arm64-v8a"`, `"armeabi-v7a"`, or
+/// `"universal"`).
 @override final  String architecture;
+/// Stored APK file name on the server (wire key `filename`).
 @override@JsonKey(name: "filename") final  String fileName;
+/// APK size in bytes (wire key `size`).
 @override@JsonKey(name: "size") final  int sizeInBytes;
+/// UTC timestamp when the build was uploaded.
 @override@UtcDateTimeConverter() final  DateTime createdAt;
 
 /// Create a copy of AppBuild
@@ -114,6 +139,12 @@ _$AppBuildCopyWith<_AppBuild> get copyWith => __$AppBuildCopyWithImpl<_AppBuild>
 @override
 Map<String, dynamic> toJson() {
   return _$AppBuildToJson(this, );
+}
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'AppBuild'))
+    ..add(DiagnosticsProperty('id', id))..add(DiagnosticsProperty('appId', appId))..add(DiagnosticsProperty('versionName', versionName))..add(DiagnosticsProperty('versionCode', versionCode))..add(DiagnosticsProperty('architecture', architecture))..add(DiagnosticsProperty('fileName', fileName))..add(DiagnosticsProperty('sizeInBytes', sizeInBytes))..add(DiagnosticsProperty('createdAt', createdAt));
 }
 
 @override
@@ -128,7 +159,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'AppBuild(id: $id, appId: $appId, versionName: $versionName, versionCode: $versionCode, architecture: $architecture, fileName: $fileName, sizeInBytes: $sizeInBytes, createdAt: $createdAt)';
 }
 

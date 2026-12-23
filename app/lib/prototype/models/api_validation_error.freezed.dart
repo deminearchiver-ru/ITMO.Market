@@ -14,9 +14,17 @@ part of 'api_validation_error.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$ApiValidationError {
+mixin _$ApiValidationError implements DiagnosticableTreeMixin {
 
-@JsonKey(name: "loc") List<Object> get location;@JsonKey(name: "msg") String get message; String get type; Object? get input;@JsonKey(name: "ctx") Map<String, Object?>? get context;
+/// Path segments (`String` field names or `int` indices) pointing to the
+/// invalid input value (wire key `loc`).
+@JsonKey(name: "loc") List<Object> get location;/// Human-readable validation error message (wire key `msg`).
+@JsonKey(name: "msg") String get message;/// Machine-readable Pydantic validation error type (for example
+/// `"uuid_parsing"` or `"missing"`).
+ String get type;/// Rejected input value echoed by Pydantic, if present.
+ Object? get input;/// Additional structured error context emitted by Pydantic (wire key
+/// `ctx`), if present.
+@JsonKey(name: "ctx") Map<String, Object?>? get context;
 /// Create a copy of ApiValidationError
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -26,6 +34,13 @@ $ApiValidationErrorCopyWith<ApiValidationError> get copyWith => _$ApiValidationE
   /// Serializes this ApiValidationError to a JSON map.
   Map<String, dynamic> toJson();
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  final _this = this as ApiValidationError;
+  properties
+    ..add(DiagnosticsProperty('type', 'ApiValidationError'))
+    ..add(DiagnosticsProperty('location', _this.location))..add(DiagnosticsProperty('message', _this.message))..add(DiagnosticsProperty('type', _this.type))..add(DiagnosticsProperty('input', _this.input))..add(DiagnosticsProperty('context', _this.context));
+}
 
 @override
 bool operator ==(Object other) {
@@ -41,7 +56,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as ApiValidationError;
   return 'ApiValidationError(location: ${_this.location}, message: ${_this.message}, type: ${_this.type}, input: ${_this.input}, context: ${_this.context})';
 }
@@ -88,21 +103,33 @@ as Map<String, Object?>?,
 /// @nodoc
 @JsonSerializable()
 
-class _ApiValidationError extends ApiValidationError {
+class _ApiValidationError extends ApiValidationError with DiagnosticableTreeMixin {
   const _ApiValidationError({@JsonKey(name: "loc") required  List<Object> location, @JsonKey(name: "msg") required this.message, required this.type, this.input, @JsonKey(name: "ctx")  Map<String, Object?>? context}): _location = location,_context = context,super._();
   factory _ApiValidationError.fromJson(Map<String, dynamic> json) => _$ApiValidationErrorFromJson(json);
 
+/// Path segments (`String` field names or `int` indices) pointing to the
+/// invalid input value (wire key `loc`).
  final  List<Object> _location;
+/// Path segments (`String` field names or `int` indices) pointing to the
+/// invalid input value (wire key `loc`).
 @override@JsonKey(name: "loc") List<Object> get location {
   if (_location is EqualUnmodifiableListView) return _location;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_location);
 }
 
+/// Human-readable validation error message (wire key `msg`).
 @override@JsonKey(name: "msg") final  String message;
+/// Machine-readable Pydantic validation error type (for example
+/// `"uuid_parsing"` or `"missing"`).
 @override final  String type;
+/// Rejected input value echoed by Pydantic, if present.
 @override final  Object? input;
+/// Additional structured error context emitted by Pydantic (wire key
+/// `ctx`), if present.
  final  Map<String, Object?>? _context;
+/// Additional structured error context emitted by Pydantic (wire key
+/// `ctx`), if present.
 @override@JsonKey(name: "ctx") Map<String, Object?>? get context {
   final value = _context;
   if (value == null) return null;
@@ -122,6 +149,12 @@ _$ApiValidationErrorCopyWith<_ApiValidationError> get copyWith => __$ApiValidati
 Map<String, dynamic> toJson() {
   return _$ApiValidationErrorToJson(this, );
 }
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'ApiValidationError'))
+    ..add(DiagnosticsProperty('location', location))..add(DiagnosticsProperty('message', message))..add(DiagnosticsProperty('type', type))..add(DiagnosticsProperty('input', input))..add(DiagnosticsProperty('context', context));
+}
 
 @override
 bool operator ==(Object other) {
@@ -135,7 +168,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'ApiValidationError(location: $location, message: $message, type: $type, input: $input, context: $context)';
 }
 

@@ -14,8 +14,9 @@ part of 'health_status.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$HealthStatus {
+mixin _$HealthStatus implements DiagnosticableTreeMixin {
 
+/// Raw status string reported by the server (expected `"ok"` when healthy).
  String get status;
 /// Create a copy of HealthStatus
 /// with the given fields replaced by the non-null parameter values.
@@ -26,6 +27,13 @@ $HealthStatusCopyWith<HealthStatus> get copyWith => _$HealthStatusCopyWithImpl<H
   /// Serializes this HealthStatus to a JSON map.
   Map<String, dynamic> toJson();
 
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+  final _this = this as HealthStatus;
+  properties
+    ..add(DiagnosticsProperty('type', 'HealthStatus'))
+    ..add(DiagnosticsProperty('status', _this.status));
+}
 
 @override
 bool operator ==(Object other) {
@@ -41,7 +49,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
   final _this = this as HealthStatus;
   return 'HealthStatus(status: ${_this.status})';
 }
@@ -85,10 +93,11 @@ as String,
 /// @nodoc
 @JsonSerializable()
 
-class _HealthStatus extends HealthStatus {
+class _HealthStatus extends HealthStatus with DiagnosticableTreeMixin {
   const _HealthStatus({required this.status}): super._();
   factory _HealthStatus.fromJson(Map<String, dynamic> json) => _$HealthStatusFromJson(json);
 
+/// Raw status string reported by the server (expected `"ok"` when healthy).
 @override final  String status;
 
 /// Create a copy of HealthStatus
@@ -100,6 +109,12 @@ _$HealthStatusCopyWith<_HealthStatus> get copyWith => __$HealthStatusCopyWithImp
 @override
 Map<String, dynamic> toJson() {
   return _$HealthStatusToJson(this, );
+}
+@override
+void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    properties
+    ..add(DiagnosticsProperty('type', 'HealthStatus'))
+    ..add(DiagnosticsProperty('status', status));
 }
 
 @override
@@ -114,7 +129,7 @@ int get hashCode {
 }
 
 @override
-String toString() {
+String toString({ DiagnosticLevel minLevel = DiagnosticLevel.info }) {
     return 'HealthStatus(status: $status)';
 }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'app_install_status.freezed.dart';
@@ -14,22 +15,48 @@ sealed class AppInstallStatus with _$AppInstallStatus {
   const factory notInstalled() = AppNotInstalled;
 
   /// An APK build is currently downloading.
-  ///
-  /// [progress] is in `0.0..1.0`, or `null` when the total size is unknown.
-  const factory downloading({required String buildId, double? progress}) =
-      AppDownloading;
+  @Assert(
+    "progress == null || (progress >= 0.0 && progress <= 1.0)",
+    "progress must be within 0.0..1.0",
+  )
+  const factory downloading({
+    /// UUID of the build currently being downloaded.
+    required String buildId,
+
+    /// Normalized download progress in `0.0..1.0`, or `null` when
+    /// indeterminate.
+    double? progress,
+  }) = AppDownloading;
 
   /// The APK build has finished downloading and is ready to install.
-  const factory downloaded({required String buildId, required Uri apkUri}) =
-      AppDownloaded;
+  const factory downloaded({
+    /// UUID of the downloaded build.
+    required String buildId,
+
+    /// Local file or content URI pointing to the downloaded APK.
+    required Uri apkUri,
+  }) = AppDownloaded;
 
   /// An installation session is currently running.
-  const factory installing({required String buildId, double? progress}) =
-      AppInstalling;
+  @Assert(
+    "progress == null || (progress >= 0.0 && progress <= 1.0)",
+    "progress must be within 0.0..1.0",
+  )
+  const factory installing({
+    /// UUID of the build currently being installed.
+    required String buildId,
+
+    /// Normalized installation progress in `0.0..1.0`, or `null` when
+    /// indeterminate.
+    double? progress,
+  }) = AppInstalling;
 
   /// The application is installed on the device.
   const factory installed({
+    /// Human-readable installed version name, if reported by the host OS.
     String? installedVersionName,
+
+    /// Monotonic installed Android version code, if reported by the host OS.
     int? installedVersionCode,
   }) = AppInstalled;
 
@@ -37,12 +64,18 @@ sealed class AppInstallStatus with _$AppInstallStatus {
   const factory uninstalling() = AppUninstalling;
 
   /// A download, install, or uninstall operation failed.
-  const factory failed({required String message}) = AppInstallFailed;
+  const factory failed({
+    /// Human-readable error message describing the failure.
+    required String message,
+  }) = AppInstallFailed;
 
   /// Whether an active async operation (download, install, or uninstall) is in
   /// progress.
-  bool get isBusy =>
-      this is AppDownloading ||
-      this is AppInstalling ||
-      this is AppUninstalling;
+  bool get isBusy => switch (this) {
+    AppDownloading() || AppInstalling() || AppUninstalling() => true,
+    AppNotInstalled() ||
+    AppDownloaded() ||
+    AppInstalled() ||
+    AppInstallFailed() => false,
+  };
 }
