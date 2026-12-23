@@ -93,6 +93,7 @@ export 'package:touch_targets/touch_targets.dart';
 
 // Icons
 export 'src/icons/google_symbols/arrow_back.dart';
+export 'src/icons/google_symbols/arrow_forward.dart';
 export 'src/icons/google_symbols/check.dart';
 export 'src/icons/google_symbols/chevron_forward.dart';
 export 'src/icons/google_symbols/close.dart';
