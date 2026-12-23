@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:app/prototype/models/models.dart';
-import 'package:app/prototype/repositories/vending_exception.dart';
+import 'package:app/data/models/models.dart';
 import 'package:http/http.dart' as http;
 import 'package:json_annotation/json_annotation.dart';
+
+import 'vending_exception.dart';
 
 /// Low-level HTTP data provider for the ITMO.Market FastAPI `/api/v1` backend.
 ///

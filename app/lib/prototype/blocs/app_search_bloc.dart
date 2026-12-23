@@ -1,5 +1,6 @@
+import 'package:app/data/api/vending_exception.dart';
 import 'package:app/prototype/blocs/event_transformers.dart';
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/repositories/repositories.dart';
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';

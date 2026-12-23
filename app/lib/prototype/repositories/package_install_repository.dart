@@ -1,4 +1,4 @@
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 
 /// Domain repository contract for APK downloads, package installations,
 /// uninstallations, and installed-package state.

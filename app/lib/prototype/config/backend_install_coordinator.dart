@@ -1,6 +1,6 @@
 import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:toast/toast.dart';

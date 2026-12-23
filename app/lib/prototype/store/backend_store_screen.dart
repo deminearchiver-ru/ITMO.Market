@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/app_detail/app_detail.dart';
 import 'package:app/prototype/categories/categories.dart';
 import 'package:app/prototype/config/config.dart';

@@ -1,7 +1,9 @@
 import 'dart:convert';
 
+import 'package:app/data/api/vending_api_client.dart';
+import 'package:app/data/api/vending_exception.dart';
 import 'package:app/prototype/blocs/blocs.dart';
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/repositories/repositories.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';

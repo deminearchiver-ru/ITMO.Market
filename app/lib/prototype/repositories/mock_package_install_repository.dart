@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/repositories/package_install_repository.dart';
 
 /// In-memory mock implementation of [PackageInstallRepository] for developing

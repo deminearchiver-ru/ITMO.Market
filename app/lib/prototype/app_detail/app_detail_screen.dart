@@ -1,5 +1,5 @@
 import 'package:app/flutter.dart';
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/app_detail/backend_app_detail_screen.dart';
 import 'package:app/prototype/app_detail/poc_app_detail_screen.dart';
 import 'package:app/prototype/config/config.dart';
@@ -11,10 +11,11 @@ class const AppDetailScreen({
   final AppInfo? backendApp,
   final String? backendAppId,
 }) extends StatelessWidget {
-  this : assert(
-           app != null || backendApp != null || backendAppId != null,
-           "Either app, backendApp, or backendAppId must be provided.",
-         );
+  this
+    : assert(
+        app != null || backendApp != null || backendAppId != null,
+        "Either app, backendApp, or backendAppId must be provided.",
+      );
 
   @override
   Widget build(BuildContext context) =>

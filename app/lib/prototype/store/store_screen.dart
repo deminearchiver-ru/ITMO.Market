@@ -1,5 +1,5 @@
 import 'package:app/flutter.dart';
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/store/backend_store_screen.dart';
@@ -10,7 +10,6 @@ class const StoreScreen({
   final PrototypeCategory? category,
   final AppCategory? backendCategory,
 }) extends StatelessWidget {
-
   @override
   Widget build(BuildContext context) =>
       switch (PrototypeConfigScope.of(context).dataSource) {

@@ -1,5 +1,5 @@
 import 'package:app/flutter.dart';
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/poc/poc.dart';
 
 class const CategoryViewData({
@@ -16,13 +16,12 @@ class const CategoryViewData({
         appsCount: category.appsCount,
       );
 
-  static CategoryViewData fromBackend(AppCategory category) =>
-      CategoryViewData(
-        id: category.id,
-        name: category.name,
-        slug: category.slug,
-        appsCount: category.appsCount,
-      );
+  static CategoryViewData fromBackend(AppCategory category) => CategoryViewData(
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    appsCount: category.appsCount,
+  );
 }
 
 class const AppBuildViewData({
@@ -34,16 +33,15 @@ class const AppBuildViewData({
   required final int sizeInBytes,
   required final DateTime createdAt,
 }) {
-  static AppBuildViewData fromPoc(PrototypeAppBuild build) =>
-      AppBuildViewData(
-        id: build.id,
-        versionName: build.versionName,
-        versionCode: build.versionCode,
-        architecture: build.architecture,
-        fileName: build.fileName,
-        sizeInBytes: build.sizeInBytes,
-        createdAt: build.createdAt,
-      );
+  static AppBuildViewData fromPoc(PrototypeAppBuild build) => AppBuildViewData(
+    id: build.id,
+    versionName: build.versionName,
+    versionCode: build.versionCode,
+    architecture: build.architecture,
+    fileName: build.fileName,
+    sizeInBytes: build.sizeInBytes,
+    createdAt: build.createdAt,
+  );
 
   static AppBuildViewData fromBackend(AppBuild build) => AppBuildViewData(
     id: build.id,

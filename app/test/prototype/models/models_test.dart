@@ -1,4 +1,5 @@
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:json_annotation/json_annotation.dart';
 
@@ -13,18 +14,34 @@ void main() {
       expect(parsed, DateTime.utc(2026, 12, 17, 12, 34, 56, 789));
     });
 
-    test("preserves Z-suffixed UTC timestamps", () {
-      final parsed = converter.fromJson("2026-12-17T12:00:00Z");
+    test("trims surrounding whitespace on naive and offset timestamps", () {
+      final naive = converter.fromJson("  2026-12-17T12:00:00  ");
+      final withOffset = converter.fromJson(" 2026-12-17T15:00:00+03:00 ");
 
-      expect(parsed.isUtc, isTrue);
-      expect(parsed, DateTime.utc(2026, 12, 17, 12));
+      expect(naive.isUtc, isTrue);
+      expect(naive, DateTime.utc(2026, 12, 17, 12));
+      expect(withOffset, DateTime.utc(2026, 12, 17, 12));
     });
 
-    test("normalizes offset-bearing timestamps to UTC", () {
-      final parsed = converter.fromJson("2026-12-17T15:00:00+03:00");
+    test("preserves Z and lowercase z suffixed UTC timestamps", () {
+      final upper = converter.fromJson("2026-12-17T12:00:00Z");
+      final lower = converter.fromJson("2026-12-17T12:00:00z");
 
-      expect(parsed.isUtc, isTrue);
-      expect(parsed, DateTime.utc(2026, 12, 17, 12));
+      expect(upper.isUtc, isTrue);
+      expect(upper, DateTime.utc(2026, 12, 17, 12));
+      expect(lower.isUtc, isTrue);
+      expect(lower, DateTime.utc(2026, 12, 17, 12));
+    });
+
+    test("normalizes full and hour-only offset timestamps to UTC", () {
+      final fullOffset = converter.fromJson("2026-12-17T15:00:00+03:00");
+      final compactOffset = converter.fromJson("2026-12-17T15:00:00+0300");
+      final hourOnlyOffset = converter.fromJson("2026-12-17T15:00:00+03");
+
+      expect(fullOffset.isUtc, isTrue);
+      expect(fullOffset, DateTime.utc(2026, 12, 17, 12));
+      expect(compactOffset, DateTime.utc(2026, 12, 17, 12));
+      expect(hourOnlyOffset, DateTime.utc(2026, 12, 17, 12));
     });
 
     test("serializes DateTime as UTC ISO-8601", () {
@@ -51,7 +68,7 @@ void main() {
       expect(category.toJson(), json);
     });
 
-    test("supports value equality and copyWith", () {
+    test("supports value equality, copyWith, and Flutter diagnostics", () {
       final a = AppCategory.fromJson(json);
       final b = AppCategory.fromJson(json);
       final updated = a.copyWith(appsCount: 8);
@@ -60,6 +77,8 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(updated.appsCount, 8);
       expect(updated, isNot(a));
+      expect(a, isA<DiagnosticableTreeMixin>());
+      expect(a.toDiagnosticsNode().toDescription(), contains("AppCategory"));
     });
 
     test("throws CheckedFromJsonException on invalid field type", () {
@@ -95,6 +114,7 @@ void main() {
       expect(app.developer, "ITMO");
       expect(app.packageName, "ru.itmo.supercalc");
       expect(app.toJson(), json);
+      expect(app, isA<DiagnosticableTreeMixin>());
     });
   });
 
@@ -122,6 +142,7 @@ void main() {
       expect(build.toJson()["filename"], "2.0.0-arm64-v8a.apk");
       expect(build.toJson()["size"], 4096);
       expect(build.toJson()["created_at"], "2026-12-17T12:00:00.000Z");
+      expect(build, isA<DiagnosticableTreeMixin>());
     });
   });
 
@@ -155,11 +176,27 @@ void main() {
       expect(page.nextOffset, 3);
       expect(page.isEmpty, isFalse);
       expect(page.isNotEmpty, isTrue);
+      expect(page.items.clear, throwsUnsupportedError);
 
       final roundTripped = page.toJson((item) => item.toJson());
       expect(roundTripped["items"], [appJson]);
       expect(roundTripped["total"], 5);
       expect(roundTripped["end"], isFalse);
+    });
+
+    test("guards hasMore against empty pages when hasReachedEnd is false", () {
+      const emptyPage = PaginatedList<AppInfo>(
+        items: [],
+        totalCount: 10,
+        limit: 20,
+        offset: 0,
+        hasReachedEnd: false,
+      );
+
+      expect(emptyPage.isEmpty, isTrue);
+      expect(emptyPage.isNotEmpty, isFalse);
+      expect(emptyPage.hasMore, isFalse);
+      expect(emptyPage.nextOffset, 0);
     });
 
     test("uses deep equality on items list", () {
@@ -210,6 +247,8 @@ void main() {
         expect(error.message, "Field required");
         expect(error.type, "missing");
         expect(error.context, {"min_length": 1});
+        expect(error.location.clear, throwsUnsupportedError);
+        expect(() => error.context!["k"] = 2, throwsUnsupportedError);
         expect(error.toJson(), const {
           "loc": ["body", "items", 0, "name"],
           "msg": "Field required",
@@ -219,5 +258,132 @@ void main() {
         });
       },
     );
+
+    test("handles omitted optional input and context fields", () {
+      final first = ApiValidationError.fromJson(const {
+        "loc": ["query", "limit"],
+        "msg": "Input should be less than or equal to 100",
+        "type": "less_than_equal",
+      });
+      final second = ApiValidationError.fromJson(const {
+        "loc": ["query", "limit"],
+        "msg": "Input should be less than or equal to 100",
+        "type": "less_than_equal",
+      });
+
+      expect(first.input, isNull);
+      expect(first.context, isNull);
+      expect(first.locationPath, "query.limit");
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
+    });
+  });
+
+  group("AppInstallStatus", () {
+    test("classifies isBusy exhaustively across all union variants", () {
+      final apkUri = Uri.file("/tmp/app.apk");
+
+      expect(const AppInstallStatus.notInstalled().isBusy, isFalse);
+      expect(
+        const AppInstallStatus.downloading(buildId: "b1", progress: 0.5).isBusy,
+        isTrue,
+      );
+      expect(
+        AppInstallStatus.downloaded(buildId: "b1", apkUri: apkUri).isBusy,
+        isFalse,
+      );
+      expect(
+        const AppInstallStatus.installing(buildId: "b1", progress: 0.25).isBusy,
+        isTrue,
+      );
+      expect(
+        const AppInstallStatus.installed(
+          installedVersionName: "1.0.0",
+          installedVersionCode: 1,
+        ).isBusy,
+        isFalse,
+      );
+      expect(const AppInstallStatus.uninstalling().isBusy, isTrue);
+      expect(
+        const AppInstallStatus.failed(message: "Installation failed").isBusy,
+        isFalse,
+      );
+    });
+
+    test("asserts progress is null or within 0.0..1.0", () {
+      expect(
+        const AppInstallStatus.downloading(buildId: "b1", progress: null),
+        isA<AppDownloading>(),
+      );
+      expect(
+        const AppInstallStatus.downloading(buildId: "b1", progress: 0.0),
+        isA<AppDownloading>(),
+      );
+      expect(
+        const AppInstallStatus.downloading(buildId: "b1", progress: 1.0),
+        isA<AppDownloading>(),
+      );
+      expect(
+        const AppInstallStatus.installing(buildId: "b1", progress: 0.5),
+        isA<AppInstalling>(),
+      );
+
+      expect(
+        () => AppInstallStatus.downloading(buildId: "b1", progress: -0.01),
+        throwsAssertionError,
+      );
+      expect(
+        () => AppInstallStatus.downloading(buildId: "b1", progress: 1.01),
+        throwsAssertionError,
+      );
+      expect(
+        () => AppInstallStatus.downloading(buildId: "b1", progress: double.nan),
+        throwsAssertionError,
+      );
+      expect(
+        () => AppInstallStatus.installing(buildId: "b1", progress: -1.0),
+        throwsAssertionError,
+      );
+      expect(
+        () => AppInstallStatus.installing(buildId: "b1", progress: 2.0),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group("BuildDownload", () {
+    test("exposes diagnostic metadata via Diagnosticable", () {
+      const download = BuildDownload(
+        bytes: Stream<List<int>>.empty(),
+        contentLength: 4096,
+        contentType: "application/vnd.android.package-archive",
+        fileName: "ru.itmo.supercalc 2.0.0-arm64-v8a.apk",
+      );
+
+      expect(download, isA<Diagnosticable>());
+      expect(download.toString(), contains("contentLength: 4096"));
+      expect(
+        download.toString(),
+        contains('fileName: "ru.itmo.supercalc 2.0.0-arm64-v8a.apk"'),
+      );
+    });
+
+    test("asserts contentLength is null or non-negative", () {
+      expect(
+        const BuildDownload(bytes: Stream<List<int>>.empty(), contentLength: 0),
+        isA<BuildDownload>(),
+      );
+      expect(
+        const BuildDownload(bytes: Stream<List<int>>.empty()),
+        isA<BuildDownload>(),
+      );
+      expect(
+        () => BuildDownload(
+          bytes: const Stream<List<int>>.empty(),
+          contentLength: -1,
+        ),
+        throwsAssertionError,
+      );
+    });
   });
 }

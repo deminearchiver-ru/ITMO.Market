@@ -1,5 +1,5 @@
-import 'package:app/prototype/models/models.dart';
-import 'package:app/prototype/repositories/vending_api_client.dart';
+import 'package:app/data/models/models.dart';
+import 'package:app/data/api/vending_api_client.dart';
 
 /// Repository for querying the application catalog, full-text search, details,
 /// icons, and screenshots.

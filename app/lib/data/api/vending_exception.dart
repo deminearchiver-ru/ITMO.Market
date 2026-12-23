@@ -1,4 +1,4 @@
-import 'package:app/prototype/models/api_validation_error.dart';
+import 'package:app/data/models/api_validation_error.dart';
 
 /// Base exception for all errors produced by the ITMO.Market data layer.
 ///

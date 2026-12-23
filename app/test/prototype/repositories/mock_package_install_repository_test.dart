@@ -1,4 +1,4 @@
-import 'package:app/prototype/models/models.dart';
+import 'package:app/data/models/models.dart';
 import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_test/flutter_test.dart';
 

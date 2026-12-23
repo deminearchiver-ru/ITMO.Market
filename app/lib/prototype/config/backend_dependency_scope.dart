@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:app/data/api/vending_api_client.dart';
 import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
 import 'package:app/prototype/config/backend_install_coordinator.dart';
