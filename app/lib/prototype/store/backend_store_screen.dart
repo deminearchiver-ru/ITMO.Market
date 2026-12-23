@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/app_detail/app_detail.dart';
 import 'package:app/prototype/categories/categories.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/search/search.dart';
 import 'package:app/prototype/shared/shared.dart';
 import 'package:app/prototype/view_models/view_models.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 

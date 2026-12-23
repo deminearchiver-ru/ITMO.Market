@@ -1,5 +1,5 @@
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/app_detail/backend_app_detail_screen.dart';
 import 'package:app/prototype/app_detail/poc_app_detail_screen.dart';
 import 'package:app/prototype/config/config.dart';

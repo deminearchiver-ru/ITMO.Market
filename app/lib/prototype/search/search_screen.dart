@@ -1,5 +1,5 @@
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/search/backend_search_screen.dart';

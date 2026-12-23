@@ -1,6 +1,6 @@
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/app_detail/app_detail_content.dart';
 import 'package:app/prototype/app_detail/app_detail_screen.dart';
 import 'package:app/prototype/app_detail/app_detail_widgets.dart';
@@ -9,11 +9,12 @@ import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/screenshots/screenshots.dart';
 import 'package:app/prototype/shared/shared.dart';
 import 'package:app/prototype/view_models/view_models.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const BackendAppDetailScreen({super.key, 
+class const BackendAppDetailScreen({
+  super.key,
   required final String appId,
   final AppInfo? initialApp,
 }) extends StatelessWidget {

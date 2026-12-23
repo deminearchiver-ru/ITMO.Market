@@ -1,4 +1,4 @@
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:json_annotation/json_annotation.dart';
 

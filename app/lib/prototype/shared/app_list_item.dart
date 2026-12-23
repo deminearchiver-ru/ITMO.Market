@@ -1,11 +1,11 @@
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/shared/app_icon_tile.dart';
 import 'package:app/prototype/view_models/view_models.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
@@ -60,7 +60,8 @@ class const BackendAppListItem({
   }
 }
 
-class const AppListItem({super.key, 
+class const AppListItem({
+  super.key,
   required final AppViewData app,
   required final InstallViewState installState,
   required final InstallActions installActions,

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
 import 'package:app/prototype/config/backend_install_coordinator.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class const BackendDependencyScope({
@@ -12,8 +12,7 @@ class const BackendDependencyScope({
   required final Widget child,
 }) extends StatefulWidget {
   @override
-  State<BackendDependencyScope> createState() =>
-      _BackendDependencyScopeState();
+  State<BackendDependencyScope> createState() => _BackendDependencyScopeState();
 }
 
 class _BackendDependencyScopeState extends State<BackendDependencyScope> {

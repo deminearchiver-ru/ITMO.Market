@@ -1,5 +1,5 @@
-import 'package:app/models/models.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/models/models.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

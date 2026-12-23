@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:app/blocs/event_transformers.dart';
+import 'package:app/prototype/blocs/event_transformers.dart';
 import 'package:bloc/bloc.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';

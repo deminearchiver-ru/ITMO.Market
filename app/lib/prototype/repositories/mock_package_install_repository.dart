@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:app/models/models.dart';
-import 'package:app/repositories/package_install_repository.dart';
+import 'package:app/prototype/models/models.dart';
+import 'package:app/prototype/repositories/package_install_repository.dart';
 
 /// In-memory mock implementation of [PackageInstallRepository] for developing
 /// and testing the UI and BLoC layer before wiring `background_downloader` and

@@ -1,5 +1,5 @@
-import 'package:app/models/models.dart';
-import 'package:app/repositories/vending_api_client.dart';
+import 'package:app/prototype/models/models.dart';
+import 'package:app/prototype/repositories/vending_api_client.dart';
 
 /// Repository for inspecting application builds, resolving the best compatible
 /// ABI build, and opening streaming APK downloads.

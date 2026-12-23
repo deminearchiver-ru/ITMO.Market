@@ -1,5 +1,5 @@
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/poc/poc.dart';
 
 class const CategoryViewData({

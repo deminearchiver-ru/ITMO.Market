@@ -1,10 +1,10 @@
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/app_detail/app_detail.dart';
 import 'package:app/prototype/search/search_widgets.dart';
 import 'package:app/prototype/shared/shared.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class const BackendAppSearchScreen({super.key, final AppCategory? category})

@@ -1,6 +1,6 @@
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:toast/toast.dart';
@@ -149,25 +149,19 @@ class const BackendInstallCoordinatorScope({
   required super.notifier,
   required super.child,
 }) extends InheritedNotifier<BackendInstallCoordinatorController> {
-
-  static BackendInstallCoordinatorController of(
-    BuildContext context,
-  ) => context
+  static BackendInstallCoordinatorController of(BuildContext context) => context
       .dependOnInheritedWidgetOfExactType<BackendInstallCoordinatorScope>()!
       .notifier!;
 }
 
-class const BackendInstallCoordinator({
-  super.key,
-  required final Widget child,
-}) extends StatefulWidget {
+class const BackendInstallCoordinator({super.key, required final Widget child})
+    extends StatefulWidget {
   @override
   State<BackendInstallCoordinator> createState() =>
       _BackendInstallCoordinatorState();
 }
 
-class _BackendInstallCoordinatorState
-    extends State<BackendInstallCoordinator> {
+class _BackendInstallCoordinatorState extends State<BackendInstallCoordinator> {
   late final BackendInstallCoordinatorController _controller;
 
   @override

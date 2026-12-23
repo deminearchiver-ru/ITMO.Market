@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:app/models/models.dart';
-import 'package:app/repositories/vending_exception.dart';
+import 'package:app/prototype/models/models.dart';
+import 'package:app/prototype/repositories/vending_exception.dart';
 import 'package:http/http.dart' as http;
 import 'package:json_annotation/json_annotation.dart';
 

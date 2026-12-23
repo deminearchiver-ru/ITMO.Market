@@ -1,4 +1,4 @@
-import 'package:app/models/json_converters.dart';
+import 'package:app/prototype/models/json_converters.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'app_build.freezed.dart';

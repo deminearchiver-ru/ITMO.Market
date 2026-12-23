@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:app/blocs/blocs.dart';
-import 'package:app/models/models.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/blocs/blocs.dart';
+import 'package:app/prototype/models/models.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

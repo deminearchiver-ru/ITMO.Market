@@ -1,6 +1,6 @@
-import 'package:app/blocs/event_transformers.dart';
-import 'package:app/models/models.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/blocs/event_transformers.dart';
+import 'package:app/prototype/models/models.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/shared/shared.dart';

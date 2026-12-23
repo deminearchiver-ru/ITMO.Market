@@ -1,4 +1,4 @@
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/config/backend_install_coordinator.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/view_models/app_view_models.dart';

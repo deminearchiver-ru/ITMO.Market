@@ -1,5 +1,5 @@
-import 'package:app/models/models.dart';
-import 'package:app/repositories/vending_api_client.dart';
+import 'package:app/prototype/models/models.dart';
+import 'package:app/prototype/repositories/vending_api_client.dart';
 
 /// Repository for browsing categories with in-memory time-to-live caching and
 /// request deduplication.

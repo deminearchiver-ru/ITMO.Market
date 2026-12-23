@@ -1,15 +1,16 @@
-import 'package:app/blocs/blocs.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/flutter.dart';
-import 'package:app/models/models.dart';
+import 'package:app/prototype/models/models.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:app/prototype/shared/shared.dart';
 import 'package:app/prototype/view_models/view_models.dart';
-import 'package:app/repositories/repositories.dart';
+import 'package:app/prototype/repositories/repositories.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
-class const DetailInfoRow({super.key, 
+class const DetailInfoRow({
+  super.key,
   required final String label,
   required final String value,
 }) extends StatelessWidget {
@@ -45,7 +46,8 @@ class const DetailInfoRow({super.key,
   }
 }
 
-class const MetaBadge({super.key, required final String label}) extends StatelessWidget {
+class const MetaBadge({super.key, required final String label})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorTheme = ColorTheme.of(context);
@@ -70,7 +72,8 @@ class const MetaBadge({super.key, required final String label}) extends Stateles
   }
 }
 
-class const ScreenshotPreviewCard({super.key, 
+class const ScreenshotPreviewCard({
+  super.key,
   required final PrototypeScreenshot screenshot,
   required final VoidCallback onTap,
 }) extends StatelessWidget {
@@ -172,7 +175,8 @@ class const ScreenshotPreviewCard({super.key,
   }
 }
 
-class const PocSimilarAppCard({super.key, 
+class const PocSimilarAppCard({
+  super.key,
   required final PrototypeAppItem app,
   required final VoidCallback onTap,
 }) extends StatelessWidget {
@@ -188,7 +192,8 @@ class const PocSimilarAppCard({super.key,
   }
 }
 
-class const BackendSimilarAppCard({super.key, 
+class const BackendSimilarAppCard({
+  super.key,
   required final AppInfo app,
   required final String categoryName,
   required final VoidCallback onTap,
@@ -213,7 +218,8 @@ class const BackendSimilarAppCard({super.key,
   }
 }
 
-class const SimilarAppCard({super.key, 
+class const SimilarAppCard({
+  super.key,
   required final AppViewData app,
   required final InstallViewState installState,
   required final InstallActions installActions,
