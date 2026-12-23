@@ -1,18 +1,22 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
 import 'package:flutter/gestures.dart';
 import 'package:material/material_color_utilities.dart';
+import 'package:motor/motor.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
 
-class App extends StatefulWidget {
+class VendingApp extends StatefulWidget {
   const new({super.key});
 
   @override
-  State<App> createState() => _AppState();
+  State<VendingApp> createState() => _VendingAppState();
 }
 
-class _AppState extends State<App> {
+class _VendingAppState extends State<VendingApp> {
   Widget _buildNavigatorWrapper(BuildContext context, Widget? child) {
     if (child == null) return const SizedBox.shrink();
     final colorTheme = ColorTheme.of(context);
@@ -67,7 +71,8 @@ class _AppThemeState extends State<AppTheme> {
       );
 
   Widget _buildColorTheme(BuildContext context, Widget child) {
-    final brightness = MediaQuery.platformBrightnessOf(context);
+    final brightness =
+        Brightness.dark ?? MediaQuery.platformBrightnessOf(context);
     final highContrast = MediaQuery.highContrastOf(context);
     final contrastLevel = highContrast ? 1.0 : 0.0;
 
@@ -166,91 +171,546 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
-    // const height = 64.0;
-    // final extent = padding.top + height;
-    final Widget list = SliverPadding(
-      padding: .fromLTRB(
-        padding.left + 8.0,
-        4.0,
-        padding.right + 8.0,
-        padding.bottom + 16.0,
-      ),
-      sliver: SliverList.separated(
-        itemCount: _pocApps.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 2.0),
-        itemBuilder: (context, index) {
-          final app = _pocApps[index];
-          final isInstalled = _installedAppIds.contains(app.id);
-          return _AppListItem(
-            key: ValueKey(app.id),
-            app: app,
-            isFirst: index == 0,
-            isLast: index == _pocApps.length - 1,
-            isInstalled: isInstalled,
-            onTap: () {},
-            onActionPressed: () => setState(() {
-              if (isInstalled) {
-                Toast.show("Opening ${app.id}...", cancelCurrent: true);
-                _installedAppIds.remove(app.id);
-              } else {
-                Toast.show("Installing ${app.id}...", cancelCurrent: true);
-                _installedAppIds.add(app.id);
-              }
-            }),
-          );
-        },
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          SliverPassthrough(
+            child: Surface(
+              color: colorTheme.surface,
+              child: BoxToSliverPassthrough(
+                sliver: SliverList.separated(
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: 2.0),
+                  itemBuilder: (context, index) => const AppListItem(),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
-    return Scaffold(
-      body: DefaultPullToRefresh(
-        onRefresh: () => .delayed(const .new(seconds: 3)),
-        builder: (context, controller) => CustomScrollView(
-          physics: AlwaysScrollableScrollPhysics(
-            parent: controller.createScrollPhysics(),
+  }
+}
+
+enum _AppListItemPhase { collapsed, expanded }
+
+final class const _BoundedSingleConverter(final MotionDimension _dimension)
+    extends SingleMotionConverter {
+  @override
+  List<MotionDimension> get dimensions => [_dimension];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _BoundedSingleConverter && other._dimension == _dimension;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, _dimension);
+}
+
+class const AppListItem({super.key}) extends StatefulWidget {
+  @override
+  State<AppListItem> createState() => _AppListItemState();
+}
+
+class _AppListItemState extends State<AppListItem>
+    with SingleTickerProviderStateMixin {
+  late ColorThemeData _colorTheme;
+  late ElevationThemeData _elevationTheme;
+  late ShapeThemeData _shapeTheme;
+  late SpringThemeData _springTheme;
+  late StateThemeData _stateTheme;
+  late TypescaleThemeData _typescaleTheme;
+
+  static const _collapsedMargin = EdgeInsets.zero;
+  static const _expandedMargin = EdgeInsets.symmetric(horizontal: 8.0);
+  static const _opacityConverter = _BoundedSingleConverter(.bounded(0.0, 1.0));
+
+  static final _expandedFractionTrack = Track<double>(
+    .single,
+    initial: 0.0,
+    debugLabel: "appListItem.expandedFraction",
+  );
+
+  static final _containerMarginTrack = Track<EdgeInsets>(
+    .edgeInsets,
+    initial: _collapsedMargin,
+    debugLabel: "appListItem.containerMargin",
+  );
+  static final _containerShapeFractionTrack = Track<double>(
+    const _BoundedSingleConverter(.bounded(0.0, .infinity)),
+    initial: 0.0,
+    debugLabel: "appListItem.shapeFraction",
+  );
+  static final _containerColorTrack = Track<Color>(
+    .colorRgb,
+    debugLabel: "appListItem.containerColor",
+  );
+  static final _buttonContainerColorTrack = Track<Color>(
+    .colorRgb,
+    debugLabel: "appListItem.buttonContainerColor",
+  );
+  static final _headerCrossfadeTrack = Track<double>(
+    _opacityConverter,
+    initial: 0.0,
+    debugLabel: "appListItem.headerCrossfade",
+  );
+  static final _badgesOpacityTrack = Track<double>(
+    _opacityConverter,
+    initial: 0.0,
+    debugLabel: "appListItem.badgesOpacity",
+  );
+  static final _descriptionOpacityTrack = Track<double>(
+    _opacityConverter,
+    initial: 0.0,
+    debugLabel: "appListItem.descriptionOpacity",
+  );
+  static final _screenshotsOpacityTrack = Track<double>(
+    _opacityConverter,
+    initial: 0.0,
+    debugLabel: "appListItem.screenshotsOpacity",
+  );
+
+  var _phase = _AppListItemPhase.collapsed;
+  var _initialized = false;
+
+  late final PhaseTrackController<_AppListItemPhase> _controller;
+  late final Listenable _containerListenable;
+  late final Animation<double> _expandedHeaderOpacity;
+  late final Animation<double> _collapsedHeaderOpacity;
+
+  late Color _collapsedContainerColor;
+  late Color _expandedContainerColor;
+  late ShapeBorder _collapsedContainerShape;
+  late ShapeBorder _expandedContainerShape;
+  late Color _collapsedButtonContainerColor;
+  late Color _expandedButtonContainerColor;
+
+  void _toggleExpanded() {
+    setState(() {
+      _phase = switch (_phase) {
+        .collapsed => .expanded,
+        .expanded => .collapsed,
+      };
+    });
+    unawaited(_controller.goToPhase(_phase));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PhaseTrackController<_AppListItemPhase>(
+      vsync: this,
+      velocityTracking: const .off(),
+      debugLabel: "appListItem",
+    );
+    _containerListenable = Listenable.merge([
+      _controller.animationOf(_containerMarginTrack),
+      _controller.animationOf(_containerShapeFractionTrack),
+      _controller.animationOf(_containerColorTrack),
+    ]);
+    _expandedHeaderOpacity = _controller.animationOf(_headerCrossfadeTrack);
+    _collapsedHeaderOpacity = ReverseAnimation(_expandedHeaderOpacity);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    _colorTheme = ColorTheme.of(context);
+    _elevationTheme = ElevationTheme.of(context);
+    _shapeTheme = ShapeTheme.of(context);
+    _springTheme = SpringTheme.of(context);
+    _stateTheme = StateTheme.of(context);
+    _typescaleTheme = TypescaleTheme.of(context);
+
+    _collapsedContainerShape = _shapeTheme.applyCorner(
+      corner: _shapeTheme.cornerLarge,
+    );
+    _expandedContainerShape = _shapeTheme.applyCorner(
+      corner: _shapeTheme.cornerLarge,
+    );
+    _collapsedContainerColor = _colorTheme.surfaceContainer.withValues(
+      alpha: 0.0,
+    );
+    _expandedContainerColor = _colorTheme.surfaceContainer;
+    _collapsedButtonContainerColor = _colorTheme.surfaceContainer;
+    _expandedButtonContainerColor = _colorTheme.surfaceContainerLow;
+
+    final defaultSpatial = SpringMotion(_springTheme.defaultSpatial);
+    final fastSpatial = SpringMotion(_springTheme.fastSpatial);
+    final fastEffects = SpringMotion(_springTheme.fastEffects);
+    final defaultEffects = SpringMotion(_springTheme.defaultEffects);
+    final slowEffects = SpringMotion(_springTheme.slowEffects);
+
+    const collapsedDelay = Duration(milliseconds: 50);
+
+    final timeline = TrackPhaseTimeline<_AppListItemPhase>({
+      .collapsed: [
+        _expandedFractionTrack([
+          const .hold(collapsedDelay),
+          .to(0.0, motion: defaultSpatial),
+        ]),
+        _containerMarginTrack([
+          const .hold(collapsedDelay),
+          .to(_collapsedMargin, motion: defaultSpatial),
+        ]),
+        _containerShapeFractionTrack([
+          const .hold(collapsedDelay),
+          .to(0.0, motion: defaultSpatial),
+        ]),
+        _containerColorTrack([
+          const .hold(collapsedDelay),
+          .to(_collapsedContainerColor, motion: defaultEffects),
+        ]),
+        _buttonContainerColorTrack([
+          const .hold(collapsedDelay),
+          .to(_collapsedButtonContainerColor, motion: defaultEffects),
+        ]),
+        _headerCrossfadeTrack([
+          const .hold(collapsedDelay),
+          .to(0.0, motion: defaultEffects),
+        ]),
+        _badgesOpacityTrack([.to(0.0, motion: fastEffects)]),
+        _descriptionOpacityTrack([.to(0.0, motion: fastEffects)]),
+        _screenshotsOpacityTrack([.to(0.0, motion: fastEffects)]),
+      ],
+      .expanded: [
+        _expandedFractionTrack([.to(1.0, motion: defaultSpatial)]),
+        _containerMarginTrack([.to(_expandedMargin, motion: defaultSpatial)]),
+        _containerShapeFractionTrack([.to(1.0, motion: defaultSpatial)]),
+        _containerColorTrack([
+          .to(_expandedContainerColor, motion: defaultEffects),
+        ]),
+        _buttonContainerColorTrack([
+          .to(_expandedButtonContainerColor, motion: defaultEffects),
+        ]),
+        _headerCrossfadeTrack([.to(1.0, motion: defaultEffects)]),
+        _badgesOpacityTrack([
+          const .hold(.new(milliseconds: 150)),
+          .to(1.0, motion: defaultEffects),
+        ]),
+        _descriptionOpacityTrack([
+          const .hold(.new(milliseconds: 175)),
+          .to(1.0, motion: defaultEffects),
+        ]),
+        _screenshotsOpacityTrack([
+          const .hold(.new(milliseconds: 200)),
+          .to(1.0, motion: slowEffects),
+        ]),
+      ],
+    });
+
+    _controller.setTimeline(timeline);
+    if (!_initialized) {
+      _initialized = true;
+      final isExpanded = _phase == .expanded;
+      _controller.set([
+        _expandedFractionTrack.value(isExpanded ? 1.0 : 0.0),
+        _containerMarginTrack.value(
+          isExpanded ? _expandedMargin : _collapsedMargin,
+        ),
+        _containerShapeFractionTrack.value(isExpanded ? 1.0 : 0.0),
+        _containerColorTrack.value(
+          isExpanded ? _expandedContainerColor : _collapsedContainerColor,
+        ),
+        _buttonContainerColorTrack.value(
+          isExpanded
+              ? _expandedButtonContainerColor
+              : _collapsedButtonContainerColor,
+        ),
+        _headerCrossfadeTrack.value(isExpanded ? 1.0 : 0.0),
+        _badgesOpacityTrack.value(isExpanded ? 1.0 : 0.0),
+        _descriptionOpacityTrack.value(isExpanded ? 1.0 : 0.0),
+        _screenshotsOpacityTrack.value(isExpanded ? 1.0 : 0.0),
+      ]);
+    } else if (_controller.isAnimating) {
+      unawaited(_controller.goToPhase(_phase));
+    } else {
+      _controller.set([
+        _containerColorTrack.value(
+          _phase == .expanded
+              ? _expandedContainerColor
+              : _collapsedContainerColor,
+        ),
+        _buttonContainerColorTrack.value(
+          _phase == .expanded
+              ? _expandedButtonContainerColor
+              : _collapsedButtonContainerColor,
+        ),
+      ]);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _containerListenable,
+    builder: (context, child) {
+      final containerShape = ShapeBorder.lerp(
+        _collapsedContainerShape,
+        _expandedContainerShape,
+        _controller.value(_containerShapeFractionTrack),
+      );
+      return Padding(
+        padding: _controller.value(_containerMarginTrack),
+        child: Surface(
+          clipBehavior: .antiAlias,
+          color: _controller.value(_containerColorTrack),
+          shape: containerShape,
+          child: InkWell(
+            customBorder: containerShape,
+            overlayColor: WidgetStateLayerColor(
+              color: .all(_colorTheme.onSurface),
+              opacity: _stateTheme.asWidgetStateLayerOpacity,
+            ),
+            onTap: () {},
+            child: child,
           ),
-          slivers: [
-            // SliverHeader(
-            //   minExtent: extent,
-            //   maxExtent: extent,
-            //   builder: (context, shrinkOffset, overlapsContent) => SizedBox(
-            //     width: .infinity,
-            //     height: extent,
-            //     child: Padding(
-            //       padding: .only(top: padding.top),
-            //       child: SizedBox(
-            //         height: height,
-            //         child: SearchAppBarRowLayout(
-            //           searchBar: SearchBar(onTap: () {}),
-            //         ),
-            //       ),
-            //     ),
-            //   ),
-            // ),
-            ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) => HomeAppBar(
-                bottom: buildBottomPullToRefresh(
-                  context: context,
-                  states: controller,
-                  child: Align.center(
-                    child: PullToRefreshFadeTransition(
-                      states: controller,
-                      endFraction: 0.4,
-                      dismissedScale: 0.4,
-                      child: PullToRefreshLoadingIndicator(states: controller),
+        ),
+      );
+    },
+    child: AnimatedExpandableLayout(
+      expandedFraction: _controller.animationOf(_expandedFractionTrack),
+      header: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48.0),
+        child: Padding(
+          padding: const .symmetric(horizontal: 16.0, vertical: 10.0),
+          child: Flex.horizontal(
+            spacing: 12.0,
+            children: [
+              Skeleton.leaf(
+                child: SizedBox.square(
+                  dimension: 56.0,
+                  child: Surface(
+                    shape: _shapeTheme.applyCorner(
+                      corner: _shapeTheme.cornerSmall,
+                    ),
+                    color: _colorTheme.surfaceContainerLowest,
+                  ),
+                ),
+              ),
+              Flexible.tight(
+                child: _HeaderContentLayout(
+                  expandedFraction: _controller.animationOf(
+                    _expandedFractionTrack,
+                  ),
+                  containerMargin: _controller.animationOf(
+                    _containerMarginTrack,
+                  ),
+                  collapsedMargin: _collapsedMargin,
+                  expandedMargin: _expandedMargin,
+                  collapsedLabel: FadeTransition(
+                    opacity: _collapsedHeaderOpacity,
+                    child: Text(
+                      "my.itmo",
+                      style: _typescaleTheme.bodyLargeEmphasized.toTextStyle(
+                        color: _colorTheme.onSurface,
+                      ),
+                      maxLines: 1,
+                      overflow: .ellipsis,
+                    ),
+                  ),
+                  collapsedSupportingText: FadeTransition(
+                    opacity: _collapsedHeaderOpacity,
+                    child: Text(
+                      "Образование · 0+",
+                      style: _typescaleTheme.bodySmall.toTextStyle(
+                        color: _colorTheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: .ellipsis,
+                    ),
+                  ),
+                  expandedLabel: FadeTransition(
+                    opacity: _expandedHeaderOpacity,
+                    child: Text(
+                      "my.itmo",
+                      style: _typescaleTheme.titleLargeEmphasized.toTextStyle(
+                        color: _colorTheme.onSurface,
+                      ),
+                      maxLines: 2,
+                      overflow: .ellipsis,
                     ),
                   ),
                 ),
               ),
-            ),
-            ListenableBuilder(
-              listenable: controller,
-              builder: (context, _) => SliverSkeletonizer(
-                enabled: controller.isRefreshing,
-                child: list,
+              Skeleton.ignore(
+                child: SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: ListenableBuilder(
+                    listenable: _controller.animationOf(
+                      _buttonContainerColorTrack,
+                    ),
+                    builder: (context, child) => IconButton(
+                      style: LegacyThemeFactory.createIconButtonStyle(
+                        colorTheme: _colorTheme,
+                        elevationTheme: _elevationTheme,
+                        shapeTheme: _shapeTheme,
+                        stateTheme: _stateTheme,
+                        size: .small,
+                        shape: .round,
+                        width: .narrow,
+                        color: .standard,
+                        containerColor: _controller.value(
+                          _buttonContainerColorTrack,
+                        ),
+                        tapTargetSize: .shrinkWrap,
+                      ),
+                      onPressed: _toggleExpanded,
+                      icon: child!,
+                    ),
+                    child: _phase == .expanded
+                        ? const ExpandLessIcon()
+                        : const ExpandMoreIcon(),
+                  ),
+                ),
               ),
-            ),
+            ],
+          ),
+        ),
+      ),
+      content: OverflowBox(
+        alignment: .center,
+        minHeight: 0.0,
+        maxHeight: .infinity,
+        child: ListenableBuilder(
+          listenable: _controller.animationOf(_containerMarginTrack),
+          builder: (context, child) => Padding(
+            padding: _expandedMargin - _controller.value(_containerMarginTrack),
+            child: child,
+          ),
+          child: Flex.vertical(
+            mainAxisSize: .min,
+            children: [
+              FadeTransition(
+                opacity: _controller.animationOf(_badgesOpacityTrack),
+                child: const Padding(
+                  padding: .fromLTRB(16.0, 0.0, 16.0, 0.0),
+                  child: Flex.horizontal(
+                    spacing: 8.0,
+                    children: [
+                      _AppListItemBadge(label: Text("0+")),
+                      _AppListItemBadge(
+                        icon: Icon(MaterialSymbols.category, fill: 1.0),
+                        label: Text("Education"),
+                      ),
+                      _AppListItemBadge(
+                        icon: Icon(MaterialSymbols.person, fill: 1.0),
+                        label: Text("Университет ИТМО"),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              FadeTransition(
+                opacity: _controller.animationOf(_descriptionOpacityTrack),
+                child: Padding(
+                  padding: const .fromLTRB(24.0, 12.0, 24.0, 0.0),
+                  child: Text(
+                    "Lorem ipsum dolor sit amet, consectetur adipiscing elit, "
+                    "sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+                    style: _typescaleTheme.bodyMedium.toTextStyle(
+                      color: _colorTheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              FadeTransition(
+                opacity: _controller.animationOf(_screenshotsOpacityTrack),
+                child: SizedBox(
+                  height: 205.0,
+                  child: SingleChildScrollView(
+                    scrollDirection: .horizontal,
+                    padding: const .fromLTRB(16.0, 12.0, 16.0, 16.0),
+                    child: Flex.horizontal(
+                      spacing: 8.0,
+                      children: List.generate(
+                        5,
+                        (index) => AspectRatio(
+                          aspectRatio: 9.0 / 16.0,
+                          child: Surface(
+                            shape: _shapeTheme.applyCorner(
+                              corner: _shapeTheme.cornerLargeIncreased,
+                            ),
+                            color: _colorTheme.surfaceContainerLowest,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class const _AppListItemBadge({
+  final VoidCallback? onTap,
+  final Widget? icon,
+  required final Widget label,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final springTheme = SpringTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+
+    const iconSize = 16.0;
+
+    return SizedTouchTarget(
+      minimumSize: const .square(48.0),
+      child: FilledButton(
+        style: ButtonStyle(
+          tapTargetSize: .shrinkWrap,
+          animationDuration: .zero,
+          minimumSize: const WidgetStatePropertyAll(Size(0.0, 24.0)),
+          maximumSize: const WidgetStatePropertyAll(.infinite),
+          padding: const WidgetStatePropertyAll(
+            .symmetric(horizontal: 8.0, vertical: 4.0),
+          ),
+          backgroundColor: WidgetStatePropertyAll(
+            colorTheme.surfaceContainerLow,
+          ),
+          overlayColor: WidgetStateLayerColor(
+            color: WidgetStatePropertyAll(colorTheme.onSurfaceVariant),
+            opacity: stateTheme.asWidgetStateLayerOpacity,
+          ),
+        ),
+        onPressed: onTap,
+        child: Flex.horizontal(
+          spacing: 4.0,
+          children: [
+            if (icon case final icon?)
+              IconTheme.mergeWithData(
+                data: .from(
+                  opticalSize: iconSize,
+                  size: iconSize,
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                child: icon,
+              ),
+            if (label case final label)
+              DefaultTextStyle(
+                style: typescaleTheme.labelSmall.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                child: label,
+              ),
           ],
         ),
       ),
@@ -258,340 +718,323 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class const _PocApp({
-  required final String id,
-  required final String name,
-  required final String category,
-  required final String description,
-  required final String monogram,
-  required final Color iconColor,
-});
+enum _HeaderTextSlot { collapsedLabel, collapsedSupportingText, expandedLabel }
 
-const _pocApps = <_PocApp>[
-  _PocApp(
-    id: "ru.itmo.students",
-    name: "ITMO.Students",
-    category: "Tools",
-    description: "Schedule, grades, campus map, and digital student ID",
-    monogram: "IS",
-    iconColor: Color(0xFF1E56E5),
-  ),
-  _PocApp(
-    id: "ru.tbank.app",
-    name: "T-Bank",
-    category: "Finance",
-    description: "Mobile banking, instant transfers, investments, and cashback",
-    monogram: "TB",
-    iconColor: Color(0xFFB45309),
-  ),
-  _PocApp(
-    id: "ru.dublgis.dgismobile",
-    name: "2GIS",
-    category: "Transport",
-    description: "Offline city maps, navigation, and public transit routes",
-    monogram: "2G",
-    iconColor: Color(0xFF15803D),
-  ),
-  _PocApp(
-    id: "ru.rostel.gosuslugi",
-    name: "Gosuslugi",
-    category: "Government",
-    description: "Digital documents, appointments, and public services",
-    monogram: "GS",
-    iconColor: Color(0xFF0066CC),
-  ),
-  _PocApp(
-    id: "ru.yandex.taxi",
-    name: "Yandex Go",
-    category: "Transport",
-    description: "Rides, scooters, transit, and express city delivery",
-    monogram: "YG",
-    iconColor: Color(0xFFC2410C),
-  ),
-  _PocApp(
-    id: "ru.sberbankmobile",
-    name: "SberOnline",
-    category: "Finance",
-    description: "Payments, savings, cards, and everyday finances",
-    monogram: "SB",
-    iconColor: Color(0xFF047857),
-  ),
-  _PocApp(
-    id: "io.anuken.mindustry",
-    name: "Mindustry",
-    category: "Games",
-    description: "Factory-building tower defense and resource logistics",
-    monogram: "MN",
-    iconColor: Color(0xFF6D28D9),
-  ),
-  _PocApp(
-    id: "com.gnivc.selfemployed",
-    name: "My Tax",
-    category: "Government",
-    description: "Self-employed receipts, income tracking, and tax filings",
-    monogram: "MT",
-    iconColor: Color(0xFF0369A1),
-  ),
-  _PocApp(
-    id: "ru.rzd.pass",
-    name: "RZD Tickets",
-    category: "Transport",
-    description: "Train timetables, seat maps, and mobile boarding passes",
-    monogram: "RZ",
-    iconColor: Color(0xFFB91C1C),
-  ),
-  _PocApp(
-    id: "ru.itmo.calc",
-    name: "Calculator Pro",
-    category: "Tools",
-    description: "Scientific graphing, unit converter, and matrix solver",
-    monogram: "CP",
-    iconColor: Color(0xFF4338CA),
-  ),
-  _PocApp(
-    id: "com.example.puzzle2048",
-    name: "2048 Classic",
-    category: "Games",
-    description: "Minimalist number puzzle with daily challenges",
-    monogram: "20",
-    iconColor: Color(0xFF9A3412),
-  ),
-  _PocApp(
-    id: "ru.vtb24.mobilebanking",
-    name: "VTB Online",
-    category: "Finance",
-    description: "Instant transfers, virtual cards, and expense analytics",
-    monogram: "VT",
-    iconColor: Color(0xFF1D4ED8),
-  ),
-  _PocApp(
-    id: "ru.itmo.qrscanner",
-    name: "QR Scanner",
-    category: "Tools",
-    description: "Fast barcode and QR reader with Wi-Fi and link actions",
-    monogram: "QR",
-    iconColor: Color(0xFF0F766E),
-  ),
-  _PocApp(
-    id: "ru.spb.parking",
-    name: "City Parking",
-    category: "Government",
-    description: "Find parking zones and pay municipal sessions in seconds",
-    monogram: "PK",
-    iconColor: Color(0xFF0E7490),
-  ),
-  _PocApp(
-    id: "com.shatteredpixel.dungeon",
-    name: "Pixel Dungeon",
-    category: "Games",
-    description: "Turn-based roguelike adventure with procedural levels",
-    monogram: "PD",
-    iconColor: Color(0xFF7E22CE),
-  ),
-];
-
-class const _AppListItem({
-  super.key,
-  required final _PocApp app,
-  final bool isFirst = false,
-  final bool isLast = false,
-  final bool isInstalled = false,
-  final VoidCallback? onTap,
-  final VoidCallback? onActionPressed,
-}) extends StatelessWidget {
+class const _HeaderContentLayout({
+  required final ValueListenable<double> expandedFraction,
+  required final ValueListenable<EdgeInsets> containerMargin,
+  final EdgeInsets collapsedMargin = .zero,
+  required final EdgeInsets expandedMargin,
+  required final Widget collapsedLabel,
+  required final Widget collapsedSupportingText,
+  required final Widget expandedLabel,
+}) extends SlottedMultiChildRenderObjectWidget<_HeaderTextSlot, RenderBox> {
   @override
-  Widget build(BuildContext context) {
-    final colorTheme = ColorTheme.of(context);
-    final elevationTheme = ElevationTheme.of(context);
-    final shapeTheme = ShapeTheme.of(context);
-    final stateTheme = StateTheme.of(context);
-    final typescaleTheme = TypescaleTheme.of(context);
-    return ListItemContainer(
-      isFirst: isFirst,
-      isLast: isLast,
-      child: ListItemInteraction(
-        onTap: onTap,
-        child: ListItemLayout(
-          leading: Skeleton.unite(
-            child: SizedBox.square(
-              dimension: 56.0,
-              child: Surface(
-                clipBehavior: .antiAlias,
-                shape: shapeTheme.applyCorner(corner: shapeTheme.cornerMedium),
-                color: app.iconColor,
-                child: Align.center(
-                  child: Text(
-                    app.monogram,
-                    textAlign: .center,
-                    style: typescaleTheme.titleLargeEmphasized.toTextStyle(
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          overline: Text(app.category, maxLines: 1, overflow: .ellipsis),
-          label: Text(app.name, maxLines: 1, overflow: .ellipsis),
-          supporting: Text(app.description, maxLines: 2, overflow: .ellipsis),
-          trailing: Skeleton.ignore(
-            child: SizedTouchTarget(
-              minimumSize: const .square(48.0),
-              child: FilledButton(
-                style: LegacyThemeFactory.createButtonStyle(
-                  colorTheme: colorTheme,
-                  elevationTheme: elevationTheme,
-                  shapeTheme: shapeTheme,
-                  stateTheme: stateTheme,
-                  typescaleTheme: typescaleTheme,
-                  size: .small,
-                  color: isInstalled ? .filled : .outlined,
-                  tapTargetSize: .shrinkWrap,
-                ),
-                onPressed: onActionPressed,
-                child: Text(isInstalled ? "Open" : "Get"),
-              ),
-            ),
-          ),
-        ),
+  Iterable<_HeaderTextSlot> get slots => _HeaderTextSlot.values;
+
+  @override
+  Widget? childForSlot(_HeaderTextSlot slot) => switch (slot) {
+    .collapsedLabel => collapsedLabel,
+    .collapsedSupportingText => collapsedSupportingText,
+    .expandedLabel => expandedLabel,
+  };
+
+  @override
+  _RenderHeaderContentLayout createRenderObject(BuildContext context) =>
+      _RenderHeaderContentLayout(
+        expandedFraction: expandedFraction,
+        containerMargin: containerMargin,
+        collapsedMargin: collapsedMargin,
+        expandedMargin: expandedMargin,
+        textDirection: Directionality.maybeOf(context),
+      );
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHeaderContentLayout renderObject,
+  ) {
+    renderObject
+      ..expandedFraction = expandedFraction
+      ..containerMargin = containerMargin
+      ..collapsedMargin = collapsedMargin
+      ..expandedMargin = expandedMargin
+      ..textDirection = Directionality.maybeOf(context);
+  }
+}
+
+class _RenderHeaderContentLayout({
+  required var ValueListenable<double> _expandedFraction,
+  required var ValueListenable<EdgeInsets> _containerMargin,
+  required var EdgeInsets _collapsedMargin,
+  required var EdgeInsets _expandedMargin,
+  var TextDirection? _textDirection,
+}) extends RenderBox
+    with SlottedContainerRenderObjectMixin<_HeaderTextSlot, RenderBox> {
+  ValueListenable<double> get expandedFraction => _expandedFraction;
+  set expandedFraction(ValueListenable<double> value) {
+    if (_expandedFraction == value) return;
+    if (attached) {
+      _expandedFraction.removeListener(markNeedsLayout);
+    }
+    _expandedFraction = value;
+    if (attached) {
+      _expandedFraction.addListener(markNeedsLayout);
+    }
+    markNeedsLayout();
+  }
+
+  ValueListenable<EdgeInsets> get containerMargin => _containerMargin;
+  set containerMargin(ValueListenable<EdgeInsets> value) {
+    if (_containerMargin == value) return;
+    if (attached) {
+      _containerMargin.removeListener(markNeedsLayout);
+    }
+    _containerMargin = value;
+    if (attached) {
+      _containerMargin.addListener(markNeedsLayout);
+    }
+    markNeedsLayout();
+  }
+
+  EdgeInsets get collapsedMargin => _collapsedMargin;
+  set collapsedMargin(EdgeInsets value) {
+    if (_collapsedMargin == value) return;
+    _collapsedMargin = value;
+    markNeedsLayout();
+  }
+
+  EdgeInsets get expandedMargin => _expandedMargin;
+  set expandedMargin(EdgeInsets value) {
+    if (_expandedMargin == value) return;
+    _expandedMargin = value;
+    markNeedsLayout();
+  }
+
+  TextDirection? get textDirection => _textDirection;
+  set textDirection(TextDirection? value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  RenderBox? get _collapsedLabel => childForSlot(.collapsedLabel);
+  RenderBox? get _collapsedSupportingText =>
+      childForSlot(.collapsedSupportingText);
+  RenderBox? get _expandedLabel => childForSlot(.expandedLabel);
+
+  double get _collapsedWidthDelta =>
+      (containerMargin.value - collapsedMargin).horizontal;
+
+  double get _expandedWidthDelta =>
+      -(expandedMargin - containerMargin.value).horizontal;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    expandedFraction.addListener(markNeedsLayout);
+    containerMargin.addListener(markNeedsLayout);
+  }
+
+  @override
+  void detach() {
+    expandedFraction.removeListener(markNeedsLayout);
+    containerMargin.removeListener(markNeedsLayout);
+    super.detach();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    math.max(
+      _collapsedLabel?.getMinIntrinsicWidth(height) ?? 0.0,
+      _collapsedSupportingText?.getMinIntrinsicWidth(height) ?? 0.0,
+    ),
+    _expandedLabel?.getMinIntrinsicWidth(height) ?? 0.0,
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => math.max(
+    math.max(
+      _collapsedLabel?.getMaxIntrinsicWidth(height) ?? 0.0,
+      _collapsedSupportingText?.getMaxIntrinsicWidth(height) ?? 0.0,
+    ),
+    _expandedLabel?.getMaxIntrinsicWidth(height) ?? 0.0,
+  );
+
+  double _computeIntrinsicHeight(
+    double width,
+    double Function(RenderBox child, double width) measure,
+  ) {
+    final collapsedWidth = width.isFinite
+        ? math.max(0.0, width + _collapsedWidthDelta)
+        : double.infinity;
+    final expandedWidth = width.isFinite
+        ? math.max(0.0, width + _expandedWidthDelta)
+        : double.infinity;
+    final collapsedHeight =
+        (_collapsedLabel != null
+            ? measure(_collapsedLabel!, collapsedWidth)
+            : 0.0) +
+        (_collapsedSupportingText != null
+            ? measure(_collapsedSupportingText!, collapsedWidth)
+            : 0.0);
+    final expandedHeight = _expandedLabel != null
+        ? measure(_expandedLabel!, expandedWidth)
+        : 0.0;
+    final t = expandedFraction.value;
+    return math.max(
+      0.0,
+      collapsedHeight + (expandedHeight - collapsedHeight) * t,
+    );
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _computeIntrinsicHeight(
+    width,
+    (child, w) => child.getMinIntrinsicHeight(w),
+  );
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _computeIntrinsicHeight(
+    width,
+    (child, w) => child.getMaxIntrinsicHeight(w),
+  );
+
+  BoxConstraints _adjustWidth(BoxConstraints constraints, double delta) {
+    final minWidth = constraints.minWidth > 0.0
+        ? math.max(0.0, constraints.minWidth + delta)
+        : 0.0;
+    final maxWidth = constraints.hasBoundedWidth
+        ? math.max(minWidth, constraints.maxWidth + delta)
+        : double.infinity;
+    return BoxConstraints(
+      minWidth: minWidth,
+      maxWidth: maxWidth,
+      minHeight: 0.0,
+      maxHeight: constraints.maxHeight,
+    );
+  }
+
+  Size _computeLayout(
+    BoxChildLayoutStrategy strategy,
+    BoxConstraints constraints,
+  ) {
+    final collapsedLabel = _collapsedLabel;
+    final supportingText = _collapsedSupportingText;
+    final expandedLabel = _expandedLabel;
+
+    final collapsedConstraints = _adjustWidth(
+      constraints,
+      _collapsedWidthDelta,
+    );
+    final expandedConstraints = _adjustWidth(constraints, _expandedWidthDelta);
+
+    final collapsedLabelSize = collapsedLabel != null
+        ? strategy.layoutChildForSize(collapsedLabel, collapsedConstraints)
+        : Size.zero;
+    final supportingTextSize = supportingText != null
+        ? strategy.layoutChildForSize(supportingText, collapsedConstraints)
+        : Size.zero;
+    final expandedLabelSize = expandedLabel != null
+        ? strategy.layoutChildForSize(expandedLabel, expandedConstraints)
+        : Size.zero;
+
+    final t = expandedFraction.value;
+    final width = constraints.constrainWidth(
+      math.max(
+        math.max(collapsedLabelSize.width, supportingTextSize.width),
+        expandedLabelSize.width,
       ),
     );
-  }
-}
-
-class const HomeAppBar({super.key, final PreferredSizeWidget? bottom})
-    extends StatefulWidget {
-  @override
-  State<HomeAppBar> createState() => _HomeAppBarState();
-}
-
-class _HomeAppBarState extends State<HomeAppBar> {
-  late EdgeInsets _padding;
-  PreferredSizeWidget? get _bottom => widget.bottom;
-  late double _bottomHeight;
-  late double _extent;
-
-  void _updateGeometry() {
-    _bottomHeight = _bottom?.preferredSize.height ?? 0.0;
-    _extent = _padding.top + _height + _bottomHeight;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _padding = MediaQuery.paddingOf(context);
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    _updateGeometry();
-    return SliverHeader(
-      minExtent: _extent,
-      maxExtent: _extent,
-      pinned: true,
-      builder: (context, shrinkOffset, overlapsContent) {
-        final colorTheme = ColorTheme.of(context);
-        final elevationTheme = ElevationTheme.of(context);
-        final shapeTheme = ShapeTheme.of(context);
-        final stateTheme = StateTheme.of(context);
-        final typescaleTheme = TypescaleTheme.of(context);
-        return SizedBox(
-          width: .infinity,
-          height: _extent,
-          child: Surface(
-            color: colorTheme.surfaceContainer,
-            child: Padding(
-              padding: .only(top: _padding.top),
-              child: Flex.vertical(
-                crossAxisAlignment: .stretch,
-                children: [
-                  // SizedBox(
-                  //   height: _height,
-                  //   child: SearchAppBarRowLayout(searchBar: SearchBar()),
-                  // ),
-                  SizedBox(
-                    height: _height,
-                    child: Flex.horizontal(
-                      children: [
-                        const SizedBox(width: 24.0),
-                        Flexible.tight(
-                          child: Text(
-                            "ITMO.Market",
-                            style: typescaleTheme.titleLargeEmphasized
-                                .copyWith(
-                                  font: ["Google Sans Flex"],
-                                  wght: 1000.0,
-                                  wdth: 100.0,
-                                  rond: 100.0,
-                                )
-                                .toTextStyle(color: colorTheme.primary),
-                          ),
-                        ),
-                        SizedTouchTarget(
-                          minimumSize: const .square(48.0),
-                          child: FilledButton(
-                            style: LegacyThemeFactory.createButtonStyle(
-                              colorTheme: colorTheme,
-                              elevationTheme: elevationTheme,
-                              shapeTheme: shapeTheme,
-                              stateTheme: stateTheme,
-                              typescaleTheme: typescaleTheme,
-                              color: .filled,
-                              containerColor:
-                                  colorTheme.surfaceContainerHighest,
-                              contentColor: colorTheme.onSurfaceVariant,
-                              tapTargetSize: .shrinkWrap,
-                            ),
-                            onPressed: () {},
-                            child: const Flex.horizontal(
-                              mainAxisSize: .min,
-                              spacing: 8.0,
-                              children: [
-                                SearchSparkIcon(opticalSize: 20.0),
-                                Text("Search"),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-                        SizedTouchTarget(
-                          minimumSize: const .square(48.0),
-                          child: IconButton(
-                            style: LegacyThemeFactory.createIconButtonStyle(
-                              colorTheme: colorTheme,
-                              elevationTheme: elevationTheme,
-                              shapeTheme: shapeTheme,
-                              stateTheme: stateTheme,
-                              color: .standard,
-                              tapTargetSize: .shrinkWrap,
-                            ),
-                            onPressed: () {},
-                            icon: const MoreVertIcon(),
-                          ),
-                        ),
-                        const SizedBox(width: 8.0),
-                      ],
-                    ),
-                  ),
-                  if (_bottom case final bottom?)
-                    SizedBox(
-                      width: .infinity,
-                      height: _bottomHeight,
-                      child: bottom,
-                    ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+    final collapsedHeight =
+        collapsedLabelSize.height + supportingTextSize.height;
+    final expandedHeight = expandedLabelSize.height;
+    final height = constraints.constrainHeight(
+      math.max(0.0, collapsedHeight + (expandedHeight - collapsedHeight) * t),
     );
+    final size = Size(width, height);
+
+    final boxCenterY = height / 2.0;
+    final centerShift = supportingTextSize.height / 2.0;
+    final labelCenterY = boxCenterY - centerShift * (1.0 - t);
+
+    final collapsedLabelY = labelCenterY - collapsedLabelSize.height / 2.0;
+    final supportingTextY = collapsedLabelY + collapsedLabelSize.height;
+    final expandedLabelY = labelCenterY - expandedLabelSize.height / 2.0;
+
+    final isRtl = textDirection == .rtl;
+    double startX(double childWidth) => isRtl ? width - childWidth : 0.0;
+
+    if (collapsedLabel != null) {
+      strategy.positionChild(
+        collapsedLabel,
+        Offset(startX(collapsedLabelSize.width), collapsedLabelY),
+      );
+    }
+    if (supportingText != null) {
+      strategy.positionChild(
+        supportingText,
+        Offset(startX(supportingTextSize.width), supportingTextY),
+      );
+    }
+    if (expandedLabel != null) {
+      strategy.positionChild(
+        expandedLabel,
+        Offset(startX(expandedLabelSize.width), expandedLabelY),
+      );
+    }
+
+    return size;
   }
 
-  static const _height = 64.0;
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _computeLayout(.dry, constraints);
+
+  @override
+  void performLayout() {
+    size = _computeLayout(.wet, constraints);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    void paintChild(RenderBox? child) {
+      if (child == null) return;
+      context.paintChild(
+        child,
+        offset + (child.parentData! as BoxParentData).offset,
+      );
+    }
+
+    paintChild(_collapsedSupportingText);
+    paintChild(_collapsedLabel);
+    paintChild(_expandedLabel);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    bool hitTestChild(RenderBox? child) {
+      if (child == null) return false;
+      final childParentData = child.parentData! as BoxParentData;
+      return result.addWithPaintOffset(
+        offset: childParentData.offset,
+        position: position,
+        hitTest: (result, transformed) {
+          assert(transformed == position - childParentData.offset);
+          return child.hitTest(result, position: transformed);
+        },
+      );
+    }
+
+    if (expandedFraction.value >= 0.5) {
+      if (hitTestChild(_expandedLabel)) return true;
+      if (hitTestChild(_collapsedLabel)) return true;
+      if (hitTestChild(_collapsedSupportingText)) return true;
+    } else {
+      if (hitTestChild(_collapsedLabel)) return true;
+      if (hitTestChild(_collapsedSupportingText)) return true;
+      if (hitTestChild(_expandedLabel)) return true;
+    }
+    return false;
+  }
 }
