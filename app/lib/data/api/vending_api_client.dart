@@ -69,7 +69,7 @@ class VendingApiClient {
   /// `GET /api/v1/categories/`
   Future<List<AppCategory>> getCategories() async {
     final payload = await _getJsonList("api/v1/categories/");
-    return List.unmodifiable([
+    return List.unmodifiableOf([
       for (final item in payload)
         _decodeModel(
           _requireJsonObject(item, "AppCategory"),
@@ -159,7 +159,7 @@ class VendingApiClient {
         );
       }
     }
-    return List.unmodifiable(uris);
+    return List.unmodifiableOf(uris);
   }
 
   /// Builds the absolute screenshot URL for
@@ -483,7 +483,10 @@ class VendingApiClient {
             : errors
                   .map((error) => "${error.locationPath}: ${error.message}")
                   .join("; ");
-        return (message: summary, validationErrors: List.unmodifiable(errors));
+        return (
+          message: summary,
+          validationErrors: List.unmodifiableOf(errors),
+        );
       }
     } on FormatException {
       // Non-JSON error body (for example an HTML proxy error page).
