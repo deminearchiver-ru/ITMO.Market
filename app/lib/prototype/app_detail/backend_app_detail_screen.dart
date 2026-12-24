@@ -19,21 +19,29 @@ class const BackendAppDetailScreen({
   final AppInfo? initialApp,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => BlocProvider<AppDetailBloc>(
-    create: (context) =>
-        AppDetailBloc(
-          appRepository: context.read<AppRepository>(),
-          categoryRepository: context.read<CategoryRepository>(),
-          buildRepository: context.read<BuildRepository>(),
-        )..add(
-          AppDetailStarted(
-            appId: appId,
-            initialApp: initialApp,
-            preferredArchitectures: preferredDeviceArchitectures,
+  Widget build(BuildContext context) {
+    final deviceAbis = context
+        .read<PackageManagerRepository>()
+        .supportedArchitectures;
+    final architectures = deviceAbis.isNotEmpty
+        ? deviceAbis
+        : preferredDeviceArchitectures;
+    return BlocProvider<AppDetailBloc>(
+      create: (context) =>
+          AppDetailBloc(
+            appRepository: context.read<AppRepository>(),
+            categoryRepository: context.read<CategoryRepository>(),
+            buildRepository: context.read<BuildRepository>(),
+          )..add(
+            AppDetailStarted(
+              appId: appId,
+              initialApp: initialApp,
+              preferredArchitectures: architectures,
+            ),
           ),
-        ),
-    child: _BackendAppDetailView(appId: appId, initialApp: initialApp),
-  );
+      child: _BackendAppDetailView(appId: appId, initialApp: initialApp),
+    );
+  }
 }
 
 class const _BackendAppDetailView({
@@ -236,13 +244,20 @@ class _BackendAppDetailViewState extends State<_BackendAppDetailView> {
                   hasScrollBody: false,
                   child: ErrorStateView(
                     message: detailState.error?.message,
-                    onRetry: () => context.read<AppDetailBloc>().add(
-                      AppDetailStarted(
-                        appId: widget.appId,
-                        initialApp: widget.initialApp,
-                        preferredArchitectures: preferredDeviceArchitectures,
-                      ),
-                    ),
+                    onRetry: () {
+                      final deviceAbis = context
+                          .read<PackageManagerRepository>()
+                          .supportedArchitectures;
+                      context.read<AppDetailBloc>().add(
+                        AppDetailStarted(
+                          appId: widget.appId,
+                          initialApp: widget.initialApp,
+                          preferredArchitectures: deviceAbis.isNotEmpty
+                              ? deviceAbis
+                              : preferredDeviceArchitectures,
+                        ),
+                      );
+                    },
                   ),
                 )
               else ...[

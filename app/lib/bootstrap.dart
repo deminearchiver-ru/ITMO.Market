@@ -29,23 +29,31 @@ class VendingBootstrap {
   new({
     Uri? baseUri,
     http.Client? httpClient,
+    PackageManagerRepository? packageManagerRepository,
     PackageInstallRepository? packageInstallRepository,
   }) : apiClient = VendingApiClient(
          baseUri: baseUri ?? resolveDefaultApiBaseUri(),
          httpClient: httpClient,
        ),
-       packageInstallRepository =
-           packageInstallRepository ?? MockPackageInstallRepository() {
+       packageManagerRepository =
+           packageManagerRepository ?? AndroidPackageManagerRepository() {
     appRepository = AppRepository(apiClient: apiClient);
     categoryRepository = CategoryRepository(apiClient: apiClient);
     buildRepository = BuildRepository(apiClient: apiClient);
+    this.packageInstallRepository =
+        packageInstallRepository ??
+        AndroidPackageInstallRepository(
+          buildRepository: buildRepository,
+          packageManagerRepository: this.packageManagerRepository,
+        );
   }
 
   final VendingApiClient apiClient;
   late final AppRepository appRepository;
   late final CategoryRepository categoryRepository;
   late final BuildRepository buildRepository;
-  final PackageInstallRepository packageInstallRepository;
+  final PackageManagerRepository packageManagerRepository;
+  late final PackageInstallRepository packageInstallRepository;
 
   Future<void> dispose() async {
     apiClient.close();

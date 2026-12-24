@@ -20,8 +20,6 @@ dependencies:
     sdk: flutter
 
   # Workspace dependencies
-  ackpine_android:
-    path: ackpine_android
   android_package_installer_manager:
     path: android_package_installer_manager
   toast:

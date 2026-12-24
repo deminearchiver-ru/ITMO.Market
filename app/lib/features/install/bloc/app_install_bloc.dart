@@ -1,36 +1,54 @@
 import 'package:app/data/api/vending_exception.dart';
 import 'package:app/data/models/models.dart';
-import 'package:app/prototype/repositories/repositories.dart';
+import 'package:app/data/repositories/repositories.dart';
 import 'package:bloc/bloc.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'app_install_bloc.freezed.dart';
 part 'app_install_event.dart';
 part 'app_install_state.dart';
 
-/// Coordinates application downloads, installations, uninstallations, and
-/// launches across all screens.
+/// Coordinates application APK downloads, Android `PackageInstaller`
+/// installations and uninstallations, installed-package synchronization, and
+/// app launches across all screens.
 ///
-/// Resolves real build metadata from [BuildRepository] when needed, while
-/// delegating download/install execution to [PackageInstallRepository] (mocked
-/// until `background_downloader` and `ackpine_android` are wired in).
+/// Resolves real build metadata from [BuildRepository] (defaulting to the
+/// device's real `Build.SUPPORTED_ABIS` from [PackageManagerRepository] when
+/// available) and delegates native execution to [PackageInstallRepository].
 class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
-  new({required this._packageInstallRepository, required this._buildRepository})
-    : super(
-        AppInstallState(statuses: _packageInstallRepository.currentStatuses),
-      ) {
+  new({
+    required this._packageInstallRepository,
+    required this._buildRepository,
+    this._packageManagerRepository,
+  }) : super(
+         AppInstallState(statuses: _packageInstallRepository.currentStatuses),
+       ) {
     on<AppInstallSubscriptionRequested>(_onSubscriptionRequested);
-    on<AppInstallPackagesSynced>(_onPackagesSynced);
-    on<AppInstallDownloadRequested>(_onDownloadRequested);
-    on<AppInstallDownloadCancelled>(_onDownloadCancelled);
-    on<AppInstallInstallRequested>(_onInstallRequested);
-    on<AppInstallUninstallRequested>(_onUninstallRequested);
-    on<AppInstallOpenRequested>(_onOpenRequested);
+    on<AppInstallPackagesSynced>(_onPackagesSynced, transformer: concurrent());
+    on<AppInstallDownloadRequested>(
+      _onDownloadRequested,
+      transformer: concurrent(),
+    );
+    on<AppInstallDownloadCancelled>(
+      _onDownloadCancelled,
+      transformer: concurrent(),
+    );
+    on<AppInstallInstallRequested>(
+      _onInstallRequested,
+      transformer: concurrent(),
+    );
+    on<AppInstallUninstallRequested>(
+      _onUninstallRequested,
+      transformer: concurrent(),
+    );
+    on<AppInstallOpenRequested>(_onOpenRequested, transformer: concurrent());
     on<AppInstallNoticeDismissed>(_onNoticeDismissed);
   }
 
   final PackageInstallRepository _packageInstallRepository;
   final BuildRepository _buildRepository;
+  final PackageManagerRepository? _packageManagerRepository;
 
   final Map<String, AppBuild> _resolvedBuilds = {};
   final Map<String, AppInstallStatus> _localOverrides = {};
@@ -61,10 +79,13 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     final build = await _resolveBuild(
       app: event.app,
       providedBuild: event.build,
-      preferredArchitectures: event.preferredArchitectures,
+      preferredArchitectures: _effectiveArchitectures(
+        event.preferredArchitectures,
+      ),
+      reuseCachedBuild: false,
       emit: emit,
     );
-    if (build == null) return;
+    if (build == null || emit.isDone) return;
 
     await _packageInstallRepository.startDownload(app: event.app, build: build);
   }
@@ -89,10 +110,13 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     final build = await _resolveBuild(
       app: event.app,
       providedBuild: event.build,
-      preferredArchitectures: event.preferredArchitectures,
+      preferredArchitectures: _effectiveArchitectures(
+        event.preferredArchitectures,
+      ),
+      reuseCachedBuild: true,
       emit: emit,
     );
-    if (build == null) return;
+    if (build == null || emit.isDone) return;
 
     await _packageInstallRepository.install(app: event.app, build: build);
   }
@@ -102,6 +126,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     Emitter<AppInstallState> emit,
   ) async {
     _clearOverride(event.packageName, emit);
+    _resolvedBuilds.remove(event.packageName);
     await _packageInstallRepository.uninstall(packageName: event.packageName);
   }
 
@@ -112,6 +137,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     final opened = await _packageInstallRepository.openApp(
       packageName: event.packageName,
     );
+    if (emit.isDone) return;
     emit(
       state.copyWith(
         notice: opened
@@ -129,17 +155,26 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     emit(state.copyWith(notice: null));
   }
 
+  List<String> _effectiveArchitectures(List<String> requested) {
+    if (requested.isNotEmpty) return requested;
+    return _packageManagerRepository?.supportedArchitectures ?? const [];
+  }
+
   Future<AppBuild?> _resolveBuild({
     required AppInfo app,
     required AppBuild? providedBuild,
     required List<String> preferredArchitectures,
+    required bool reuseCachedBuild,
     required Emitter<AppInstallState> emit,
   }) async {
     final packageName = app.packageName;
-    final cached = providedBuild ?? _resolvedBuilds[packageName];
-    if (cached != null) {
-      _resolvedBuilds[packageName] = cached;
-      return cached;
+    if (providedBuild != null) {
+      _resolvedBuilds[packageName] = providedBuild;
+      return providedBuild;
+    }
+    if (reuseCachedBuild) {
+      final cached = _resolvedBuilds[packageName];
+      if (cached != null) return cached;
     }
 
     try {
@@ -147,6 +182,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
         app.id,
         preferredArchitectures: preferredArchitectures,
       );
+      if (emit.isDone) return null;
       if (resolved == null) {
         _setOverride(
           packageName,
@@ -158,13 +194,15 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
       _resolvedBuilds[packageName] = resolved;
       return resolved;
     } on VendingException catch (error) {
-      _setOverride(packageName, .failed(message: error.message), emit);
+      if (!emit.isDone) {
+        _setOverride(packageName, .failed(message: error.message), emit);
+      }
       return null;
     }
   }
 
   void _clearOverride(String packageName, Emitter<AppInstallState> emit) {
-    if (_localOverrides.remove(packageName) != null) {
+    if (_localOverrides.remove(packageName) != null && !emit.isDone) {
       emit(
         state.copyWith(
           statuses: _mergeStatuses(_packageInstallRepository.currentStatuses),
@@ -179,11 +217,13 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     Emitter<AppInstallState> emit,
   ) {
     _localOverrides[packageName] = status;
-    emit(
-      state.copyWith(
-        statuses: _mergeStatuses(_packageInstallRepository.currentStatuses),
-      ),
-    );
+    if (!emit.isDone) {
+      emit(
+        state.copyWith(
+          statuses: _mergeStatuses(_packageInstallRepository.currentStatuses),
+        ),
+      );
+    }
   }
 
   Map<String, AppInstallStatus> _mergeStatuses(

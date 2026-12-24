@@ -1,6 +1,7 @@
-import 'package:app/prototype/blocs/blocs.dart';
-import 'package:app/flutter.dart';
 import 'package:app/data/models/models.dart';
+import 'package:app/data/repositories/repositories.dart';
+import 'package:app/flutter.dart';
+import 'package:app/prototype/blocs/blocs.dart';
 import 'package:app/prototype/poc/poc.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:toast/toast.dart';
@@ -10,9 +11,16 @@ import 'package:toast/toast.dart';
 /// `AppInstallInstallRequested` and dispatching user-visible toasts for
 /// [AppInstallNotice]).
 class BackendInstallCoordinatorController extends ChangeNotifier {
-  new({required this._installBloc});
+  new({required this._installBloc, this._packageManagerRepository});
 
   final AppInstallBloc _installBloc;
+  final PackageManagerRepository? _packageManagerRepository;
+
+  List<String> get _preferredArchitectures {
+    final abis = _packageManagerRepository?.supportedArchitectures ?? const [];
+    return abis.isNotEmpty ? abis : preferredDeviceArchitectures;
+  }
+
   final Map<String, ({AppInfo app, AppBuild? build})> _pendingAutoInstall = {};
   final Map<String, AppInstalled> _previousInstalled = {};
   final Map<String, AppBuild> _knownBuilds = {};
@@ -50,7 +58,7 @@ class BackendInstallCoordinatorController extends ChangeNotifier {
       AppInstallDownloadRequested(
         app: app,
         build: build,
-        preferredArchitectures: preferredDeviceArchitectures,
+        preferredArchitectures: _preferredArchitectures,
       ),
     );
   }
@@ -111,7 +119,7 @@ class BackendInstallCoordinatorController extends ChangeNotifier {
               AppInstallInstallRequested(
                 app: pending.app,
                 build: pending.build,
-                preferredArchitectures: preferredDeviceArchitectures,
+                preferredArchitectures: _preferredArchitectures,
               ),
             );
           }
@@ -169,6 +177,7 @@ class _BackendInstallCoordinatorState extends State<BackendInstallCoordinator> {
     super.initState();
     _controller = BackendInstallCoordinatorController(
       installBloc: context.read<AppInstallBloc>(),
+      packageManagerRepository: context.read<PackageManagerRepository>(),
     );
   }
 

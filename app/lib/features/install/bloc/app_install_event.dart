@@ -19,7 +19,8 @@ final class const AppInstallDownloadRequested({
   final List<String> preferredArchitectures = const [],
 }) extends AppInstallEvent;
 
-/// Cancels an in-progress download for [packageName].
+/// Cancels an in-progress download (or dismisses a failed status) for
+/// [packageName].
 final class const AppInstallDownloadCancelled({
   required final String packageName,
 }) extends AppInstallEvent;

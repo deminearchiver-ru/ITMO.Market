@@ -5,8 +5,7 @@ part 'app_install_status.freezed.dart';
 
 /// Lifecycle status of an application's APK download and Android installation.
 ///
-/// Designed to match both the mock repository and the future
-/// `background_downloader` + `ackpine_android` implementation.
+/// Backed by streaming APK downloads and `android_package_installer_manager`.
 @freezed
 sealed class AppInstallStatus with _$AppInstallStatus {
   const new _();

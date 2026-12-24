@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app/bootstrap.dart';
 import 'package:app/data/data.dart';
 import 'package:app/features/apps/apps.dart';
+import 'package:app/features/install/install.dart';
 import 'package:app/features/settings/settings.dart';
 import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
@@ -65,25 +66,35 @@ class _VendingAppState extends State<VendingApp> {
       RepositoryProvider<BuildRepository>.value(
         value: _bootstrap.buildRepository,
       ),
+      RepositoryProvider<PackageManagerRepository>.value(
+        value: _bootstrap.packageManagerRepository,
+      ),
       RepositoryProvider<PackageInstallRepository>.value(
         value: _bootstrap.packageInstallRepository,
       ),
     ],
-    child: RawMaterialApp(
-      // Debugging
-      debugShowCheckedModeBanner: false,
-      scrollBehavior: kDebugMode
-          ? const MaterialScrollBehavior().copyWith(
-              dragDevices: PointerDeviceKind.values.toSet(),
-            )
-          : null,
+    child: BlocProvider<AppInstallBloc>(
+      create: (context) => AppInstallBloc(
+        packageInstallRepository: context.read<PackageInstallRepository>(),
+        packageManagerRepository: context.read<PackageManagerRepository>(),
+        buildRepository: context.read<BuildRepository>(),
+      )..add(const AppInstallSubscriptionRequested()),
+      child: RawMaterialApp(
+        // Debugging
+        debugShowCheckedModeBanner: false,
+        scrollBehavior: kDebugMode
+            ? const MaterialScrollBehavior().copyWith(
+                dragDevices: PointerDeviceKind.values.toSet(),
+              )
+            : null,
 
-      // Localization
-      title: "ITMO.Market",
+        // Localization
+        title: "ITMO.Market",
 
-      // Navigation
-      builder: _buildNavigatorWrapper,
-      home: Builder(builder: _buildHome),
+        // Navigation
+        builder: _buildNavigatorWrapper,
+        home: Builder(builder: _buildHome),
+      ),
     ),
   );
 
