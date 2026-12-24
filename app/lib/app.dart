@@ -21,7 +21,7 @@ import 'package:toast/toast.dart';
 class const VendingApp({
   super.key,
   final VendingBootstrap? bootstrap,
-  final bool showOnboarding = true,
+  final bool? showOnboarding,
 }) extends StatefulWidget {
   @override
   State<VendingApp> createState() => _VendingAppState();
@@ -127,7 +127,7 @@ class _VendingAppState extends State<VendingApp> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (settingsContext) => SettingsPage(
-          apiBaseUri: _bootstrap.apiClient.baseUri,
+          defaultApiBaseUri: _bootstrap.defaultApiBaseUri,
           onReplayOnboarding: () => Navigator.of(settingsContext)
               .pushAndRemoveUntil(
                 MaterialPageRoute<void>(builder: _buildOnboarding),
@@ -147,19 +147,22 @@ class _VendingAppState extends State<VendingApp> {
   );
 
   Widget _buildOnboarding(BuildContext context) => OnboardingPage(
-    onCompleted: () => Navigator.of(context).pushReplacement(
-      PageRouteBuilder<void>(
-        transitionDuration: const Duration(milliseconds: 350),
-        pageBuilder: (storeContext, _, _) => _buildStoreHome(storeContext),
-        transitionsBuilder: (_, animation, _, child) => FadeTransition(
-          opacity: CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutCubic,
+    onCompleted: () {
+      unawaited(_bootstrap.settingsRepository.setFirstRun(false));
+      Navigator.of(context).pushReplacement(
+        PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 350),
+          pageBuilder: (storeContext, _, _) => _buildStoreHome(storeContext),
+          transitionsBuilder: (_, animation, _, child) => FadeTransition(
+            opacity: CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            ),
+            child: child,
           ),
-          child: child,
         ),
-      ),
-    ),
+      );
+    },
     onPrivacyPolicyPressed: () => _openPrivacyPolicy(context),
   );
 
@@ -204,7 +207,9 @@ class _VendingAppState extends State<VendingApp> {
           // Navigation
           builder: _buildNavigatorWrapper,
           home: Builder(
-            builder: widget.showOnboarding
+            builder:
+                (widget.showOnboarding ??
+                    _bootstrap.settingsRepository.currentSettings.isFirstRun)
                 ? _buildOnboarding
                 : _buildStoreHome,
           ),
@@ -214,13 +219,33 @@ class _VendingAppState extends State<VendingApp> {
   );
 
   @override
-  Widget build(BuildContext context) => VendingTheme(
-    child: Builder(key: GlobalObjectKey(this), builder: _buildApp),
-  );
+  Widget build(BuildContext context) =>
+      RepositoryProvider<SettingsRepository>.value(
+        value: _bootstrap.settingsRepository,
+        child: BlocProvider<SettingsCubit>(
+          create: (context) => SettingsCubit(
+            settingsRepository: context.read<SettingsRepository>(),
+          ),
+          child: BlocBuilder<SettingsCubit, AppSettings>(
+            buildWhen: (previous, current) =>
+                previous.themeMode != current.themeMode ||
+                previous.useDynamicColor != current.useDynamicColor,
+            builder: (context, settings) => VendingTheme(
+              themeMode: settings.themeMode,
+              useDynamicColor: settings.useDynamicColor,
+              child: Builder(key: GlobalObjectKey(this), builder: _buildApp),
+            ),
+          ),
+        ),
+      );
 }
 
-class const VendingTheme({super.key, required final Widget child})
-    extends StatefulWidget {
+class const VendingTheme({
+  super.key,
+  final AppThemeMode themeMode = .system,
+  final bool useDynamicColor = true,
+  required final Widget child,
+}) extends StatefulWidget {
   @override
   State<VendingTheme> createState() => _VendingThemeState();
 }
@@ -240,23 +265,29 @@ class _VendingThemeState extends State<VendingTheme> {
       );
 
   Widget _buildColorTheme(BuildContext context, Widget child) {
-    final brightness = MediaQuery.platformBrightnessOf(context);
+    final platformBrightness = MediaQuery.platformBrightnessOf(context);
+    final isDark = switch (widget.themeMode) {
+      .system => platformBrightness == .dark,
+      .light => false,
+      .dark => true,
+    };
     final highContrast = MediaQuery.highContrastOf(context);
     final contrastLevel = highContrast ? 1.0 : 0.0;
 
     final fallbackScheme = DynamicScheme.withDefaults(
       sourceColor: .fromArgb(0xFF0277FF),
-      isDark: brightness == .dark,
+      isDark: isDark,
       contrastLevel: contrastLevel,
       variant: _variant,
       platform: .phone,
       specVersion: .spec2026,
     );
 
-    final colorTheme =
-        dynamic_color.DynamicColor.dynamicColorSchemeWithFallback(
-          fallbackScheme,
-        ).toColorTheme();
+    final colorTheme = widget.useDynamicColor
+        ? dynamic_color.DynamicColor.dynamicColorSchemeWithFallback(
+            fallbackScheme,
+          ).toColorTheme()
+        : ColorThemeData.fromDynamicScheme(fallbackScheme);
 
     return ColorTheme.replaceWithData(data: colorTheme, child: child);
   }

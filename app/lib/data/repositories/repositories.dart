@@ -7,3 +7,4 @@ export 'build_repository.dart';
 export 'category_repository.dart';
 export 'package_install_repository.dart';
 export 'package_manager_repository.dart';
+export 'settings_repository.dart';

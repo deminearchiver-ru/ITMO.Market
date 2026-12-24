@@ -29,16 +29,21 @@ class VendingBootstrap {
   new({
     Uri? baseUri,
     http.Client? httpClient,
+    SettingsRepository? settingsRepository,
     PackageManagerRepository? packageManagerRepository,
     PackageInstallRepository? packageInstallRepository,
     ApkDownloadEngine Function(BuildRepository buildRepository)?
     downloadEngineBuilder,
-  }) : apiClient = VendingApiClient(
-         baseUri: baseUri ?? resolveDefaultApiBaseUri(),
-         httpClient: httpClient,
-       ),
+  }) : defaultApiBaseUri = baseUri ?? resolveDefaultApiBaseUri(),
+       settingsRepository =
+           settingsRepository ?? SharedPreferencesSettingsRepository(),
        packageManagerRepository =
            packageManagerRepository ?? AndroidPackageManagerRepository() {
+    apiClient = VendingApiClient(
+      baseUri: this.settingsRepository.currentSettings
+          .resolveEffectiveServerUri(defaultApiBaseUri),
+      httpClient: httpClient,
+    );
     appRepository = AppRepository(apiClient: apiClient);
     categoryRepository = CategoryRepository(apiClient: apiClient);
     buildRepository = BuildRepository(apiClient: apiClient);
@@ -49,24 +54,43 @@ class VendingBootstrap {
           packageManagerRepository: this.packageManagerRepository,
           downloadEngine: downloadEngineBuilder?.call(buildRepository),
         );
+    _settingsSubscription = this.settingsRepository.watchSettings().listen(
+      _syncApiBaseUri,
+    );
   }
 
-  final VendingApiClient apiClient;
+  /// Default backend server [Uri] before any persisted debug override is
+  /// applied.
+  final Uri defaultApiBaseUri;
+  final SettingsRepository settingsRepository;
+  late final VendingApiClient apiClient;
   late final AppRepository appRepository;
   late final CategoryRepository categoryRepository;
   late final BuildRepository buildRepository;
   final PackageManagerRepository packageManagerRepository;
   late final PackageInstallRepository packageInstallRepository;
+  late final StreamSubscription<AppSettings> _settingsSubscription;
 
-  /// Initializes persistent background download tracking, notifications, and
-  /// rehydrates tasks completed or active while the app was suspended.
+  /// Loads persisted settings, applies any active debug server URL override,
+  /// and initializes persistent background download tracking and rehydration.
   ///
   /// Should be awaited in `main()` right after
   /// `WidgetsFlutterBinding.ensureInitialized()` and before `runApp()`.
-  Future<void> initialize() => packageInstallRepository.initialize();
+  Future<void> initialize() async {
+    await settingsRepository.initialize();
+    _syncApiBaseUri(settingsRepository.currentSettings);
+    await packageInstallRepository.initialize();
+  }
+
+  void _syncApiBaseUri(AppSettings settings) {
+    final target = settings.resolveEffectiveServerUri(defaultApiBaseUri);
+    apiClient.setBaseUri(target);
+  }
 
   Future<void> dispose() async {
+    await _settingsSubscription.cancel();
     apiClient.close();
     await packageInstallRepository.dispose();
+    await settingsRepository.dispose();
   }
 }

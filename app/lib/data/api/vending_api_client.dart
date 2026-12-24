@@ -24,7 +24,7 @@ class VendingApiClient {
        _ownsHttpClient = httpClient == null,
        _defaultHeaders = Map.unmodifiable(defaultHeaders);
 
-  final Uri _baseUri;
+  Uri _baseUri;
   final http.Client _httpClient;
   final bool _ownsHttpClient;
   final Map<String, String> _defaultHeaders;
@@ -34,6 +34,12 @@ class VendingApiClient {
 
   /// Normalized base [Uri] (always ending with a trailing slash).
   Uri get baseUri => _baseUri;
+
+  /// Updates the active backend base [Uri] at runtime (for example when a
+  /// debug server URL override is toggled in settings).
+  void setBaseUri(Uri baseUri) {
+    _baseUri = _normalizeBaseUri(baseUri);
+  }
 
   /// Resolves a relative server path or absolute URL against [baseUri].
   ///

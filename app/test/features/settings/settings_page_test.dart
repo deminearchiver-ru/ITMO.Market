@@ -1,0 +1,169 @@
+import 'dart:convert';
+
+import 'package:app/app.dart';
+import 'package:app/bootstrap.dart';
+import 'package:app/data/data.dart';
+import 'package:app/features/settings/settings.dart';
+import 'package:app/flutter.dart';
+import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+http.Response _json(Object body, {int statusCode = 200}) => http.Response.bytes(
+  utf8.encode(jsonEncode(body)),
+  statusCode,
+  headers: const {"content-type": "application/json"},
+);
+
+void main() {
+  group("SettingsCubit", () {
+    blocTest<SettingsCubit, AppSettings>(
+      "emits updated AppSettings for theme, dynamic color, server URL, and first run",
+      build: () => SettingsCubit(
+        settingsRepository: InMemorySettingsRepository(),
+      ),
+      act: (cubit) async {
+        await cubit.setThemeMode(.dark);
+        await cubit.setUseDynamicColor(false);
+        await cubit.setCustomServerUrl("https://staging.itmo.market");
+        await cubit.setUseCustomServerUrl(true);
+        await cubit.setFirstRun(false);
+        await cubit.resetServerUrl();
+      },
+      expect: () => const [
+        AppSettings(themeMode: .dark),
+        AppSettings(themeMode: .dark, useDynamicColor: false),
+        AppSettings(
+          themeMode: .dark,
+          useDynamicColor: false,
+          customServerUrl: "https://staging.itmo.market",
+        ),
+        AppSettings(
+          themeMode: .dark,
+          useDynamicColor: false,
+          useCustomServerUrl: true,
+          customServerUrl: "https://staging.itmo.market",
+        ),
+        AppSettings(
+          themeMode: .dark,
+          useDynamicColor: false,
+          useCustomServerUrl: true,
+          customServerUrl: "https://staging.itmo.market",
+          isFirstRun: false,
+        ),
+        AppSettings(
+          themeMode: .dark,
+          useDynamicColor: false,
+          useCustomServerUrl: false,
+          customServerUrl: null,
+          isFirstRun: false,
+        ),
+      ],
+    );
+  });
+
+  testWidgets(
+    "SettingsPage updates theme mode, dynamic color, custom server URL, and first-run flag live",
+    (tester) async {
+      final settingsRepo = InMemorySettingsRepository(
+        initialSettings: const AppSettings(isFirstRun: false),
+      );
+      final bootstrap = VendingBootstrap(
+        baseUri: Uri.parse("http://10.0.2.2:8000"),
+        settingsRepository: settingsRepo,
+        httpClient: MockClient((request) async {
+          if (request.url.path == "/api/v1/categories/") {
+            return _json(const <Object>[]);
+          }
+          return _json({
+            "items": const <Object>[],
+            "total": 0,
+            "limit": 20,
+            "offset": 0,
+            "end": true,
+          });
+        }),
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(VendingApp(bootstrap: bootstrap));
+      await tester.pumpAndSettle();
+
+      // Open Settings from AppsPage overflow menu.
+      await tester.tap(find.byType(MoreVertIcon));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("Settings"));
+      await tester.pumpAndSettle();
+      expect(find.byType(SettingsPage), findsOneWidget);
+
+      // Switch theme to Dark -> persists and switches ColorTheme brightness live.
+      await tester.tap(find.text("Dark"));
+      await tester.pumpAndSettle();
+      expect(settingsRepo.currentSettings.themeMode, AppThemeMode.dark);
+      final darkColorTheme = ColorTheme.of(
+        tester.element(find.byType(SettingsPage)),
+      );
+      expect(
+        ThemeData.estimateBrightnessForColor(darkColorTheme.surface),
+        Brightness.dark,
+      );
+
+      // Toggle Dynamic color off.
+      await tester.tap(find.text("Dynamic color"));
+      await tester.pumpAndSettle();
+      expect(settingsRepo.currentSettings.useDynamicColor, isFalse);
+
+      // Scroll to Developer & server section.
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0.0, -400.0),
+      );
+      await tester.pumpAndSettle();
+
+      // Invalid URL shows inline validation error.
+      await tester.enterText(find.byType(TextField), "not-a-valid-url");
+      await tester.tap(find.text("Save URL"));
+      await tester.pumpAndSettle();
+      expect(
+        find.text("Enter a valid http:// or https:// URL"),
+        findsOneWidget,
+      );
+      expect(bootstrap.apiClient.baseUri, Uri.parse("http://10.0.2.2:8000/"));
+
+      // Valid custom URL persists and updates active VendingApiClient.baseUri.
+      await tester.enterText(
+        find.byType(TextField),
+        "https://staging.itmo.market:8443",
+      );
+      await tester.tap(find.text("Save URL"));
+      await tester.pumpAndSettle();
+      expect(settingsRepo.currentSettings.useCustomServerUrl, isTrue);
+      expect(
+        settingsRepo.currentSettings.customServerUrl,
+        "https://staging.itmo.market:8443",
+      );
+      expect(
+        bootstrap.apiClient.baseUri,
+        Uri.parse("https://staging.itmo.market:8443/"),
+      );
+
+      // Reset restores default server URL.
+      await tester.tap(find.text("Reset"));
+      await tester.pumpAndSettle();
+      expect(settingsRepo.currentSettings.useCustomServerUrl, isFalse);
+      expect(settingsRepo.currentSettings.customServerUrl, isNull);
+      expect(bootstrap.apiClient.baseUri, Uri.parse("http://10.0.2.2:8000/"));
+
+      // Scroll slightly further and toggle First run flag on.
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0.0, -250.0),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("First run flag"));
+      await tester.pumpAndSettle();
+      expect(settingsRepo.currentSettings.isFirstRun, isTrue);
+    },
+  );
+}

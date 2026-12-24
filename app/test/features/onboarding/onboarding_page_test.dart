@@ -192,6 +192,39 @@ void main() {
 
       expect(find.byType(AppsPage), findsOneWidget);
       expect(find.byType(OnboardingPage), findsNothing);
+      expect(bootstrap.settingsRepository.currentSettings.isFirstRun, isFalse);
+    },
+  );
+
+  testWidgets(
+    "VendingApp skips onboarding and launches directly into AppsPage when isFirstRun is false",
+    (tester) async {
+      final settingsRepo = InMemorySettingsRepository(
+        initialSettings: const AppSettings(isFirstRun: false),
+      );
+      final bootstrap = VendingBootstrap(
+        baseUri: Uri.parse("https://itmo.market"),
+        settingsRepository: settingsRepo,
+        httpClient: MockClient((request) async {
+          if (request.url.path == "/api/v1/categories/") {
+            return _json(const <Object>[]);
+          }
+          return _json({
+            "items": [_app1.toJson()],
+            "total": 1,
+            "limit": 20,
+            "offset": 0,
+            "end": true,
+          });
+        }),
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(VendingApp(bootstrap: bootstrap));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AppsPage), findsOneWidget);
+      expect(find.byType(OnboardingPage), findsNothing);
     },
   );
 }

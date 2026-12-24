@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:app/data/data.dart';
+import 'package:app/features/settings/bloc/settings_cubit.dart';
 import 'package:app/flutter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class const SettingsPage({
   super.key,
-  final Uri? apiBaseUri,
+  final Uri? defaultApiBaseUri,
   final VoidCallback? onReplayOnboarding,
   final VoidCallback? onPrivacyPolicyPressed,
 }) extends StatefulWidget {
@@ -16,18 +17,29 @@ class const SettingsPage({
 
 class _SettingsPageState extends State<SettingsPage>
     with WidgetsBindingObserver {
+  late final TextEditingController _serverUrlController;
   bool _canPostNotifications = true;
+  String? _serverUrlError;
+  bool _hasEditedServerUrl = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final initialSettings = context.read<SettingsCubit>().state;
+    _serverUrlController = TextEditingController(
+      text:
+          initialSettings.customServerUrl ??
+          widget.defaultApiBaseUri?.toString() ??
+          "",
+    );
     unawaited(_refreshNotificationPermission());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _serverUrlController.dispose();
     super.dispose();
   }
 
@@ -53,16 +65,181 @@ class _SettingsPageState extends State<SettingsPage>
     setState(() => _canPostNotifications = granted);
   }
 
+  Future<void> _saveServerUrl() async {
+    final raw = _serverUrlController.text.trim();
+    if (raw.isEmpty) {
+      setState(() => _serverUrlError = null);
+      await context.read<SettingsCubit>().resetServerUrl();
+      if (!mounted) return;
+      _hasEditedServerUrl = false;
+      _serverUrlController.text = widget.defaultApiBaseUri?.toString() ?? "";
+      return;
+    }
+
+    final parsed = AppSettings.tryParseServerUri(raw);
+    if (parsed == null) {
+      setState(
+        () => _serverUrlError = "Enter a valid http:// or https:// URL",
+      );
+      return;
+    }
+
+    setState(() => _serverUrlError = null);
+    final cubit = context.read<SettingsCubit>();
+    await cubit.setCustomServerUrl(parsed.toString());
+    await cubit.setUseCustomServerUrl(true);
+    if (!mounted) return;
+    _hasEditedServerUrl = false;
+  }
+
+  Future<void> _resetServerUrl() async {
+    setState(() {
+      _serverUrlError = null;
+      _hasEditedServerUrl = false;
+      _serverUrlController.text = widget.defaultApiBaseUri?.toString() ?? "";
+    });
+    await context.read<SettingsCubit>().resetServerUrl();
+  }
+
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    final colorTheme = ColorTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+    return Padding(
+      padding: const .fromLTRB(16.0, 16.0, 16.0, 8.0),
+      child: Text(
+        title,
+        style: typescaleTheme.labelLarge.toTextStyle(
+          color: colorTheme.primary,
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _wrapSection(List<Widget> entries) => [
+    for (var i = 0; i < entries.length; i++) ...[
+      ListItemContainer(
+        isFirst: i == 0,
+        isLast: i == entries.length - 1,
+        child: entries[i],
+      ),
+      if (i < entries.length - 1) const SizedBox(height: 2.0),
+    ],
+  ];
+
   @override
   Widget build(BuildContext context) {
     final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
+
+    final settings = context.watch<SettingsCubit>().state;
+    final cubit = context.read<SettingsCubit>();
     final packageManager = context.read<PackageManagerRepository>();
     final isAndroidSupported = packageManager.isSupported;
     final canInstall = packageManager.canRequestPackageInstalls();
-    final apiBaseUri = widget.apiBaseUri;
+    final defaultUri = widget.defaultApiBaseUri;
+    final effectiveUri = defaultUri != null
+        ? settings.resolveEffectiveServerUri(defaultUri)
+        : settings.activeCustomServerUri;
 
-    final entries = <Widget>[
+    if (!_hasEditedServerUrl) {
+      final expectedText =
+          settings.customServerUrl ?? defaultUri?.toString() ?? "";
+      if (_serverUrlController.text != expectedText) {
+        _serverUrlController.value = TextEditingValue(
+          text: expectedText,
+          selection: .collapsed(offset: expectedText.length),
+        );
+      }
+    }
+
+    final appearanceEntries = <Widget>[
+      Padding(
+        padding: const .fromLTRB(16.0, 14.0, 16.0, 14.0),
+        child: Flex.vertical(
+          mainAxisSize: .min,
+          crossAxisAlignment: .stretch,
+          spacing: 12.0,
+          children: [
+            Flex.horizontal(
+              spacing: 16.0,
+              crossAxisAlignment: .center,
+              children: [
+                Icon(
+                  switch (settings.themeMode) {
+                    .system => MaterialSymbols.brightness_auto_rounded,
+                    .light => MaterialSymbols.light_mode_rounded,
+                    .dark => MaterialSymbols.dark_mode_rounded,
+                  },
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                Flexible.tight(
+                  child: Flex.vertical(
+                    mainAxisSize: .min,
+                    crossAxisAlignment: .start,
+                    spacing: 2.0,
+                    children: [
+                      Text(
+                        "Theme",
+                        style: typescaleTheme.bodyLarge.toTextStyle(
+                          color: colorTheme.onSurface,
+                        ),
+                      ),
+                      Text(
+                        switch (settings.themeMode) {
+                          .system => "Follow device appearance",
+                          .light => "Always light theme",
+                          .dark => "Always dark theme",
+                        },
+                        style: typescaleTheme.bodyMedium.toTextStyle(
+                          color: colorTheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Flex.horizontal(
+              spacing: 8.0,
+              children: [
+                for (final mode in AppThemeMode.values)
+                  Flexible.tight(
+                    child: _ThemeModeButton(
+                      mode: mode,
+                      selected: settings.themeMode == mode,
+                      onPressed: () => unawaited(cubit.setThemeMode(mode)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      ListItemInteraction(
+        onTap: () =>
+            unawaited(cubit.setUseDynamicColor(!settings.useDynamicColor)),
+        child: ListItemLayout(
+          leading: const Icon(MaterialSymbols.palette_rounded),
+          label: const Text("Dynamic color"),
+          supporting: Text(
+            settings.useDynamicColor
+                ? "Matches wallpaper colors when available"
+                : "Using ITMO.Market brand palette",
+          ),
+          trailing: Switch(
+            checked: settings.useDynamicColor,
+            onCheckedChanged: (value) =>
+                unawaited(cubit.setUseDynamicColor(value)),
+          ),
+        ),
+      ),
+    ];
+
+    final permissionEntries = <Widget>[
       if (isAndroidSupported)
         ListItemInteraction(
           onTap: packageManager.openInstallUnknownAppsSettings,
@@ -107,12 +284,133 @@ class _SettingsPageState extends State<SettingsPage>
                 : const ChevronForwardIcon(),
           ),
         ),
-      if (apiBaseUri != null)
-        ListItemLayout(
-          leading: const Icon(MaterialSymbols.dns_rounded),
-          label: const Text("Backend server"),
-          supporting: Text(apiBaseUri.toString()),
+    ];
+
+    final debugEntries = <Widget>[
+      ListItemInteraction(
+        onTap: () => unawaited(
+          cubit.setUseCustomServerUrl(!settings.useCustomServerUrl),
         ),
+        child: ListItemLayout(
+          leading: const Icon(MaterialSymbols.dns_rounded),
+          label: const Text("Use custom server URL"),
+          supporting: Text(
+            effectiveUri != null
+                ? "Active: $effectiveUri"
+                : "Using default backend server",
+          ),
+          trailing: Switch(
+            checked: settings.useCustomServerUrl,
+            onCheckedChanged: (value) =>
+                unawaited(cubit.setUseCustomServerUrl(value)),
+          ),
+        ),
+      ),
+      Padding(
+        padding: const .fromLTRB(16.0, 14.0, 16.0, 14.0),
+        child: Flex.vertical(
+          mainAxisSize: .min,
+          crossAxisAlignment: .stretch,
+          spacing: 10.0,
+          children: [
+            Text(
+              "Custom backend server URL",
+              style: typescaleTheme.bodyLarge.toTextStyle(
+                color: colorTheme.onSurface,
+              ),
+            ),
+            if (defaultUri != null)
+              Text(
+                "Default: $defaultUri",
+                style: typescaleTheme.bodySmall.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+              ),
+            TextField(
+              controller: _serverUrlController,
+              keyboardType: .url,
+              textInputAction: .done,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (_) {
+                _hasEditedServerUrl = true;
+                if (_serverUrlError != null) {
+                  setState(() => _serverUrlError = null);
+                }
+              },
+              onSubmitted: (_) => unawaited(_saveServerUrl()),
+              decoration: InputDecoration(
+                hintText: "http://10.0.2.2:8000",
+                errorText: _serverUrlError,
+                filled: true,
+                fillColor: colorTheme.surfaceContainerLow,
+                border: OutlineInputBorder(
+                  borderRadius: .circular(12.0),
+                  borderSide: BorderSide(color: colorTheme.outlineVariant),
+                ),
+              ),
+            ),
+            Flex.horizontal(
+              spacing: 8.0,
+              children: [
+                SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: FilledButton(
+                    style: LegacyThemeFactory.createButtonStyle(
+                      colorTheme: colorTheme,
+                      elevationTheme: elevationTheme,
+                      shapeTheme: shapeTheme,
+                      stateTheme: stateTheme,
+                      typescaleTheme: typescaleTheme,
+                      size: .small,
+                      color: .tonal,
+                      tapTargetSize: .shrinkWrap,
+                    ),
+                    onPressed: () => unawaited(_saveServerUrl()),
+                    child: const Text("Save URL"),
+                  ),
+                ),
+                SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: TextButton(
+                    style: LegacyThemeFactory.createButtonStyle(
+                      colorTheme: colorTheme,
+                      elevationTheme: elevationTheme,
+                      shapeTheme: shapeTheme,
+                      stateTheme: stateTheme,
+                      typescaleTheme: typescaleTheme,
+                      size: .small,
+                      color: .text,
+                      tapTargetSize: .shrinkWrap,
+                    ),
+                    onPressed: () => unawaited(_resetServerUrl()),
+                    child: const Text("Reset"),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      ListItemInteraction(
+        onTap: () => unawaited(cubit.setFirstRun(!settings.isFirstRun)),
+        child: ListItemLayout(
+          leading: const Icon(MaterialSymbols.flag_rounded),
+          label: const Text("First run flag"),
+          supporting: Text(
+            settings.isFirstRun
+                ? "Active · Onboarding will show on next launch"
+                : "Completed · Launches directly into store",
+          ),
+          trailing: Switch(
+            checked: settings.isFirstRun,
+            onCheckedChanged: (value) => unawaited(cubit.setFirstRun(value)),
+          ),
+        ),
+      ),
+    ];
+
+    final aboutEntries = <Widget>[
       if (widget.onReplayOnboarding case final onReplayOnboarding?)
         ListItemInteraction(
           onTap: onReplayOnboarding,
@@ -135,13 +433,19 @@ class _SettingsPageState extends State<SettingsPage>
         ),
     ];
 
-    final items = [
-      for (var i = 0; i < entries.length; i++)
-        ListItemContainer(
-          isFirst: i == 0,
-          isLast: i == entries.length - 1,
-          child: entries[i],
-        ),
+    final children = <Widget>[
+      _buildSectionHeader(context, "Appearance"),
+      ..._wrapSection(appearanceEntries),
+      if (permissionEntries.isNotEmpty) ...[
+        _buildSectionHeader(context, "Permissions"),
+        ..._wrapSection(permissionEntries),
+      ],
+      _buildSectionHeader(context, "Developer & server"),
+      ..._wrapSection(debugEntries),
+      if (aboutEntries.isNotEmpty) ...[
+        _buildSectionHeader(context, "About"),
+        ..._wrapSection(aboutEntries),
+      ],
     ];
 
     return Scaffold(
@@ -157,17 +461,59 @@ class _SettingsPageState extends State<SettingsPage>
           SliverPadding(
             padding: .fromLTRB(
               padding.left + 8.0,
-              4.0,
+              0.0,
               padding.right + 8.0,
-              padding.bottom + 16.0,
+              padding.bottom + 24.0,
             ),
-            sliver: SliverList.separated(
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 2.0),
-              itemBuilder: (_, index) => items[index],
-            ),
+            sliver: SliverList.list(children: children),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class const _ThemeModeButton({
+  required final AppThemeMode mode,
+  required final bool selected,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+
+    final (icon, label) = switch (mode) {
+      .system => (MaterialSymbols.brightness_auto_rounded, "System"),
+      .light => (MaterialSymbols.light_mode_rounded, "Light"),
+      .dark => (MaterialSymbols.dark_mode_rounded, "Dark"),
+    };
+
+    return SizedTouchTarget(
+      minimumSize: const .square(48.0),
+      child: FilledButton(
+        style: LegacyThemeFactory.createButtonStyle(
+          colorTheme: colorTheme,
+          elevationTheme: elevationTheme,
+          shapeTheme: shapeTheme,
+          stateTheme: stateTheme,
+          typescaleTheme: typescaleTheme,
+          size: .extraSmall,
+          color: selected ? .filled : .tonal,
+          tapTargetSize: .shrinkWrap,
+        ),
+        onPressed: onPressed,
+        child: Flex.horizontal(
+          mainAxisSize: .min,
+          spacing: 6.0,
+          children: [
+            Icon(icon, size: 16.0, opticalSize: 18.0),
+            Text(label, maxLines: 1, overflow: .ellipsis),
+          ],
+        ),
       ),
     );
   }
