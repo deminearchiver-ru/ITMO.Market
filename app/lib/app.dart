@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:app/features/onboarding/presentation/onboarding_page.dart';
 import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
 import 'package:flutter/gestures.dart';
@@ -41,22 +42,22 @@ class _VendingAppState extends State<VendingApp> {
 
     // Navigation
     builder: _buildNavigatorWrapper,
-    home: const HomeScreen(),
+    home: const OnboardingPage(),
   );
 
   @override
-  Widget build(BuildContext context) => AppTheme(
+  Widget build(BuildContext context) => VendingTheme(
     child: Builder(key: GlobalObjectKey(this), builder: _buildApp),
   );
 }
 
-class const AppTheme({super.key, required final Widget child})
+class const VendingTheme({super.key, required final Widget child})
     extends StatefulWidget {
   @override
-  State<AppTheme> createState() => _AppThemeState();
+  State<VendingTheme> createState() => _VendingThemeState();
 }
 
-class _AppThemeState extends State<AppTheme> {
+class _VendingThemeState extends State<VendingTheme> {
   Widget _buildTypefaceTheme(BuildContext context, Widget child) =>
       TypefaceTheme.replaceWithData(
         data: TypefaceThemeData.defaults(overrides: _typography.typeface),

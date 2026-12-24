@@ -1,4 +1,6 @@
-import 'package:flutter/widgets.dart';
+import 'package:app/flutter.dart';
+
+import 'onboarding_welcome_step.dart';
 
 class OnboardingPage extends StatefulWidget {
   const new({super.key});
@@ -8,8 +10,21 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   Widget build(BuildContext context) {
-    return const Placeholder();
+    return NavigatorPopHandler(
+      onPopWithResult: (_) {
+        _navigatorKey.currentState?.maybePop();
+      },
+      child: Navigator(
+        onGenerateInitialRoutes: (navigator, initialRoute) => [
+          MaterialPageRoute(
+            builder: (context) => const OnboardingWelcomeStep(),
+          ),
+        ],
+      ),
+    );
   }
 }

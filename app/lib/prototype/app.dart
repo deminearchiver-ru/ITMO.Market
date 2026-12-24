@@ -1,4 +1,4 @@
-import 'package:app/app.dart' show AppTheme;
+import 'package:app/app.dart' show VendingTheme;
 import 'package:app/flutter.dart';
 import 'package:app/prototype/config/config.dart';
 import 'package:app/prototype/onboarding/onboarding.dart';
@@ -72,6 +72,6 @@ class _PrototypeAppState extends State<PrototypeApp> {
   @override
   Widget build(BuildContext context) {
     final appBuilder = Builder(key: GlobalObjectKey(this), builder: _buildApp);
-    return AppTheme(child: appBuilder);
+    return VendingTheme(child: appBuilder);
   }
 }
