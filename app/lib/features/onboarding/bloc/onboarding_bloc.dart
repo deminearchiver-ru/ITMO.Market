@@ -13,12 +13,14 @@ part 'onboarding_state.dart';
 /// 1. Welcome step: fetches backend app icon URLs, shuffles them, and pads
 ///    with shuffled duplicates when fewer than `gridTileCount` icons exist.
 /// 2. Permissions step: inspects and refreshes Android's "Install unknown apps"
-///    permission via [PackageManagerRepository].
+///    permission via [PackageManagerRepository] and Android 13+ background
+///    download notification permission via [PackageInstallRepository].
 /// 3. Ready step: completes onboarding and enters the store.
 class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
   new({
     required this._appRepository,
     required this._packageManagerRepository,
+    this._packageInstallRepository,
     this._gridTileCount = 20,
     math.Random? random,
   }) : assert(_gridTileCount > 0, "gridTileCount must be positive"),
@@ -33,10 +35,14 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     on<OnboardingStarted>(_onStarted);
     on<OnboardingPermissionStatusRefreshed>(_onPermissionStatusRefreshed);
     on<OnboardingInstallPermissionRequested>(_onInstallPermissionRequested);
+    on<OnboardingNotificationPermissionRequested>(
+      _onNotificationPermissionRequested,
+    );
   }
 
   final AppRepository _appRepository;
   final PackageManagerRepository _packageManagerRepository;
+  final PackageInstallRepository? _packageInstallRepository;
   final int _gridTileCount;
   final math.Random _random;
 
@@ -44,11 +50,14 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     OnboardingStarted event,
     Emitter<OnboardingState> emit,
   ) async {
+    final canNotify = await _queryNotificationPermission();
+    if (emit.isDone) return;
     emit(
       state.copyWith(
         isAndroidPermissionsSupported: _packageManagerRepository.isSupported,
         canRequestPackageInstalls: _packageManagerRepository
             .canRequestPackageInstalls(),
+        canPostNotifications: canNotify,
       ),
     );
 
@@ -66,15 +75,18 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     }
   }
 
-  void _onPermissionStatusRefreshed(
+  Future<void> _onPermissionStatusRefreshed(
     OnboardingPermissionStatusRefreshed event,
     Emitter<OnboardingState> emit,
-  ) {
+  ) async {
+    final canNotify = await _queryNotificationPermission();
+    if (emit.isDone) return;
     emit(
       state.copyWith(
         isAndroidPermissionsSupported: _packageManagerRepository.isSupported,
         canRequestPackageInstalls: _packageManagerRepository
             .canRequestPackageInstalls(),
+        canPostNotifications: canNotify,
       ),
     );
   }
@@ -91,6 +103,23 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
             .canRequestPackageInstalls(),
       ),
     );
+  }
+
+  Future<void> _onNotificationPermissionRequested(
+    OnboardingNotificationPermissionRequested event,
+    Emitter<OnboardingState> emit,
+  ) async {
+    final repo = _packageInstallRepository;
+    final granted =
+        repo == null || await repo.requestNotificationPermission();
+    if (emit.isDone) return;
+    emit(state.copyWith(canPostNotifications: granted));
+  }
+
+  Future<bool> _queryNotificationPermission() async {
+    final repo = _packageInstallRepository;
+    if (repo == null || !_packageManagerRepository.isSupported) return true;
+    return await repo.hasNotificationPermission();
   }
 
   List<Uri> _buildShuffledGridUris(List<Uri> sourceUris) {

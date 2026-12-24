@@ -17,6 +17,7 @@ class const OnboardingPage({
     create: (context) => OnboardingBloc(
       appRepository: context.read<AppRepository>(),
       packageManagerRepository: context.read<PackageManagerRepository>(),
+      packageInstallRepository: context.read<PackageInstallRepository>(),
     )..add(const OnboardingStarted()),
     child: _OnboardingFlow(
       onCompleted: onCompleted,

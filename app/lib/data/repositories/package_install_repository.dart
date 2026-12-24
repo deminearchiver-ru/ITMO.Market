@@ -10,6 +10,10 @@ abstract interface class PackageInstallRepository {
   /// changes.
   Stream<Map<String, AppInstallStatus>> watchStatuses();
 
+  /// Initializes persistent background download tracking, notifications, and
+  /// rehydrates any tasks that progressed or completed while suspended.
+  Future<void> initialize();
+
   /// Returns the current [AppInstallStatus] for [packageName], defaulting to
   /// `AppInstallStatus.notInstalled()`.
   AppInstallStatus statusOf(String packageName);
@@ -21,8 +25,8 @@ abstract interface class PackageInstallRepository {
   /// Starts downloading [build] for [app].
   Future<void> startDownload({required AppInfo app, required AppBuild build});
 
-  /// Cancels an active download for [packageName], returning it to
-  /// `notInstalled`.
+  /// Cancels an active download for [packageName], returning it to its idle
+  /// state (`installed` if previously installed, otherwise `notInstalled`).
   Future<void> cancelDownload({required String packageName});
 
   /// Installs a previously downloaded [build] for [app].
@@ -34,7 +38,14 @@ abstract interface class PackageInstallRepository {
   /// Attempts to launch the installed package [packageName].
   Future<bool> openApp({required String packageName});
 
-  /// Releases timers, subscriptions, and native resources held by this
-  /// repository.
+  /// Checks whether notification permission for background download progress
+  /// is granted (always `true` on non-Android platforms).
+  Future<bool> hasNotificationPermission();
+
+  /// Requests notification permission for background download progress.
+  Future<bool> requestNotificationPermission();
+
+  /// Releases subscriptions and Dart resources without canceling active OS
+  /// background downloads.
   Future<void> dispose();
 }

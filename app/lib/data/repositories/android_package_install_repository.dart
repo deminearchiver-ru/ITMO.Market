@@ -2,43 +2,43 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:android_package_installer_manager/android_package_installer_manager.dart';
-import 'package:app/data/api/vending_exception.dart';
 import 'package:app/data/models/models.dart';
+import 'package:app/data/repositories/background_apk_downloader.dart';
 import 'package:app/data/repositories/build_repository.dart';
 import 'package:app/data/repositories/package_install_repository.dart';
 import 'package:app/data/repositories/package_manager_repository.dart';
 
 /// Real Android implementation of [PackageInstallRepository] combining
-/// streaming APK downloads via [BuildRepository] with native JNI package
-/// queries, installation, uninstallation, and launching via
-/// `android_package_installer_manager`.
+/// persistent background APK downloads via `background_downloader`
+/// ([BackgroundApkDownloader]) with native JNI package queries, installation,
+/// uninstallation, and launching via `android_package_installer_manager`.
 class AndroidPackageInstallRepository implements PackageInstallRepository {
   new({
     required this._buildRepository,
     required this._packageManagerRepository,
     this._packageInstaller = .instance,
-    this._downloadsDirectoryProvider,
-    this._progressThrottleInterval = const Duration(milliseconds: 100),
-    this._clock = DateTime.now,
-  });
+    ApkDownloadEngine? downloadEngine,
+  }) : _downloadEngine = downloadEngine ?? BackgroundApkDownloader() {
+    _downloadSubscription = _downloadEngine.updates.listen(_onDownloadUpdate);
+  }
 
   final BuildRepository _buildRepository;
   final PackageManagerRepository _packageManagerRepository;
   final AndroidPackageInstaller _packageInstaller;
-  final FutureOr<Directory> Function()? _downloadsDirectoryProvider;
-  final Duration _progressThrottleInterval;
-  final DateTime Function() _clock;
+  final ApkDownloadEngine _downloadEngine;
 
   final Map<String, AppInstallStatus> _statuses = {};
   final Map<String, AppInstalled> _lastKnownInstalled = {};
-  final Map<String, ({String buildId, File file})> _downloadedApks = {};
-  final Map<String, _ActiveDownload> _activeDownloads = {};
+  final Map<String, ({String taskId, String buildId, File file})>
+  _downloadedApks = {};
+  final Map<String, ({String taskId, String buildId})> _activeDownloads = {};
   final Set<String> _activeInstallOrUninstall = {};
 
   final StreamController<Map<String, AppInstallStatus>> _controller =
       StreamController<Map<String, AppInstallStatus>>.broadcast();
+  late final StreamSubscription<ApkDownloadUpdate> _downloadSubscription;
 
-  Directory? _cachedDownloadsDirectory;
+  Future<void>? _initFuture;
   bool _disposed = false;
 
   static final RegExp _unsafePathChars = RegExp(r"[^A-Za-z0-9._-]");
@@ -49,6 +49,50 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
 
   @override
   Stream<Map<String, AppInstallStatus>> watchStatuses() => _controller.stream;
+
+  @override
+  Future<void> initialize() {
+    if (_disposed) return Future.value();
+    return _initFuture ??= _doInitialize();
+  }
+
+  Future<void> _doInitialize() async {
+    final snapshots = await _downloadEngine.initialize();
+    if (_disposed || snapshots.isEmpty) return;
+
+    var changed = false;
+    for (final snapshot in snapshots) {
+      final packageName = snapshot.packageName;
+      if (_activeInstallOrUninstall.contains(packageName)) continue;
+
+      switch (snapshot) {
+        case ApkDownloadActiveSnapshot(:final taskId, :final buildId, :final progress):
+          _activeDownloads[packageName] = (taskId: taskId, buildId: buildId);
+          _rememberInstalledState(packageName);
+          final next = AppDownloading(buildId: buildId, progress: progress);
+          if (_statuses[packageName] != next) {
+            _statuses[packageName] = next;
+            changed = true;
+          }
+        case ApkDownloadCompletedSnapshot(:final taskId, :final buildId, :final file):
+          _activeDownloads.remove(packageName);
+          _downloadedApks[packageName] = (
+            taskId: taskId,
+            buildId: buildId,
+            file: file,
+          );
+          final next = AppDownloaded(buildId: buildId, apkUri: file.uri);
+          if (_statuses[packageName] != next) {
+            _statuses[packageName] = next;
+            changed = true;
+          }
+      }
+    }
+
+    if (changed && !_disposed) {
+      _controller.add(Map.unmodifiable(_statuses));
+    }
+  }
 
   @override
   AppInstallStatus statusOf(String packageName) =>
@@ -101,33 +145,84 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     final packageName = app.packageName;
     if (_activeInstallOrUninstall.contains(packageName)) return;
 
-    _rememberInstalledState(packageName);
-    await _abortActiveDownload(packageName);
-    if (_disposed) return;
+    await initialize();
+    if (_disposed || _activeInstallOrUninstall.contains(packageName)) return;
 
-    final cachedFile = _findExistingApk(packageName, build);
-    if (cachedFile != null) {
-      _downloadedApks[packageName] = (buildId: build.id, file: cachedFile);
+    _rememberInstalledState(packageName);
+
+    final taskId = taskIdFor(packageName, build.id);
+    final fileName = apkFileNameFor(packageName, build.id);
+
+    // Avoid duplicate enqueues when the exact same build is already downloading.
+    final currentActive = _activeDownloads[packageName];
+    if (currentActive != null && currentActive.taskId == taskId) {
+      return;
+    }
+
+    // Cancel any previous download for a different build of the same package.
+    if (currentActive != null) {
+      _activeDownloads.remove(packageName);
+      await _downloadEngine.cancel(currentActive.taskId);
+      if (_disposed) return;
+    }
+
+    // Reuse an already-downloaded valid APK file on disk if present.
+    final existingFile = await _findExistingApk(
+      packageName: packageName,
+      build: build,
+      fileName: fileName,
+    );
+    if (_disposed) return;
+    if (existingFile != null) {
+      _downloadedApks[packageName] = (
+        taskId: taskId,
+        buildId: build.id,
+        file: existingFile,
+      );
       _setStatus(
         packageName,
-        .downloaded(buildId: build.id, apkUri: cachedFile.uri),
+        .downloaded(buildId: build.id, apkUri: existingFile.uri),
       );
       return;
     }
 
-    final download = _ActiveDownload();
-    _activeDownloads[packageName] = download;
+    _activeDownloads[packageName] = (taskId: taskId, buildId: build.id);
     _setStatus(packageName, .downloading(buildId: build.id, progress: 0.0));
 
-    unawaited(
-      _runDownload(packageName: packageName, build: build, download: download),
+    final enqueued = await _downloadEngine.enqueue(
+      ApkDownloadRequest(
+        taskId: taskId,
+        packageName: packageName,
+        appId: app.id,
+        appName: app.name,
+        buildId: build.id,
+        versionName: build.versionName,
+        versionCode: build.versionCode,
+        downloadUri: _buildRepository.getDownloadUri(build.id),
+        fileName: fileName,
+        expectedSizeBytes: build.sizeInBytes,
+      ),
     );
+    if (_disposed) return;
+
+    if (!enqueued) {
+      if (_activeDownloads[packageName]?.taskId == taskId) {
+        _activeDownloads.remove(packageName);
+      }
+      _setStatus(
+        packageName,
+        const .failed(message: "Unable to enqueue background download."),
+      );
+    }
   }
 
   @override
   Future<void> cancelDownload({required String packageName}) async {
     if (_disposed) return;
-    await _abortActiveDownload(packageName);
+    final active = _activeDownloads.remove(packageName);
+    if (active != null) {
+      await _downloadEngine.cancel(active.taskId);
+    }
     if (_disposed || _activeInstallOrUninstall.contains(packageName)) return;
 
     _setStatus(packageName, _resolveIdleStatus(packageName));
@@ -173,8 +268,11 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
 
       switch (status) {
         case .success:
-          _downloadedApks.remove(packageName);
+          final tracked = _downloadedApks.remove(packageName);
           await _deleteFileQuietly(apkFile);
+          await _downloadEngine.removeRecord(
+            tracked?.taskId ?? taskIdFor(packageName, build.id),
+          );
           final installed = _queryInstalledStatus(
             packageName,
             fallbackVersionName: build.versionName,
@@ -229,7 +327,10 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     }
 
     _rememberInstalledState(packageName);
-    await _abortActiveDownload(packageName);
+    final active = _activeDownloads.remove(packageName);
+    if (active != null) {
+      await _downloadEngine.cancel(active.taskId);
+    }
     if (_disposed) return;
 
     _activeInstallOrUninstall.add(packageName);
@@ -247,6 +348,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           final cached = _downloadedApks.remove(packageName);
           if (cached != null) {
             await _deleteFileQuietly(cached.file);
+            await _downloadEngine.removeRecord(cached.taskId);
           }
           _setStatus(packageName, const .notInstalled());
         case .failureAborted:
@@ -295,199 +397,73 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
   }
 
   @override
+  Future<bool> hasNotificationPermission() =>
+      _downloadEngine.hasNotificationPermission();
+
+  @override
+  Future<bool> requestNotificationPermission() =>
+      _downloadEngine.requestNotificationPermission();
+
+  @override
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
-    final activePackages = _activeDownloads.keys.toList(growable: false);
-    for (final packageName in activePackages) {
-      await _abortActiveDownload(packageName);
-    }
+    await _downloadSubscription.cancel();
+    await _downloadEngine.dispose();
     await _controller.close();
   }
 
-  Future<void> _runDownload({
+  void _onDownloadUpdate(ApkDownloadUpdate update) {
+    if (_disposed) return;
+    final packageName = update.packageName;
+    if (_activeInstallOrUninstall.contains(packageName)) return;
+
+    // Ignore stale updates from a superseded download task for the same package.
+    final active = _activeDownloads[packageName];
+    if (active != null && active.taskId != update.taskId) {
+      return;
+    }
+
+    switch (update) {
+      case ApkDownloadProgress(:final taskId, :final buildId, :final progress):
+        _activeDownloads[packageName] = (taskId: taskId, buildId: buildId);
+        final current = _statuses[packageName];
+        final effectiveProgress =
+            progress ??
+            (current is AppDownloading && current.buildId == buildId
+                ? current.progress
+                : null);
+        _setStatus(
+          packageName,
+          .downloading(buildId: buildId, progress: effectiveProgress),
+        );
+      case ApkDownloadCompleted(:final taskId, :final buildId, :final file):
+        _activeDownloads.remove(packageName);
+        final previousCached = _downloadedApks[packageName];
+        if (previousCached != null && previousCached.file.path != file.path) {
+          unawaited(_deleteFileQuietly(previousCached.file));
+          unawaited(_downloadEngine.removeRecord(previousCached.taskId));
+        }
+        _downloadedApks[packageName] = (
+          taskId: taskId,
+          buildId: buildId,
+          file: file,
+        );
+        _setStatus(packageName, .downloaded(buildId: buildId, apkUri: file.uri));
+      case ApkDownloadCanceled():
+        _activeDownloads.remove(packageName);
+        _setStatus(packageName, _resolveIdleStatus(packageName));
+      case ApkDownloadFailed(:final message):
+        _activeDownloads.remove(packageName);
+        _setStatus(packageName, .failed(message: message));
+    }
+  }
+
+  Future<File?> _findExistingApk({
     required String packageName,
     required AppBuild build,
-    required _ActiveDownload download,
+    required String fileName,
   }) async {
-    try {
-      final directory = await _resolveDownloadsDirectory();
-      if (_isStaleDownload(packageName, download)) return;
-
-      final targetFile = _apkFileFor(directory, packageName, build.id);
-      final partFile = File("${targetFile.path}.part");
-      download.partFile = partFile;
-
-      await _deleteFileQuietly(partFile);
-      if (_isStaleDownload(packageName, download)) return;
-
-      final buildDownload = await _buildRepository.downloadBuild(build.id);
-      if (_isStaleDownload(packageName, download)) {
-        // Drain/cancel the HTTP response stream so the socket does not leak.
-        await buildDownload.bytes.listen((_) {}).cancel();
-        return;
-      }
-
-      final sink = partFile.openWrite();
-      download.sink = sink;
-
-      final totalBytes =
-          buildDownload.contentLength ??
-          (build.sizeInBytes > 0 ? build.sizeInBytes : null);
-      var receivedBytes = 0;
-      double? lastEmittedProgress = 0.0;
-      var lastEmitTime = _clock();
-
-      final completer = Completer<void>();
-      final subscription = buildDownload.bytes.listen(
-        (chunk) {
-          if (download.cancelled || _disposed) return;
-          sink.add(chunk);
-          receivedBytes += chunk.length;
-
-          final progress = totalBytes != null && totalBytes > 0
-              ? (receivedBytes / totalBytes).clamp(0.0, 1.0)
-              : null;
-          final now = _clock();
-          final shouldEmit = progress == null
-              ? lastEmittedProgress != null
-              : lastEmittedProgress == null ||
-                    (progress - lastEmittedProgress!).abs() >= 0.01 ||
-                    now.difference(lastEmitTime) >= _progressThrottleInterval;
-          if (shouldEmit) {
-            lastEmittedProgress = progress;
-            lastEmitTime = now;
-            _setStatus(
-              packageName,
-              .downloading(buildId: build.id, progress: progress),
-            );
-          }
-        },
-        onError: (Object error, StackTrace stackTrace) {
-          if (!completer.isCompleted) {
-            completer.completeError(error, stackTrace);
-          }
-        },
-        onDone: () {
-          if (!completer.isCompleted) {
-            completer.complete();
-          }
-        },
-        cancelOnError: true,
-      );
-      download
-        ..subscription = subscription
-        ..completion = completer;
-
-      await completer.future;
-      if (_isStaleDownload(packageName, download)) {
-        await _cleanupDownloadResources(download);
-        return;
-      }
-
-      await sink.flush();
-      await sink.close();
-      download.sink = null;
-
-      if (_isStaleDownload(packageName, download)) {
-        await _deleteFileQuietly(partFile);
-        return;
-      }
-
-      final previousCached = _downloadedApks[packageName];
-      if (previousCached != null &&
-          previousCached.file.path != targetFile.path) {
-        await _deleteFileQuietly(previousCached.file);
-      }
-      await _deleteFileQuietly(targetFile);
-      final finalFile = await partFile.rename(targetFile.path);
-      download.partFile = null;
-
-      if (_isStaleDownload(packageName, download)) return;
-
-      _activeDownloads.remove(packageName);
-      _downloadedApks[packageName] = (buildId: build.id, file: finalFile);
-      _setStatus(
-        packageName,
-        .downloaded(buildId: build.id, apkUri: finalFile.uri),
-      );
-    } on Object catch (error) {
-      await _cleanupDownloadResources(download);
-      if (_isStaleDownload(packageName, download)) return;
-      _activeDownloads.remove(packageName);
-      _setStatus(
-        packageName,
-        .failed(message: _describeDownloadFailure(error)),
-      );
-    }
-  }
-
-  bool _isStaleDownload(String packageName, _ActiveDownload download) =>
-      _disposed ||
-      download.cancelled ||
-      _activeDownloads[packageName] != download;
-
-  Future<void> _abortActiveDownload(String packageName) async {
-    final active = _activeDownloads.remove(packageName);
-    if (active == null) return;
-    active.cancelled = true;
-    await _cleanupDownloadResources(active);
-  }
-
-  Future<void> _cleanupDownloadResources(_ActiveDownload download) async {
-    final subscription = download.subscription;
-    download.subscription = null;
-    if (subscription != null) {
-      try {
-        await subscription.cancel();
-      } on Object {
-        // Ignore stream cancellation errors during cleanup.
-      }
-    }
-
-    final completion = download.completion;
-    if (completion != null && !completion.isCompleted) {
-      completion.complete();
-    }
-
-    final sink = download.sink;
-    download.sink = null;
-    if (sink != null) {
-      try {
-        await sink.close();
-      } on Object {
-        // Ignore sink close errors during cleanup.
-      }
-    }
-
-    final partFile = download.partFile;
-    download.partFile = null;
-    if (partFile != null) {
-      await _deleteFileQuietly(partFile);
-    }
-  }
-
-  Future<Directory> _resolveDownloadsDirectory() async {
-    final cached = _cachedDownloadsDirectory;
-    if (cached != null) return cached;
-
-    final Directory dir;
-    if (_downloadsDirectoryProvider case final provider?) {
-      dir = await provider();
-    } else if (_packageManagerRepository.getCacheDirectoryPath()
-        case final cachePath?) {
-      dir = Directory("$cachePath/apks");
-    } else {
-      dir = Directory("${Directory.systemTemp.path}/itmo_market_apks");
-    }
-    if (!dir.existsSync()) {
-      await dir.create(recursive: true);
-    }
-    _cachedDownloadsDirectory = dir;
-    return dir;
-  }
-
-  File? _findExistingApk(String packageName, AppBuild build) {
     final tracked = _downloadedApks[packageName];
     if (tracked != null &&
         tracked.buildId == build.id &&
@@ -495,12 +471,10 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       return tracked.file;
     }
 
-    final dir = _cachedDownloadsDirectory;
-    if (dir != null) {
-      final candidate = _apkFileFor(dir, packageName, build.id);
-      if (_isValidApkFile(candidate, expectedSizeBytes: build.sizeInBytes)) {
-        return candidate;
-      }
+    final resolved = await _downloadEngine.resolveApkFile(fileName);
+    if (resolved != null &&
+        _isValidApkFile(resolved, expectedSizeBytes: build.sizeInBytes)) {
+      return resolved;
     }
     return null;
   }
@@ -523,14 +497,27 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       }
     }
 
-    try {
-      final dir = await _resolveDownloadsDirectory();
-      final candidate = _apkFileFor(dir, packageName, build.id);
-      if (candidate.existsSync()) return candidate;
-    } on Object {
-      // Fall through to null.
+    final resolved = await _downloadEngine.resolveApkFile(
+      apkFileNameFor(packageName, build.id),
+    );
+    if (resolved != null && resolved.existsSync()) {
+      return resolved;
     }
     return null;
+  }
+
+  /// Deterministic task identifier for `(packageName, buildId)`.
+  static String taskIdFor(String packageName, String buildId) {
+    final safePackage = packageName.replaceAll(_unsafePathChars, "_");
+    final safeBuild = buildId.replaceAll(_unsafePathChars, "_");
+    return "apk_${safePackage}_$safeBuild";
+  }
+
+  /// Deterministic sanitized APK file name for `(packageName, buildId)`.
+  static String apkFileNameFor(String packageName, String buildId) {
+    final safePackage = packageName.replaceAll(_unsafePathChars, "_");
+    final safeBuild = buildId.replaceAll(_unsafePathChars, "_");
+    return "${safePackage}_$safeBuild.apk";
   }
 
   static bool _isValidApkFile(File file, {required int expectedSizeBytes}) {
@@ -543,16 +530,6 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     } on FileSystemException {
       return false;
     }
-  }
-
-  static File _apkFileFor(
-    Directory directory,
-    String packageName,
-    String buildId,
-  ) {
-    final safePackage = packageName.replaceAll(_unsafePathChars, "_");
-    final safeBuild = buildId.replaceAll(_unsafePathChars, "_");
-    return File("${directory.path}/${safePackage}_$safeBuild.apk");
   }
 
   void _rememberInstalledState(String packageName) {
@@ -600,13 +577,6 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     return _lastKnownInstalled[packageName] ?? const .notInstalled();
   }
 
-  String _describeDownloadFailure(Object error) => switch (error) {
-    final VendingException e => e.message,
-    final FileSystemException e =>
-      "Unable to save APK file: ${e.osError?.message ?? e.message}",
-    _ => "Download failed: $error",
-  };
-
   String _describeInstallFailure(
     PackageInstallerStatus status,
   ) => switch (status) {
@@ -647,19 +617,13 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
 
   void _setStatus(String packageName, AppInstallStatus status) {
     if (_disposed) return;
+    final previous = _statuses[packageName];
     if (status is AppNotInstalled) {
-      _statuses.remove(packageName);
+      if (_statuses.remove(packageName) == null) return;
     } else {
+      if (previous == status) return;
       _statuses[packageName] = status;
     }
     _controller.add(Map.unmodifiable(_statuses));
   }
-}
-
-final class _ActiveDownload {
-  bool cancelled = false;
-  StreamSubscription<List<int>>? subscription;
-  IOSink? sink;
-  File? partFile;
-  Completer<void>? completion;
 }

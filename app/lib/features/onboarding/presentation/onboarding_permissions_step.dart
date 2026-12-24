@@ -81,242 +81,422 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
     };
 
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar.mediumFlexible(
-            leading: AppBarBackButton(onPressed: widget.onBack),
-            title: const Text("Permissions"),
-            subtitle: const Text("Required to install apps directly"),
-          ),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Padding(
-              padding: .fromLTRB(
-                padding.left + 16.0,
-                8.0,
-                padding.right + 16.0,
-                padding.bottom + 24.0,
-              ),
-              child: Flex.vertical(
-                crossAxisAlignment: .stretch,
-                children: [
-                  Surface(
-                    clipBehavior: .antiAlias,
-                    color: colorTheme.surface,
-                    shape: shapeTheme.applyCorner(
-                      corner: shapeTheme.cornerExtraLarge,
-                    ),
-                    child: Padding(
-                      padding: const .all(20.0),
-                      child: Flex.vertical(
-                        mainAxisSize: .min,
-                        crossAxisAlignment: .stretch,
-                        spacing: 16.0,
-                        children: [
-                          Flex.horizontal(
-                            spacing: 14.0,
-                            crossAxisAlignment: .center,
-                            children: [
-                              SizedBox.square(
-                                dimension: 48.0,
-                                child: Surface(
-                                  clipBehavior: .antiAlias,
-                                  shape: RoundedPolygonBorder(
-                                    polygon: MaterialShapes.cookie6Sided,
-                                  ),
-                                  color: colorTheme.primaryContainer,
-                                  child: Align.center(
-                                    child: Icon(
-                                      isGranted
-                                          ? MaterialSymbols
-                                                .verified_user_rounded
-                                          : MaterialSymbols
-                                                .install_mobile_rounded,
-                                      size: 24.0,
-                                      opticalSize: 24.0,
-                                      color: colorTheme.onPrimaryContainer,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible.tight(
-                                child: Flex.vertical(
-                                  mainAxisSize: .min,
-                                  crossAxisAlignment: .start,
-                                  spacing: 4.0,
+      body: Flex.vertical(
+        crossAxisAlignment: .stretch,
+        children: [
+          Flexible.tight(
+            child: CustomScrollView(
+              slivers: [
+                SliverAppBar.mediumFlexible(
+                  leading: AppBarBackButton(onPressed: widget.onBack),
+                  title: const Text("Permissions"),
+                  subtitle: const Text("Required to install apps directly"),
+                ),
+                SliverPadding(
+                  padding: .fromLTRB(
+                    padding.left + 16.0,
+                    8.0,
+                    padding.right + 16.0,
+                    16.0,
+                  ),
+                  sliver: SliverToBoxAdapter(
+                    child: Flex.vertical(
+                      mainAxisSize: .min,
+                      crossAxisAlignment: .stretch,
+                      children: [
+                        Surface(
+                          clipBehavior: .antiAlias,
+                          color: colorTheme.surface,
+                          shape: shapeTheme.applyCorner(
+                            corner: shapeTheme.cornerExtraLarge,
+                          ),
+                          child: Padding(
+                            padding: const .all(20.0),
+                            child: Flex.vertical(
+                              mainAxisSize: .min,
+                              crossAxisAlignment: .stretch,
+                              spacing: 16.0,
+                              children: [
+                                Flex.horizontal(
+                                  spacing: 14.0,
+                                  crossAxisAlignment: .center,
                                   children: [
-                                    Text(
-                                      "Install unknown apps",
-                                      style: typescaleTheme
-                                          .titleMediumEmphasized
-                                          .toTextStyle(
-                                            color: colorTheme.onSurface,
-                                          ),
-                                    ),
-                                    Surface(
-                                      clipBehavior: .antiAlias,
-                                      shape: shapeTheme.applyCorner(
-                                        corner: shapeTheme.cornerFull,
-                                      ),
-                                      color: statusBgColor,
-                                      child: Padding(
-                                        padding: const .symmetric(
-                                          horizontal: 10.0,
-                                          vertical: 4.0,
+                                    SizedBox.square(
+                                      dimension: 48.0,
+                                      child: Surface(
+                                        clipBehavior: .antiAlias,
+                                        shape: RoundedPolygonBorder(
+                                          polygon: MaterialShapes.cookie6Sided,
                                         ),
-                                        child: Flex.horizontal(
-                                          mainAxisSize: .min,
-                                          spacing: 6.0,
-                                          children: [
-                                            Icon(
-                                              statusIcon,
-                                              fill: 1.0,
-                                              size: 14.0,
-                                              opticalSize: 16.0,
-                                              color: statusFgColor,
+                                        color: colorTheme.primaryContainer,
+                                        child: Align.center(
+                                          child: Icon(
+                                            isGranted
+                                                ? MaterialSymbols
+                                                      .verified_user_rounded
+                                                : MaterialSymbols
+                                                      .install_mobile_rounded,
+                                            size: 24.0,
+                                            opticalSize: 24.0,
+                                            color:
+                                                colorTheme.onPrimaryContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Flexible.tight(
+                                      child: Flex.vertical(
+                                        mainAxisSize: .min,
+                                        crossAxisAlignment: .start,
+                                        spacing: 4.0,
+                                        children: [
+                                          Text(
+                                            "Install unknown apps",
+                                            style: typescaleTheme
+                                                .titleMediumEmphasized
+                                                .toTextStyle(
+                                                  color: colorTheme.onSurface,
+                                                ),
+                                          ),
+                                          Surface(
+                                            clipBehavior: .antiAlias,
+                                            shape: shapeTheme.applyCorner(
+                                              corner: shapeTheme.cornerFull,
                                             ),
-                                            Text(
-                                              statusLabel,
-                                              style: typescaleTheme.labelSmall
-                                                  .toTextStyle(
+                                            color: statusBgColor,
+                                            child: Padding(
+                                              padding: const .symmetric(
+                                                horizontal: 10.0,
+                                                vertical: 4.0,
+                                              ),
+                                              child: Flex.horizontal(
+                                                mainAxisSize: .min,
+                                                spacing: 6.0,
+                                                children: [
+                                                  Icon(
+                                                    statusIcon,
+                                                    fill: 1.0,
+                                                    size: 14.0,
+                                                    opticalSize: 16.0,
                                                     color: statusFgColor,
                                                   ),
+                                                  Text(
+                                                    statusLabel,
+                                                    style: typescaleTheme
+                                                        .labelSmall
+                                                        .toTextStyle(
+                                                          color: statusFgColor,
+                                                        ),
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
-                          ),
-                          Text(
-                            "ITMO.Market downloads signed APK builds directly "
-                            "from ITMO servers and hands them to Android's "
-                            "system PackageInstaller. Enabling this permission "
-                            "lets you install and update university apps "
-                            "without interruption.",
-                            style: typescaleTheme.bodyMedium.toTextStyle(
-                              color: colorTheme.onSurfaceVariant,
+                                Text(
+                                  "ITMO.Market downloads signed APK builds "
+                                  "directly from ITMO servers and hands them "
+                                  "to Android's system PackageInstaller. "
+                                  "Enabling this permission lets you install "
+                                  "and update university apps without "
+                                  "interruption.",
+                                  style: typescaleTheme.bodyMedium.toTextStyle(
+                                    color: colorTheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (isAndroid && !isGranted)
+                                  SizedTouchTarget(
+                                    minimumSize: const .square(48.0),
+                                    child: FilledButton(
+                                      style:
+                                          LegacyThemeFactory.createButtonStyle(
+                                            colorTheme: colorTheme,
+                                            elevationTheme: elevationTheme,
+                                            shapeTheme: shapeTheme,
+                                            stateTheme: stateTheme,
+                                            typescaleTheme: typescaleTheme,
+                                            size: .small,
+                                            color: .tonal,
+                                            tapTargetSize: .shrinkWrap,
+                                          ),
+                                      onPressed: () =>
+                                          context.read<OnboardingBloc>().add(
+                                            const OnboardingInstallPermissionRequested(),
+                                          ),
+                                      child: const Flex.horizontal(
+                                        mainAxisSize: .min,
+                                        spacing: 8.0,
+                                        children: [
+                                          Icon(
+                                            MaterialSymbols.settings_rounded,
+                                            size: 18.0,
+                                            opticalSize: 20.0,
+                                          ),
+                                          Text("Open Android Settings"),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                          if (isAndroid && !isGranted)
-                            SizedTouchTarget(
+                        ),
+                        if (isAndroid) ...[
+                          const SizedBox(height: 12.0),
+                          _NotificationPermissionCard(
+                            granted: state.hasNotificationPermission,
+                            onRequestPermission: () =>
+                                context.read<OnboardingBloc>().add(
+                                  const OnboardingNotificationPermissionRequested(),
+                                ),
+                          ),
+                        ],
+                        if (widget.onPrivacyPolicyPressed
+                            case final onPrivacyPolicyPressed?) ...[
+                          const SizedBox(height: 12.0),
+                          Align.center(
+                            child: SizedTouchTarget(
                               minimumSize: const .square(48.0),
-                              child: FilledButton(
+                              child: TextButton(
                                 style: LegacyThemeFactory.createButtonStyle(
                                   colorTheme: colorTheme,
                                   elevationTheme: elevationTheme,
                                   shapeTheme: shapeTheme,
                                   stateTheme: stateTheme,
                                   typescaleTheme: typescaleTheme,
-                                  size: .small,
-                                  color: .tonal,
+                                  size: .extraSmall,
+                                  color: .text,
                                   tapTargetSize: .shrinkWrap,
                                 ),
-                                onPressed: () => context
-                                    .read<OnboardingBloc>()
-                                    .add(
-                                      const OnboardingInstallPermissionRequested(),
-                                    ),
-                                child: const Flex.horizontal(
-                                  mainAxisSize: .min,
-                                  spacing: 8.0,
-                                  children: [
-                                    Icon(
-                                      MaterialSymbols.settings_rounded,
-                                      size: 18.0,
-                                      opticalSize: 20.0,
-                                    ),
-                                    Text("Open Android Settings"),
-                                  ],
-                                ),
+                                onPressed: onPrivacyPolicyPressed,
+                                child: const Text("Privacy policy"),
                               ),
                             ),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                  if (widget.onPrivacyPolicyPressed
-                      case final onPrivacyPolicyPressed?) ...[
-                    const SizedBox(height: 12.0),
-                    Align.center(
-                      child: SizedTouchTarget(
-                        minimumSize: const .square(48.0),
-                        child: TextButton(
-                          style: LegacyThemeFactory.createButtonStyle(
-                            colorTheme: colorTheme,
-                            elevationTheme: elevationTheme,
-                            shapeTheme: shapeTheme,
-                            stateTheme: stateTheme,
-                            typescaleTheme: typescaleTheme,
-                            size: .extraSmall,
-                            color: .text,
-                            tapTargetSize: .shrinkWrap,
-                          ),
-                          onPressed: onPrivacyPolicyPressed,
-                          child: const Text("Privacy policy"),
-                        ),
-                      ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: .fromLTRB(
+              padding.left + 16.0,
+              8.0,
+              padding.right + 16.0,
+              padding.bottom + 16.0,
+            ),
+            child: Flex.vertical(
+              mainAxisSize: .min,
+              crossAxisAlignment: .stretch,
+              spacing: 8.0,
+              children: [
+                SizedTouchTarget(
+                  minimumSize: const .square(48.0),
+                  child: FilledButton(
+                    style: LegacyThemeFactory.createButtonStyle(
+                      colorTheme: colorTheme,
+                      elevationTheme: elevationTheme,
+                      shapeTheme: shapeTheme,
+                      stateTheme: stateTheme,
+                      typescaleTheme: typescaleTheme,
+                      size: .medium,
+                      color: .filled,
+                      tapTargetSize: .shrinkWrap,
                     ),
-                  ],
-                  const Flexible.tight(child: SizedBox(height: 24.0)),
-                  Flex.vertical(
-                    mainAxisSize: .min,
-                    crossAxisAlignment: .stretch,
-                    spacing: 8.0,
-                    children: [
-                      SizedTouchTarget(
-                        minimumSize: const .square(48.0),
-                        child: FilledButton(
-                          style: LegacyThemeFactory.createButtonStyle(
-                            colorTheme: colorTheme,
-                            elevationTheme: elevationTheme,
-                            shapeTheme: shapeTheme,
-                            stateTheme: stateTheme,
-                            typescaleTheme: typescaleTheme,
-                            size: .medium,
-                            color: .filled,
-                            tapTargetSize: .shrinkWrap,
-                          ),
-                          onPressed: isAndroid && !isGranted
-                              ? () => context.read<OnboardingBloc>().add(
-                                  const OnboardingInstallPermissionRequested(),
-                                )
-                              : widget.onNext,
-                          child: Text(
-                            isAndroid && !isGranted
-                                ? "Allow installation"
-                                : "Continue",
-                          ),
-                        ),
-                      ),
-                      if (isAndroid && !isGranted)
-                        SizedTouchTarget(
-                          minimumSize: const .square(48.0),
-                          child: TextButton(
-                            style: LegacyThemeFactory.createButtonStyle(
-                              colorTheme: colorTheme,
-                              elevationTheme: elevationTheme,
-                              shapeTheme: shapeTheme,
-                              stateTheme: stateTheme,
-                              typescaleTheme: typescaleTheme,
-                              size: .small,
-                              color: .text,
-                              tapTargetSize: .shrinkWrap,
-                            ),
-                            onPressed: widget.onNext,
-                            child: const Text("Skip for now"),
-                          ),
-                        ),
-                    ],
+                    onPressed: isAndroid && !isGranted
+                        ? () => context.read<OnboardingBloc>().add(
+                            const OnboardingInstallPermissionRequested(),
+                          )
+                        : widget.onNext,
+                    child: Text(
+                      isAndroid && !isGranted
+                          ? "Allow installation"
+                          : "Continue",
+                    ),
                   ),
-                ],
-              ),
+                ),
+                if (isAndroid && !isGranted)
+                  SizedTouchTarget(
+                    minimumSize: const .square(48.0),
+                    child: TextButton(
+                      style: LegacyThemeFactory.createButtonStyle(
+                        colorTheme: colorTheme,
+                        elevationTheme: elevationTheme,
+                        shapeTheme: shapeTheme,
+                        stateTheme: stateTheme,
+                        typescaleTheme: typescaleTheme,
+                        size: .small,
+                        color: .text,
+                        tapTargetSize: .shrinkWrap,
+                      ),
+                      onPressed: widget.onNext,
+                      child: const Text("Skip for now"),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class const _NotificationPermissionCard({
+  required final bool granted,
+  required final VoidCallback onRequestPermission,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+
+    final (statusBgColor, statusFgColor, statusIcon, statusLabel) = granted
+        ? (
+            colorTheme.secondaryContainer,
+            colorTheme.onSecondaryContainer,
+            MaterialSymbols.check_circle_rounded,
+            "Notifications enabled",
+          )
+        : (
+            colorTheme.surfaceContainerHigh,
+            colorTheme.onSurfaceVariant,
+            MaterialSymbols.notifications_rounded,
+            "Recommended",
+          );
+
+    return Surface(
+      clipBehavior: .antiAlias,
+      color: colorTheme.surface,
+      shape: shapeTheme.applyCorner(corner: shapeTheme.cornerExtraLarge),
+      child: Padding(
+        padding: const .all(20.0),
+        child: Flex.vertical(
+          mainAxisSize: .min,
+          crossAxisAlignment: .stretch,
+          spacing: 14.0,
+          children: [
+            Flex.horizontal(
+              spacing: 14.0,
+              crossAxisAlignment: .center,
+              children: [
+                SizedBox.square(
+                  dimension: 48.0,
+                  child: Surface(
+                    clipBehavior: .antiAlias,
+                    shape: RoundedPolygonBorder(
+                      polygon: MaterialShapes.softBurst,
+                    ),
+                    color: colorTheme.secondaryContainer,
+                    child: Align.center(
+                      child: Icon(
+                        granted
+                            ? MaterialSymbols.notifications_active_rounded
+                            : MaterialSymbols.notifications_rounded,
+                        size: 24.0,
+                        opticalSize: 24.0,
+                        color: colorTheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ),
+                Flexible.tight(
+                  child: Flex.vertical(
+                    mainAxisSize: .min,
+                    crossAxisAlignment: .start,
+                    spacing: 4.0,
+                    children: [
+                      Text(
+                        "Download notifications",
+                        style: typescaleTheme.titleMediumEmphasized.toTextStyle(
+                          color: colorTheme.onSurface,
+                        ),
+                      ),
+                      Surface(
+                        clipBehavior: .antiAlias,
+                        shape: shapeTheme.applyCorner(
+                          corner: shapeTheme.cornerFull,
+                        ),
+                        color: statusBgColor,
+                        child: Padding(
+                          padding: const .symmetric(
+                            horizontal: 10.0,
+                            vertical: 4.0,
+                          ),
+                          child: Flex.horizontal(
+                            mainAxisSize: .min,
+                            spacing: 6.0,
+                            children: [
+                              Icon(
+                                statusIcon,
+                                fill: 1.0,
+                                size: 14.0,
+                                opticalSize: 16.0,
+                                color: statusFgColor,
+                              ),
+                              Text(
+                                statusLabel,
+                                style: typescaleTheme.labelSmall.toTextStyle(
+                                  color: statusFgColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              "Shows live progress bars and completion alerts while "
+              "ITMO.Market downloads APK updates in the background.",
+              style: typescaleTheme.bodyMedium.toTextStyle(
+                color: colorTheme.onSurfaceVariant,
+              ),
+            ),
+            if (!granted)
+              SizedTouchTarget(
+                minimumSize: const .square(48.0),
+                child: FilledButton(
+                  style: LegacyThemeFactory.createButtonStyle(
+                    colorTheme: colorTheme,
+                    elevationTheme: elevationTheme,
+                    shapeTheme: shapeTheme,
+                    stateTheme: stateTheme,
+                    typescaleTheme: typescaleTheme,
+                    size: .small,
+                    color: .tonal,
+                    tapTargetSize: .shrinkWrap,
+                  ),
+                  onPressed: onRequestPermission,
+                  child: const Flex.horizontal(
+                    mainAxisSize: .min,
+                    spacing: 8.0,
+                    children: [
+                      Icon(
+                        MaterialSymbols.notifications_active_rounded,
+                        size: 18.0,
+                        opticalSize: 20.0,
+                      ),
+                      Text("Allow notifications"),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

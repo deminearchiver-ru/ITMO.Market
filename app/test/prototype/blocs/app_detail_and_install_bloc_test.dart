@@ -322,7 +322,11 @@ void main() {
       installRepository = AndroidPackageInstallRepository(
         buildRepository: buildRepository,
         packageManagerRepository: packageManagerRepository,
-        progressThrottleInterval: Duration.zero,
+        downloadEngine: StreamingApkDownloader(
+          buildRepository: buildRepository,
+          downloadsDirectoryProvider: () => Directory("${tempDir.path}/apks"),
+          progressThrottleInterval: Duration.zero,
+        ),
       );
       return AppInstallBloc(
         packageInstallRepository: installRepository,

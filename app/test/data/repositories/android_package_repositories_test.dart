@@ -4,9 +4,71 @@ import 'dart:typed_data';
 
 import 'package:android_package_installer_manager/android_package_installer_manager.dart';
 import 'package:app/data/data.dart';
+import 'package:background_downloader/background_downloader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+
+class _FakeApkDownloadEngine implements ApkDownloadEngine {
+  final StreamController<ApkDownloadUpdate> controller =
+      StreamController<ApkDownloadUpdate>.broadcast();
+  List<ApkDownloadSnapshot> initialSnapshots = const [];
+  final List<ApkDownloadRequest> enqueuedRequests = [];
+  final List<String> canceledTaskIds = [];
+  final List<String> removedRecordIds = [];
+  final Map<String, File> resolvedFiles = {};
+  bool enqueueResult = true;
+  bool notificationPermissionGranted = false;
+  int initializeCalls = 0;
+  int requestNotificationCalls = 0;
+  bool disposed = false;
+
+  @override
+  Stream<ApkDownloadUpdate> get updates => controller.stream;
+
+  @override
+  Future<List<ApkDownloadSnapshot>> initialize() async {
+    initializeCalls += 1;
+    return initialSnapshots;
+  }
+
+  @override
+  Future<bool> enqueue(ApkDownloadRequest request) async {
+    enqueuedRequests.add(request);
+    return enqueueResult;
+  }
+
+  @override
+  Future<void> cancel(String taskId) async {
+    canceledTaskIds.add(taskId);
+  }
+
+  @override
+  Future<void> removeRecord(String taskId) async {
+    removedRecordIds.add(taskId);
+  }
+
+  @override
+  Future<File?> resolveApkFile(String fileName) async =>
+      resolvedFiles[fileName];
+
+  @override
+  Future<bool> hasNotificationPermission() async =>
+      notificationPermissionGranted;
+
+  @override
+  Future<bool> requestNotificationPermission() async {
+    requestNotificationCalls += 1;
+    notificationPermissionGranted = true;
+    return true;
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposed = true;
+    await controller.close();
+  }
+}
 
 class _FakeAndroidPackagePlatform
     extends AndroidPackageInstallerManagerPlatform {
@@ -269,10 +331,15 @@ void main() {
         };
 
         final pmRepo = AndroidPackageManagerRepository(isAndroidPlatform: true);
+        final buildRepo = BuildRepository(apiClient: apiClient);
         final repo = AndroidPackageInstallRepository(
-          buildRepository: BuildRepository(apiClient: apiClient),
+          buildRepository: buildRepo,
           packageManagerRepository: pmRepo,
-          progressThrottleInterval: Duration.zero,
+          downloadEngine: StreamingApkDownloader(
+            buildRepository: buildRepo,
+            downloadsDirectoryProvider: () => Directory("${tempDir.path}/apks"),
+            progressThrottleInterval: Duration.zero,
+          ),
         );
         addTearDown(repo.dispose);
 
@@ -346,10 +413,15 @@ void main() {
       });
 
       final pmRepo = AndroidPackageManagerRepository(isAndroidPlatform: true);
+      final buildRepo = BuildRepository(apiClient: apiClient);
       final repo = AndroidPackageInstallRepository(
-        buildRepository: BuildRepository(apiClient: apiClient),
+        buildRepository: buildRepo,
         packageManagerRepository: pmRepo,
-        progressThrottleInterval: Duration.zero,
+        downloadEngine: StreamingApkDownloader(
+          buildRepository: buildRepo,
+          downloadsDirectoryProvider: () => Directory("${tempDir.path}/apks"),
+          progressThrottleInterval: Duration.zero,
+        ),
       );
       addTearDown(repo.dispose);
 
@@ -408,9 +480,15 @@ void main() {
       addTearDown(apiClient.close);
 
       final pmRepo = AndroidPackageManagerRepository(isAndroidPlatform: true);
+      final buildRepo = BuildRepository(apiClient: apiClient);
       final repo = AndroidPackageInstallRepository(
-        buildRepository: BuildRepository(apiClient: apiClient),
+        buildRepository: buildRepo,
         packageManagerRepository: pmRepo,
+        downloadEngine: StreamingApkDownloader(
+          buildRepository: buildRepo,
+          downloadsDirectoryProvider: () => Directory("${tempDir.path}/apks"),
+          progressThrottleInterval: Duration.zero,
+        ),
       );
       addTearDown(repo.dispose);
 
@@ -471,9 +549,15 @@ void main() {
       addTearDown(apiClient.close);
 
       final pmRepo = AndroidPackageManagerRepository(isAndroidPlatform: true);
+      final buildRepo = BuildRepository(apiClient: apiClient);
       final repo = AndroidPackageInstallRepository(
-        buildRepository: BuildRepository(apiClient: apiClient),
+        buildRepository: buildRepo,
         packageManagerRepository: pmRepo,
+        downloadEngine: StreamingApkDownloader(
+          buildRepository: buildRepo,
+          downloadsDirectoryProvider: () => Directory("${tempDir.path}/apks"),
+          progressThrottleInterval: Duration.zero,
+        ),
       );
       addTearDown(repo.dispose);
 
@@ -494,6 +578,331 @@ void main() {
           installedVersionName: "3.1.0",
           installedVersionCode: 31,
         ),
+      );
+    });
+  });
+
+  group("AndroidPackageInstallRepository with ApkDownloadEngine", () {
+    test(
+      "rehydrates active and completed downloads from persistent database on initialize",
+      () async {
+        final completedFile = File("${tempDir.path}/completed.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..initialSnapshots = [
+            ApkDownloadActiveSnapshot(
+              taskId: AndroidPackageInstallRepository.taskIdFor(
+                app.packageName,
+                buildV2.id,
+              ),
+              packageName: app.packageName,
+              buildId: buildV2.id,
+              progress: 0.42,
+            ),
+            ApkDownloadCompletedSnapshot(
+              taskId: AndroidPackageInstallRepository.taskIdFor(
+                "ru.itmo.ready",
+                buildV1.id,
+              ),
+              packageName: "ru.itmo.ready",
+              buildId: buildV1.id,
+              file: completedFile,
+            ),
+          ];
+
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient(
+            (_) async => http.Response("{}", 200),
+          ),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.initialize();
+        // Subsequent initialize calls are idempotent.
+        await repo.initialize();
+        expect(fakeEngine.initializeCalls, 1);
+
+        expect(
+          repo.statusOf(app.packageName),
+          AppDownloading(buildId: buildV2.id, progress: 0.42),
+        );
+        expect(
+          repo.statusOf("ru.itmo.ready"),
+          AppDownloaded(buildId: buildV1.id, apkUri: completedFile.uri),
+        );
+      },
+    );
+
+    test(
+      "enqueues download, preserves progress on indeterminate updates, cleans DB record on install, and does not cancel active tasks on dispose",
+      () async {
+        final fakeEngine = _FakeApkDownloadEngine();
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+
+        await repo.startDownload(app: app, build: buildV2);
+        expect(fakeEngine.enqueuedRequests, hasLength(1));
+        final request = fakeEngine.enqueuedRequests.single;
+        expect(
+          request.taskId,
+          AndroidPackageInstallRepository.taskIdFor(
+            app.packageName,
+            buildV2.id,
+          ),
+        );
+        expect(
+          request.downloadUri,
+          Uri.parse("https://itmo.market/api/v1/builds/${buildV2.id}/download"),
+        );
+        expect(
+          request.fileName,
+          AndroidPackageInstallRepository.apkFileNameFor(
+            app.packageName,
+            buildV2.id,
+          ),
+        );
+
+        // Progress advances to 0.65, then an indeterminate update (e.g. running/retry)
+        // preserves the last known progress rather than snapping back to 0.0.
+        fakeEngine.controller.add(
+          ApkDownloadProgress(
+            taskId: request.taskId,
+            packageName: app.packageName,
+            buildId: buildV2.id,
+            progress: 0.65,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          repo.statusOf(app.packageName),
+          AppDownloading(buildId: buildV2.id, progress: 0.65),
+        );
+
+        fakeEngine.controller.add(
+          ApkDownloadProgress(
+            taskId: request.taskId,
+            packageName: app.packageName,
+            buildId: buildV2.id,
+            progress: null,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          repo.statusOf(app.packageName),
+          AppDownloading(buildId: buildV2.id, progress: 0.65),
+        );
+
+        // Complete download and install -> removes DB record and cached APK.
+        final apkFile = File("${tempDir.path}/${request.fileName}")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        fakeEngine.controller.add(
+          ApkDownloadCompleted(
+            taskId: request.taskId,
+            packageName: app.packageName,
+            buildId: buildV2.id,
+            file: apkFile,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          repo.statusOf(app.packageName),
+          AppDownloaded(buildId: buildV2.id, apkUri: apkFile.uri),
+        );
+
+        await repo.install(app: app, build: buildV2);
+        expect(apkFile.existsSync(), isFalse);
+        expect(fakeEngine.removedRecordIds, [request.taskId]);
+
+        // Start another download and dispose -> OS background download MUST NOT be canceled.
+        await repo.startDownload(app: app, build: buildV1);
+        await repo.dispose();
+        expect(fakeEngine.disposed, isTrue);
+        expect(fakeEngine.canceledTaskIds, isEmpty);
+      },
+    );
+
+    test(
+      "reports failure when enqueue is rejected and delegates notification permissions",
+      () async {
+        final fakeEngine = _FakeApkDownloadEngine()..enqueueResult = false;
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.startDownload(app: app, build: buildV2);
+        expect(repo.statusOf(app.packageName), isA<AppInstallFailed>());
+
+        expect(await repo.hasNotificationPermission(), isFalse);
+        expect(await repo.requestNotificationPermission(), isTrue);
+        expect(await repo.hasNotificationPermission(), isTrue);
+        expect(fakeEngine.requestNotificationCalls, 1);
+      },
+    );
+  });
+
+  group("BackgroundApkDownloader", () {
+    test(
+      "buildDownloadTask configures applicationSupport storage, group, UIDT hints, and JSON metadata",
+      () {
+        final engine = BackgroundApkDownloader();
+        final request = ApkDownloadRequest(
+          taskId: "apk_ru.itmo.supercalc_build1",
+          packageName: app.packageName,
+          appId: app.id,
+          appName: app.name,
+          buildId: buildV2.id,
+          versionName: buildV2.versionName,
+          versionCode: buildV2.versionCode,
+          downloadUri: Uri.parse(
+            "https://itmo.market/api/v1/builds/${buildV2.id}/download",
+          ),
+          fileName: "ru.itmo.supercalc_build1.apk",
+          expectedSizeBytes: buildV2.sizeInBytes,
+        );
+
+        final task = engine.buildDownloadTask(request);
+        expect(task.taskId, request.taskId);
+        expect(task.url, request.downloadUri.toString());
+        expect(task.filename, request.fileName);
+        expect(task.directory, BackgroundApkDownloader.apkDownloadsDirectory);
+        expect(task.baseDirectory, BaseDirectory.applicationSupport);
+        expect(task.group, BackgroundApkDownloader.apkDownloadsGroup);
+        expect(task.updates, Updates.statusAndProgress);
+        expect(task.retries, 3);
+        expect(task.allowPause, isTrue);
+        expect(task.priority, 0);
+        expect(
+          task.transferHints,
+          const {TransferHint.userInitiated, TransferHint.largeFile},
+        );
+        expect(task.stallTimeout, const Duration(seconds: 45));
+        expect(task.displayName, app.name);
+
+        final parsed = BackgroundApkDownloader.parseMetadata(task.metaData);
+        expect(parsed, isNotNull);
+        expect(parsed!.packageName, app.packageName);
+        expect(parsed.buildId, buildV2.id);
+        expect(parsed.appId, app.id);
+        expect(parsed.appName, app.name);
+        expect(parsed.versionName, buildV2.versionName);
+        expect(parsed.versionCode, buildV2.versionCode);
+      },
+    );
+
+    test(
+      "sanitizeProgress filters negative sentinels and clamps valid bounds",
+      () {
+        expect(BackgroundApkDownloader.sanitizeProgress(progressFailed), isNull);
+        expect(
+          BackgroundApkDownloader.sanitizeProgress(progressCanceled),
+          isNull,
+        );
+        expect(
+          BackgroundApkDownloader.sanitizeProgress(progressNotFound),
+          isNull,
+        );
+        expect(
+          BackgroundApkDownloader.sanitizeProgress(progressWaitingToRetry),
+          isNull,
+        );
+        expect(BackgroundApkDownloader.sanitizeProgress(progressPaused), isNull);
+        expect(BackgroundApkDownloader.sanitizeProgress(double.nan), isNull);
+        expect(
+          BackgroundApkDownloader.sanitizeProgress(double.infinity),
+          isNull,
+        );
+        expect(BackgroundApkDownloader.sanitizeProgress(0.0), 0.0);
+        expect(BackgroundApkDownloader.sanitizeProgress(0.5), 0.5);
+        expect(BackgroundApkDownloader.sanitizeProgress(1.0), 1.0);
+        expect(BackgroundApkDownloader.sanitizeProgress(1.5), 1.0);
+      },
+    );
+
+    test("parseMetadata rejects empty and malformed payloads safely", () {
+      expect(BackgroundApkDownloader.parseMetadata(""), isNull);
+      expect(BackgroundApkDownloader.parseMetadata("not-json"), isNull);
+      expect(BackgroundApkDownloader.parseMetadata("[]"), isNull);
+      expect(
+        BackgroundApkDownloader.parseMetadata('{"packageName":"a"}'),
+        isNull,
+      );
+      expect(
+        BackgroundApkDownloader.parseMetadata(
+          '{"packageName":"","buildId":"b"}',
+        ),
+        isNull,
+      );
+    });
+
+    test("describeTaskException maps typed background_downloader errors", () {
+      expect(
+        BackgroundApkDownloader.describeTaskException(
+          TaskHttpException("Bad Gateway", 502),
+        ),
+        "Server error (HTTP 502) while downloading.",
+      );
+      expect(
+        BackgroundApkDownloader.describeTaskException(
+          TaskConnectionException("Socket closed"),
+        ),
+        "Connection error: Socket closed",
+      );
+      expect(
+        BackgroundApkDownloader.describeTaskException(
+          TaskFileSystemException("No space left on device"),
+        ),
+        "Storage error: No space left on device",
+      );
+      expect(
+        BackgroundApkDownloader.describeTaskException(
+          TaskResumeException("ETag changed"),
+        ),
+        "Download could not be resumed. Please try again.",
+      );
+      expect(
+        BackgroundApkDownloader.describeTaskException(
+          TaskUrlException("Bad URI"),
+        ),
+        "Invalid APK download URL.",
+      );
+      expect(
+        BackgroundApkDownloader.describeTaskException(
+          null,
+          responseStatusCode: 503,
+        ),
+        "Download failed (HTTP 503).",
       );
     });
   });

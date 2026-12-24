@@ -36,6 +36,9 @@ class _VendingAppState extends State<VendingApp> {
     super.initState();
     _ownsBootstrap = widget.bootstrap == null;
     _bootstrap = widget.bootstrap ?? VendingBootstrap();
+    if (_ownsBootstrap) {
+      unawaited(_bootstrap.initialize());
+    }
   }
 
   @override

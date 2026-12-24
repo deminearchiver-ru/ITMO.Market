@@ -174,6 +174,8 @@ void main() {
 
       // Step 2: Permissions
       expect(find.text("Install unknown apps"), findsOneWidget);
+      expect(find.text("Download notifications"), findsOneWidget);
+      expect(find.text("Notifications enabled"), findsOneWidget);
       expect(find.text("Allow installation"), findsOneWidget);
       await tester.tap(find.text("Allow installation"));
       await tester.pumpAndSettle();

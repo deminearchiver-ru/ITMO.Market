@@ -53,6 +53,7 @@ dependencies:
   skeletonizer: ^3.0.0
   stream_transform: ^2.1.2
   touch_targets: ^0.5.0
+  background_downloader: ^9.8.1
 
 dev_dependencies:
   # SDK dependencies

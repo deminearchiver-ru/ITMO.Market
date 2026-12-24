@@ -1,6 +1,10 @@
 import 'package:app/app.dart';
+import 'package:app/bootstrap.dart';
 import 'package:app/flutter.dart';
 
-void main() {
-  runApp(const VendingApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final bootstrap = VendingBootstrap();
+  await bootstrap.initialize();
+  runApp(VendingApp(bootstrap: bootstrap));
 }

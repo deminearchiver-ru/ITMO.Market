@@ -31,6 +31,8 @@ class VendingBootstrap {
     http.Client? httpClient,
     PackageManagerRepository? packageManagerRepository,
     PackageInstallRepository? packageInstallRepository,
+    ApkDownloadEngine Function(BuildRepository buildRepository)?
+    downloadEngineBuilder,
   }) : apiClient = VendingApiClient(
          baseUri: baseUri ?? resolveDefaultApiBaseUri(),
          httpClient: httpClient,
@@ -45,6 +47,7 @@ class VendingBootstrap {
         AndroidPackageInstallRepository(
           buildRepository: buildRepository,
           packageManagerRepository: this.packageManagerRepository,
+          downloadEngine: downloadEngineBuilder?.call(buildRepository),
         );
   }
 
@@ -54,6 +57,13 @@ class VendingBootstrap {
   late final BuildRepository buildRepository;
   final PackageManagerRepository packageManagerRepository;
   late final PackageInstallRepository packageInstallRepository;
+
+  /// Initializes persistent background download tracking, notifications, and
+  /// rehydrates tasks completed or active while the app was suspended.
+  ///
+  /// Should be awaited in `main()` right after
+  /// `WidgetsFlutterBinding.ensureInitialized()` and before `runApp()`.
+  Future<void> initialize() => packageInstallRepository.initialize();
 
   Future<void> dispose() async {
     apiClient.close();

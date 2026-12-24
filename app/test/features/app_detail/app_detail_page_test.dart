@@ -134,6 +134,7 @@ class _FakePackagePlatform extends AndroidPackageInstallerManagerPlatform {
 
 VendingBootstrap _createBootstrap({
   required List<String> requestedPaths,
+  required String cacheDirPath,
   bool failPrimary = false,
   bool includeScreenshots = true,
   bool Function()? failPrimarySelector,
@@ -192,6 +193,11 @@ VendingBootstrap _createBootstrap({
     httpClient: httpClient,
     packageManagerRepository: AndroidPackageManagerRepository(
       isAndroidPlatform: true,
+    ),
+    downloadEngineBuilder: (buildRepository) => StreamingApkDownloader(
+      buildRepository: buildRepository,
+      downloadsDirectoryProvider: () => Directory("$cacheDirPath/apks"),
+      progressThrottleInterval: Duration.zero,
     ),
   );
 }
@@ -268,6 +274,7 @@ void main() {
       final paths = <String>[];
       final bootstrap = _createBootstrap(
         requestedPaths: paths,
+        cacheDirPath: tempDir.path,
         includeScreenshots: false,
       );
       addTearDown(bootstrap.dispose);
@@ -319,6 +326,7 @@ void main() {
     (tester) async {
       final bootstrap = _createBootstrap(
         requestedPaths: [],
+        cacheDirPath: tempDir.path,
         includeScreenshots: false,
       );
       addTearDown(bootstrap.dispose);
@@ -381,6 +389,7 @@ void main() {
 
       final bootstrap = _createBootstrap(
         requestedPaths: [],
+        cacheDirPath: tempDir.path,
         includeScreenshots: false,
       );
       addTearDown(bootstrap.dispose);
@@ -429,6 +438,7 @@ void main() {
       var shouldFail = true;
       final bootstrap = _createBootstrap(
         requestedPaths: [],
+        cacheDirPath: tempDir.path,
         includeScreenshots: false,
         failPrimarySelector: () => shouldFail,
       );
@@ -496,6 +506,7 @@ void main() {
   ) async {
     final bootstrap = _createBootstrap(
       requestedPaths: [],
+      cacheDirPath: tempDir.path,
       includeScreenshots: false,
     );
     addTearDown(bootstrap.dispose);

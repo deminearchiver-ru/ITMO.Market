@@ -14,3 +14,8 @@ final class const OnboardingPermissionStatusRefreshed() extends OnboardingEvent;
 /// Opens Android's "Install unknown apps" system settings screen for this app.
 final class const OnboardingInstallPermissionRequested()
     extends OnboardingEvent;
+
+/// Requests Android 13+ notification permission for background download
+/// progress notifications.
+final class const OnboardingNotificationPermissionRequested()
+    extends OnboardingEvent;
