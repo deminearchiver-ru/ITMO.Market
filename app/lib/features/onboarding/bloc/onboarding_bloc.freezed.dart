@@ -15,30 +15,69 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$OnboardingState {
 
-
+ List<Uri> get iconUris; bool get iconsLoaded; bool get isAndroidPermissionsSupported; bool get canRequestPackageInstalls;
+/// Create a copy of OnboardingState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$OnboardingStateCopyWith<OnboardingState> get copyWith => _$OnboardingStateCopyWithImpl<OnboardingState>(this as OnboardingState, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is OnboardingState);
+  final _this = this as OnboardingState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OnboardingState&&const DeepCollectionEquality().equals(other.iconUris, _this.iconUris)&&(identical(other.iconsLoaded, _this.iconsLoaded) || other.iconsLoaded == _this.iconsLoaded)&&(identical(other.isAndroidPermissionsSupported, _this.isAndroidPermissionsSupported) || other.isAndroidPermissionsSupported == _this.isAndroidPermissionsSupported)&&(identical(other.canRequestPackageInstalls, _this.canRequestPackageInstalls) || other.canRequestPackageInstalls == _this.canRequestPackageInstalls));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode {
+  final _this = this as OnboardingState;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.iconUris),_this.iconsLoaded,_this.isAndroidPermissionsSupported,_this.canRequestPackageInstalls);
+}
 
 @override
 String toString() {
-    return 'OnboardingState()';
+  final _this = this as OnboardingState;
+  return 'OnboardingState(iconUris: ${_this.iconUris}, iconsLoaded: ${_this.iconsLoaded}, isAndroidPermissionsSupported: ${_this.isAndroidPermissionsSupported}, canRequestPackageInstalls: ${_this.canRequestPackageInstalls})';
 }
 
 
 }
 
 /// @nodoc
-class $OnboardingStateCopyWith<$Res>  {
-$OnboardingStateCopyWith(OnboardingState _, $Res Function(OnboardingState) __);
+abstract mixin class $OnboardingStateCopyWith<$Res>  {
+  factory $OnboardingStateCopyWith(OnboardingState value, $Res Function(OnboardingState) _then) = _$OnboardingStateCopyWithImpl;
+@useResult
+$Res call({
+ List<Uri> iconUris, bool iconsLoaded, bool isAndroidPermissionsSupported, bool canRequestPackageInstalls
+});
+
+
+
+
+}
+/// @nodoc
+class _$OnboardingStateCopyWithImpl<$Res>
+    implements $OnboardingStateCopyWith<$Res> {
+  _$OnboardingStateCopyWithImpl(this._self, this._then);
+
+  final OnboardingState _self;
+  final $Res Function(OnboardingState) _then;
+
+/// Create a copy of OnboardingState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? iconUris = null,Object? iconsLoaded = null,Object? isAndroidPermissionsSupported = null,Object? canRequestPackageInstalls = null,}) {
+  return _then(OnboardingState(
+iconUris: null == iconUris ? _self.iconUris : iconUris // ignore: cast_nullable_to_non_nullable
+as List<Uri>,iconsLoaded: null == iconsLoaded ? _self.iconsLoaded : iconsLoaded // ignore: cast_nullable_to_non_nullable
+as bool,isAndroidPermissionsSupported: null == isAndroidPermissionsSupported ? _self.isAndroidPermissionsSupported : isAndroidPermissionsSupported // ignore: cast_nullable_to_non_nullable
+as bool,canRequestPackageInstalls: null == canRequestPackageInstalls ? _self.canRequestPackageInstalls : canRequestPackageInstalls // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
 }
 
 
@@ -47,32 +86,80 @@ $OnboardingStateCopyWith(OnboardingState _, $Res Function(OnboardingState) __);
 
 
 class _OnboardingState extends OnboardingState {
-  const _OnboardingState(): super._();
+  const _OnboardingState({ List<Uri> iconUris = const <Uri>[], this.iconsLoaded = false, this.isAndroidPermissionsSupported = false, this.canRequestPackageInstalls = false}): _iconUris = iconUris,super._();
   
 
+ final  List<Uri> _iconUris;
+@override@JsonKey() List<Uri> get iconUris {
+  if (_iconUris is EqualUnmodifiableListView) return _iconUris;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_iconUris);
+}
 
+@override@JsonKey() final  bool iconsLoaded;
+@override@JsonKey() final  bool isAndroidPermissionsSupported;
+@override@JsonKey() final  bool canRequestPackageInstalls;
 
+/// Create a copy of OnboardingState
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$OnboardingStateCopyWith<_OnboardingState> get copyWith => __$OnboardingStateCopyWithImpl<_OnboardingState>(this, _$identity);
 
 
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OnboardingState);
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OnboardingState&&const DeepCollectionEquality().equals(other.iconUris, _iconUris)&&(identical(other.iconsLoaded, iconsLoaded) || other.iconsLoaded == iconsLoaded)&&(identical(other.isAndroidPermissionsSupported, isAndroidPermissionsSupported) || other.isAndroidPermissionsSupported == isAndroidPermissionsSupported)&&(identical(other.canRequestPackageInstalls, canRequestPackageInstalls) || other.canRequestPackageInstalls == canRequestPackageInstalls));
 }
 
 
 @override
-int get hashCode => runtimeType.hashCode;
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_iconUris),iconsLoaded,isAndroidPermissionsSupported,canRequestPackageInstalls);
+}
 
 @override
 String toString() {
-    return 'OnboardingState()';
+    return 'OnboardingState(iconUris: $iconUris, iconsLoaded: $iconsLoaded, isAndroidPermissionsSupported: $isAndroidPermissionsSupported, canRequestPackageInstalls: $canRequestPackageInstalls)';
 }
 
 
 }
 
+/// @nodoc
+abstract mixin class _$OnboardingStateCopyWith<$Res> implements $OnboardingStateCopyWith<$Res> {
+  factory _$OnboardingStateCopyWith(_OnboardingState value, $Res Function(_OnboardingState) _then) = __$OnboardingStateCopyWithImpl;
+@override @useResult
+$Res call({
+ List<Uri> iconUris, bool iconsLoaded, bool isAndroidPermissionsSupported, bool canRequestPackageInstalls
+});
 
 
+
+
+}
+/// @nodoc
+class __$OnboardingStateCopyWithImpl<$Res>
+    implements _$OnboardingStateCopyWith<$Res> {
+  __$OnboardingStateCopyWithImpl(this._self, this._then);
+
+  final _OnboardingState _self;
+  final $Res Function(_OnboardingState) _then;
+
+/// Create a copy of OnboardingState
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? iconUris = null,Object? iconsLoaded = null,Object? isAndroidPermissionsSupported = null,Object? canRequestPackageInstalls = null,}) {
+  return _then(_OnboardingState(
+iconUris: null == iconUris ? _self._iconUris : iconUris // ignore: cast_nullable_to_non_nullable
+as List<Uri>,iconsLoaded: null == iconsLoaded ? _self.iconsLoaded : iconsLoaded // ignore: cast_nullable_to_non_nullable
+as bool,isAndroidPermissionsSupported: null == isAndroidPermissionsSupported ? _self.isAndroidPermissionsSupported : isAndroidPermissionsSupported // ignore: cast_nullable_to_non_nullable
+as bool,canRequestPackageInstalls: null == canRequestPackageInstalls ? _self.canRequestPackageInstalls : canRequestPackageInstalls // ignore: cast_nullable_to_non_nullable
+as bool,
+  ));
+}
+
+
+}
 
 // dart format on

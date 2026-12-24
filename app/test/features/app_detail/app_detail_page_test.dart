@@ -500,7 +500,9 @@ void main() {
     );
     addTearDown(bootstrap.dispose);
 
-    await tester.pumpWidget(VendingApp(bootstrap: bootstrap));
+    await tester.pumpWidget(
+      VendingApp(bootstrap: bootstrap, showOnboarding: false),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(AppsPage), findsOneWidget);

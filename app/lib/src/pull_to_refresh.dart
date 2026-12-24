@@ -2,6 +2,22 @@ import 'dart:async';
 
 import 'package:app/flutter.dart';
 
+PreferredSizeWidget buildDefaultPullToRefreshBottom(
+  BuildContext context,
+  DefaultPullToRefreshController controller,
+) => buildBottomPullToRefresh(
+  context: context,
+  states: controller,
+  child: Align.center(
+    child: PullToRefreshFadeTransition(
+      states: controller,
+      endFraction: 0.4,
+      dismissedScale: 0.4,
+      child: PullToRefreshLoadingIndicator(states: controller),
+    ),
+  ),
+);
+
 PreferredSizeWidget buildBottomPullToRefresh({
   required BuildContext context,
   required DefaultPullToRefreshStates states,

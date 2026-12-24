@@ -231,23 +231,16 @@ class _AppsViewState extends State<_AppsView> {
                           if (menuActions.isNotEmpty)
                             AppsActionMenu(actions: menuActions),
                         ];
-                        final bottom = buildAppsPullToRefreshBottom(
+                        final bottom = buildDefaultPullToRefreshBottom(
                           context,
                           controller,
                         );
                         return switch (widget.category) {
-                          final category? => CategoryAppsAppBar(
-                            leading: AppsBackButton(
+                          final category? => SliverAppBar.mediumFlexible(
+                            leading: AppBarBackButton(
                               onPressed: () => Navigator.pop(context),
                             ),
-                            title: Text(
-                              category.name,
-                              style: typescaleTheme.titleLarge.toTextStyle(
-                                color: colorTheme.onSurface,
-                              ),
-                              maxLines: 1,
-                              overflow: .ellipsis,
-                            ),
+                            title: Text(category.name),
                             actions: appBarActions,
                             bottom: bottom,
                           ),

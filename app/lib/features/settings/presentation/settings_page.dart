@@ -1,258 +1,144 @@
-import 'dart:math' as math;
-
+import 'package:app/data/data.dart';
 import 'package:app/flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-class SettingsPage extends StatefulWidget {
-  const new({super.key});
-
+class const SettingsPage({
+  super.key,
+  final Uri? apiBaseUri,
+  final VoidCallback? onReplayOnboarding,
+  final VoidCallback? onPrivacyPolicyPressed,
+}) extends StatefulWidget {
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
-class _SettingsPageState extends State<SettingsPage> {
+class _SettingsPageState extends State<SettingsPage>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == .resumed && mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorTheme = ColorTheme.of(context);
+    final padding = MediaQuery.paddingOf(context);
+    final packageManager = context.read<PackageManagerRepository>();
+    final isAndroidSupported = packageManager.isSupported;
+    final canInstall = packageManager.canRequestPackageInstalls();
+    final apiBaseUri = widget.apiBaseUri;
+
+    final items = <Widget>[
+      if (isAndroidSupported)
+        ListItemContainer(
+          isFirst: true,
+          isLast:
+              apiBaseUri == null &&
+              widget.onReplayOnboarding == null &&
+              widget.onPrivacyPolicyPressed == null,
+          child: ListItemInteraction(
+            onTap: packageManager.openInstallUnknownAppsSettings,
+            child: ListItemLayout(
+              leading: Icon(
+                canInstall
+                    ? MaterialSymbols.verified_user_rounded
+                    : MaterialSymbols.install_mobile_rounded,
+                color: canInstall ? colorTheme.primary : colorTheme.error,
+              ),
+              label: const Text("Install unknown apps"),
+              supporting: Text(
+                canInstall
+                    ? "Allowed · ITMO.Market can install APK updates"
+                    : "Permission required to install applications",
+              ),
+              trailing: const ChevronForwardIcon(),
+            ),
+          ),
+        ),
+      if (apiBaseUri != null)
+        ListItemContainer(
+          isFirst: !isAndroidSupported,
+          isLast:
+              widget.onReplayOnboarding == null &&
+              widget.onPrivacyPolicyPressed == null,
+          child: ListItemLayout(
+            leading: const Icon(MaterialSymbols.dns_rounded),
+            label: const Text("Backend server"),
+            supporting: Text(apiBaseUri.toString()),
+          ),
+        ),
+      if (widget.onReplayOnboarding case final onReplayOnboarding?)
+        ListItemContainer(
+          isFirst: !isAndroidSupported && apiBaseUri == null,
+          isLast: widget.onPrivacyPolicyPressed == null,
+          child: ListItemInteraction(
+            onTap: onReplayOnboarding,
+            child: const ListItemLayout(
+              leading: Icon(MaterialSymbols.replay_rounded),
+              label: Text("Replay onboarding"),
+              supporting: Text("Review welcome & installation permissions"),
+              trailing: ChevronForwardIcon(),
+            ),
+          ),
+        ),
+      if (widget.onPrivacyPolicyPressed case final onPrivacyPolicyPressed?)
+        ListItemContainer(
+          isFirst:
+              !isAndroidSupported &&
+              apiBaseUri == null &&
+              widget.onReplayOnboarding == null,
+          isLast: true,
+          child: ListItemInteraction(
+            onTap: onPrivacyPolicyPressed,
+            child: const ListItemLayout(
+              leading: Icon(MaterialSymbols.policy_rounded),
+              label: Text("Privacy policy"),
+              supporting: Text("Data handling & permissions overview"),
+              trailing: ChevronForwardIcon(),
+            ),
+          ),
+        ),
+    ];
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          _AppBar(
+          SliverAppBar.largeFlexible(
             containerColor: colorTheme.surfaceContainer,
             scrolledUnderContainerColor: colorTheme.surfaceContainerHighest,
-            title: Text("Настройки"),
-            subtitle: Text("consectetur adipiscing elit"),
+            leading: const AppBarBackButton(),
+            title: const Text("Settings"),
+            subtitle: const Text("ITMO.Market preferences & permissions"),
           ),
-          SliverList.builder(
-            itemBuilder: (context, index) =>
-                ListItemLayout(label: Text("AAAaaaa")),
+          SliverPadding(
+            padding: .fromLTRB(
+              padding.left + 8.0,
+              4.0,
+              padding.right + 8.0,
+              padding.bottom + 16.0,
+            ),
+            sliver: SliverList.separated(
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 2.0),
+              itemBuilder: (_, index) => items[index],
+            ),
           ),
         ],
       ),
-    );
-  }
-}
-
-const Curve _kCollapsedAlphaCurve = Cubic(0.8, 0.0, 0.8, 0.15);
-const Curve _kFastOutLinearInCurve = Cubic(0.4, 0.0, 1.0, 1.0);
-
-class const _AppBar({
-  super.key,
-  final Color? containerColor,
-  final Color? scrolledUnderContainerColor,
-  required final Widget title,
-  final Widget? subtitle,
-  final Widget? bottom,
-}) extends StatefulWidget {
-  @override
-  State<_AppBar> createState() => _AppBarState();
-}
-
-class _AppBarState extends State<_AppBar> {
-  @override
-  Widget build(BuildContext context) {
-    final title = widget.title;
-    final subtitle = widget.subtitle;
-    final bottom = widget.bottom;
-
-    final padding = MediaQuery.paddingOf(context);
-    final colorTheme = ColorTheme.of(context);
-
-    final expandedContainerColor = widget.containerColor ?? colorTheme.surface;
-    final collapsedContainerColor =
-        widget.scrolledUnderContainerColor ?? colorTheme.surfaceContainer;
-
-    const collapsedHeight = 64.0;
-    const expandedPadding = EdgeInsetsGeometry.fromLTRB(16.0, 0.0, 16.0, 12.0);
-
-    final Widget collapsedHeader = AppBarRowContent.small(
-      title: title,
-      subtitle: subtitle,
-    );
-    final Widget expandedHeader = AppBarRowContent.largeFlexible(
-      title: title,
-      subtitle: subtitle,
-    );
-
-    final Widget collapsedPrototype = Padding(
-      padding: .only(top: padding.top),
-      child: Flex.vertical(
-        crossAxisAlignment: .stretch,
-        children: [
-          const SizedBox(width: .infinity, height: collapsedHeight),
-          ?bottom,
-        ],
-      ),
-    );
-    final Widget expandedPrototype = Padding(
-      padding: .only(top: padding.top),
-      child: Flex.vertical(
-        crossAxisAlignment: .stretch,
-        children: [
-          const SizedBox(width: .infinity, height: collapsedHeight),
-          Padding(padding: expandedPadding, child: expandedHeader),
-          ?bottom,
-        ],
-      ),
-    );
-    return SliverDynamicPersistentHeaderBuilder(
-      pinned: true,
-      minExtentPrototype: collapsedPrototype,
-      maxExtentPrototype: expandedPrototype,
-      builder: (context, geometry) {
-        assert(geometry.minExtent != geometry.maxExtent);
-        final currentExtent = math.max(
-          geometry.minExtent,
-          geometry.maxExtent - geometry.shrinkOffset,
-        );
-        final expandedFraction = clampDouble(
-          (currentExtent - geometry.minExtent) /
-              (geometry.maxExtent - geometry.minExtent),
-          0.0,
-          1.0,
-        );
-        final collapsedFraction = 1.0 - expandedFraction;
-        final containerColor = Color.lerp(
-          expandedContainerColor,
-          collapsedContainerColor,
-          _kFastOutLinearInCurve.transform(collapsedFraction),
-        )!;
-        return SizedBox.expand(
-          child: Flex.vertical(
-            crossAxisAlignment: .stretch,
-            children: [
-              Surface(
-                clipBehavior: .none,
-                color: containerColor,
-                child: Padding(
-                  padding: .only(top: padding.top),
-                  child: Flex.vertical(
-                    crossAxisAlignment: .stretch,
-                    children: [
-                      SizedBox(
-                        width: .infinity,
-                        height: collapsedHeight,
-                        child: Opacity(
-                          opacity: _kCollapsedAlphaCurve.transform(
-                            collapsedFraction,
-                          ),
-                          child: collapsedHeader,
-                        ),
-                      ),
-                      ClipRect(
-                        child: Align.bottomCenter(
-                          widthFactor: 1.0,
-                          heightFactor: expandedFraction,
-                          child: SizedBox(
-                            width: .infinity,
-                            child: Padding(
-                              padding: expandedPadding,
-                              child: expandedHeader,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              ?bottom,
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-enum AppBarSize { small, mediumFlexible, largeFlexible }
-
-class AppBarRowContent extends StatelessWidget {
-  const new small({
-    super.key,
-    this.titleTextStyle,
-    this.subtitleTextStyle,
-    required this.title,
-    this.subtitle,
-  }) : _size = .small;
-
-  const new mediumFlexible({
-    super.key,
-    this.titleTextStyle,
-    this.subtitleTextStyle,
-    required this.title,
-    this.subtitle,
-  }) : _size = .mediumFlexible;
-
-  const new largeFlexible({
-    super.key,
-    this.titleTextStyle,
-    this.subtitleTextStyle,
-    required this.title,
-    this.subtitle,
-  }) : _size = .largeFlexible;
-
-  final AppBarSize _size;
-
-  final TextStyle? titleTextStyle;
-  final TextStyle? subtitleTextStyle;
-  final Widget title;
-  final Widget? subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = this.title;
-    final subtitle = this.subtitle;
-
-    final colorTheme = ColorTheme.of(context);
-    final typescaleTheme = TypescaleTheme.of(context);
-
-    final titleTextColor = colorTheme.onSurface;
-    final subtitleTextColor = colorTheme.onSurfaceVariant;
-    final titleTextStyle =
-        this.titleTextStyle ??
-        switch (_size) {
-          .small => typescaleTheme.titleLarge,
-          .mediumFlexible => typescaleTheme.headlineMedium,
-          .largeFlexible => typescaleTheme.displaySmall,
-        }.toTextStyle(color: titleTextColor);
-    final subtitleTextStyle =
-        this.subtitleTextStyle ??
-        switch (_size) {
-          .small => typescaleTheme.labelMedium,
-          .mediumFlexible => typescaleTheme.labelLarge,
-          .largeFlexible => typescaleTheme.titleMedium,
-        }.toTextStyle(color: subtitleTextColor);
-    final titleSubtitleSpace = switch (_size) {
-      .small => 0.0,
-      .mediumFlexible => 4.0,
-      .largeFlexible => 8.0,
-    };
-
-    return Flex.vertical(
-      spacing: titleSubtitleSpace,
-      mainAxisAlignment: .center,
-      crossAxisAlignment: .stretch,
-      children: [
-        DefaultTextStyle(
-          style: titleTextStyle,
-          softWrap: true,
-          maxLines: _size == .small
-              ? subtitle != null
-                    ? 1
-                    : 2
-              : null,
-          overflow: .ellipsis,
-          child: title,
-        ),
-        if (subtitle != null)
-          DefaultTextStyle(
-            style: subtitleTextStyle,
-            softWrap: true,
-            maxLines: _size == .small ? 1 : null,
-            overflow: .ellipsis,
-            child: subtitle,
-          ),
-      ],
     );
   }
 }

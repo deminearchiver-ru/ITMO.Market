@@ -121,8 +121,6 @@ class _AppDetailViewState extends State<_AppDetailView>
 
   @override
   Widget build(BuildContext context) {
-    final colorTheme = ColorTheme.of(context);
-    final typescaleTheme = TypescaleTheme.of(context);
     final padding = MediaQuery.paddingOf(context);
 
     final detailState = context.watch<AppDetailBloc>().state;
@@ -260,19 +258,12 @@ class _AppDetailViewState extends State<_AppDetailView>
             slivers: [
               ListenableBuilder(
                 listenable: controller,
-                builder: (context, _) => AppDetailAppBar(
-                  leading: AppDetailBackButton(
+                builder: (context, _) => SliverAppBar.small(
+                  leading: AppBarBackButton(
                     onPressed: () => Navigator.pop(context),
                   ),
-                  title: Text(
-                    app?.name ?? "App details",
-                    style: typescaleTheme.titleLarge.toTextStyle(
-                      color: colorTheme.onSurface,
-                    ),
-                    maxLines: 1,
-                    overflow: .ellipsis,
-                  ),
-                  bottom: buildAppDetailPullToRefreshBottom(
+                  title: Text(app?.name ?? "App details"),
+                  bottom: buildDefaultPullToRefreshBottom(
                     context,
                     controller,
                   ),

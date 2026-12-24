@@ -32,6 +32,7 @@ export 'package:material_ui/material_ui.dart'
         Flexible,
         Padding,
         Row,
+        SliverAppBar,
         SliverPersistentHeader,
         SliverPersistentHeaderDelegate,
         Spacer,
@@ -114,6 +115,7 @@ export 'src/theme/legacy.dart';
 export 'src/theme/typography.dart';
 
 // Widgets
+export 'src/app_bar.dart';
 export 'src/app_bar_row_layout.dart';
 export 'src/app_bar_with_search.dart';
 export 'src/expandable.dart';

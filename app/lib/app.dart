@@ -4,7 +4,11 @@ import 'package:app/bootstrap.dart';
 import 'package:app/data/data.dart';
 import 'package:app/features/app_detail/app_detail.dart';
 import 'package:app/features/apps/apps.dart';
+import 'package:app/features/categories/categories.dart';
 import 'package:app/features/install/install.dart';
+import 'package:app/features/legal/legal.dart';
+import 'package:app/features/onboarding/onboarding.dart';
+import 'package:app/features/search/search.dart';
 import 'package:app/features/settings/settings.dart';
 import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
@@ -14,8 +18,11 @@ import 'package:material/material_color_utilities.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
 
-class const VendingApp({super.key, final VendingBootstrap? bootstrap})
-    extends StatefulWidget {
+class const VendingApp({
+  super.key,
+  final VendingBootstrap? bootstrap,
+  final bool showOnboarding = true,
+}) extends StatefulWidget {
   @override
   State<VendingApp> createState() => _VendingAppState();
 }
@@ -64,18 +71,93 @@ class _VendingAppState extends State<VendingApp> {
     context.read<AppInstallBloc>().add(const AppInstallNoticeDismissed());
   }
 
-  Widget _buildHome(BuildContext context) => AppsPage(
-    onAppSelected: (app) => Navigator.of(context).push(
+  void _openAppDetail(BuildContext context, AppInfo app) {
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => AppDetailPage(appId: app.id, initialApp: app),
       ),
+    );
+  }
+
+  void _openSearch(BuildContext context, AppCategory? category) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (searchContext) => AppSearchPage(
+          category: category,
+          onAppSelected: (app) => _openAppDetail(searchContext, app),
+        ),
+      ),
+    );
+  }
+
+  void _openCategoryApps(BuildContext context, AppCategory category) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (categoryContext) => AppsPage(
+          category: category,
+          onAppSelected: (app) => _openAppDetail(categoryContext, app),
+          onSearchPressed: (activeCategory) =>
+              _openSearch(categoryContext, activeCategory ?? category),
+        ),
+      ),
+    );
+  }
+
+  void _openCategories(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (categoriesContext) => CategoriesPage(
+          onCategorySelected: (category) =>
+              _openCategoryApps(categoriesContext, category),
+        ),
+      ),
+    );
+  }
+
+  void _openPrivacyPolicy(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyPage()),
+    );
+  }
+
+  void _openSettings(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (settingsContext) => SettingsPage(
+          apiBaseUri: _bootstrap.apiClient.baseUri,
+          onReplayOnboarding: () => Navigator.of(settingsContext)
+              .pushAndRemoveUntil(
+                MaterialPageRoute<void>(builder: _buildOnboarding),
+                (_) => false,
+              ),
+          onPrivacyPolicyPressed: () => _openPrivacyPolicy(settingsContext),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStoreHome(BuildContext context) => AppsPage(
+    onAppSelected: (app) => _openAppDetail(context, app),
+    onSearchPressed: (category) => _openSearch(context, category),
+    onCategoriesPressed: () => _openCategories(context),
+    onSettingsPressed: () => _openSettings(context),
+  );
+
+  Widget _buildOnboarding(BuildContext context) => OnboardingPage(
+    onCompleted: () => Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 350),
+        pageBuilder: (storeContext, _, _) => _buildStoreHome(storeContext),
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          ),
+          child: child,
+        ),
+      ),
     ),
-    onSearchPressed: (_) =>
-        Toast.show("Search coming soon", cancelCurrent: true),
-    onCategoriesPressed: () =>
-        Toast.show("Categories coming soon", cancelCurrent: true),
-    onSettingsPressed: () => Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
+    onPrivacyPolicyPressed: () => _openPrivacyPolicy(context),
   );
 
   Widget _buildApp(BuildContext context) => MultiRepositoryProvider(
@@ -118,7 +200,11 @@ class _VendingAppState extends State<VendingApp> {
 
           // Navigation
           builder: _buildNavigatorWrapper,
-          home: Builder(builder: _buildHome),
+          home: Builder(
+            builder: widget.showOnboarding
+                ? _buildOnboarding
+                : _buildStoreHome,
+          ),
         ),
       ),
     ),
