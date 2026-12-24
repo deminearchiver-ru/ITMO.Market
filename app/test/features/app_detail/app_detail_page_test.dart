@@ -465,7 +465,7 @@ void main() {
   );
 
   testWidgets(
-    "FullscreenScreenshotsPage displays counter, app name, and zoom controls",
+    "FullscreenScreenshotsPage supports page swiping, double-tap zoom, and contain fit without manual zoom buttons",
     (tester) async {
       final uris = [
         Uri.parse("https://itmo.market/api/v1/apps/$_appId/screenshots/0"),
@@ -490,14 +490,57 @@ void main() {
 
       expect(find.text("1 / 2"), findsOneWidget);
       expect(find.text("my.itmo"), findsOneWidget);
-      expect(find.byTooltip("Увеличить"), findsOneWidget);
-      expect(find.byTooltip("Уменьшить"), findsOneWidget);
+      expect(find.byTooltip("Увеличить"), findsNothing);
+      expect(find.byTooltip("Уменьшить"), findsNothing);
 
-      // Tap Zoom in and verify zoom out becomes enabled.
-      await tester.tap(find.byTooltip("Увеличить"));
-      await tester.pump();
-      await tester.tap(find.byTooltip("Уменьшить"));
-      await tester.pump();
+      final image = tester.widget<Image>(find.byType(Image).first);
+      expect(image.fit, BoxFit.contain);
+
+      // Swiping horizontally advances the PageView cleanly when unzoomed.
+      await tester.fling(
+        find.byType(PageView),
+        const Offset(-300.0, 0.0),
+        1000.0,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("2 / 2"), findsOneWidget);
+
+      // Double-tap zooms in smoothly and locks PageView while zoomed.
+      final viewerFinder = find.byType(InteractiveViewer);
+      final center = tester.getCenter(viewerFinder);
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(center);
+      await tester.pumpAndSettle();
+
+      var viewer = tester.widget<InteractiveViewer>(viewerFinder);
+      expect(
+        viewer.transformationController!.value.getMaxScaleOnAxis(),
+        greaterThan(2.0),
+      );
+      expect(viewer.panEnabled, isTrue);
+
+      // Second double-tap smoothly resets zoom back to 1.0 and unlocks swipe.
+      await tester.tapAt(center);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(center);
+      await tester.pumpAndSettle();
+
+      viewer = tester.widget<InteractiveViewer>(viewerFinder);
+      expect(
+        viewer.transformationController!.value.getMaxScaleOnAxis(),
+        closeTo(1.0, 0.01),
+      );
+      expect(viewer.panEnabled, isFalse);
+
+      // Swiping back works immediately once reset to 1.0x.
+      await tester.fling(
+        find.byType(PageView),
+        const Offset(300.0, 0.0),
+        1000.0,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("1 / 2"), findsOneWidget);
     },
   );
 

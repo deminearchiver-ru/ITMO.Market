@@ -4,8 +4,8 @@ import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
 import 'package:material/material_color_utilities.dart';
 
-/// Fullscreen dark-themed gallery for inspecting application screenshots with
-/// swipe navigation, pinch-to-zoom, double-tap zoom, and explicit zoom buttons.
+/// Fullscreen dark-themed screenshot gallery with standard [PageView] swiping,
+/// pinch-to-zoom, panning while zoomed, and animated double-tap zoom.
 class const FullscreenScreenshotsPage({
   super.key,
   required final List<Uri> screenshotUris,
@@ -19,9 +19,14 @@ class const FullscreenScreenshotsPage({
 }
 
 class _FullscreenScreenshotsPageState extends State<FullscreenScreenshotsPage> {
+  static const _pageViewportFraction = 1.04;
+
   late final PageController _pageController;
   late int _currentIndex;
+  final Set<int> _activePointers = {};
   bool _isZoomed = false;
+
+  bool get _lockPageScroll => _isZoomed || _activePointers.length >= 2;
 
   @override
   void initState() {
@@ -30,7 +35,10 @@ class _FullscreenScreenshotsPageState extends State<FullscreenScreenshotsPage> {
         ? 0
         : widget.screenshotUris.length - 1;
     _currentIndex = widget.initialIndex.clamp(0, maxIndex);
-    _pageController = PageController(initialPage: _currentIndex);
+    _pageController = PageController(
+      initialPage: _currentIndex,
+      viewportFraction: _pageViewportFraction,
+    );
   }
 
   @override
@@ -42,6 +50,22 @@ class _FullscreenScreenshotsPageState extends State<FullscreenScreenshotsPage> {
   void _onZoomChanged(bool isZoomed) {
     if (_isZoomed == isZoomed) return;
     setState(() => _isZoomed = isZoomed);
+  }
+
+  void _onPointerDown(PointerDownEvent event) {
+    final wasLocked = _lockPageScroll;
+    _activePointers.add(event.pointer);
+    if (wasLocked != _lockPageScroll) {
+      setState(() {});
+    }
+  }
+
+  void _onPointerUpOrCancel(int pointer) {
+    final wasLocked = _lockPageScroll;
+    _activePointers.remove(pointer);
+    if (wasLocked != _lockPageScroll) {
+      setState(() {});
+    }
   }
 
   @override
@@ -148,28 +172,38 @@ class _FullscreenScreenshotsPageState extends State<FullscreenScreenshotsPage> {
                                 ),
                               ),
                             )
-                          : PageView.builder(
-                              controller: _pageController,
-                              physics: _isZoomed
-                                  ? const NeverScrollableScrollPhysics()
-                                  : null,
-                              itemCount: uris.length,
-                              onPageChanged: (index) => setState(() {
-                                _currentIndex = index;
-                                _isZoomed = false;
-                              }),
-                              itemBuilder: (context, index) =>
-                                  _ZoomableScreenshotPage(
-                                    uri: uris[index],
-                                    index: index,
-                                    heroTag: widget.appId != null
-                                        ? screenshotHeroTag(
-                                            widget.appId!,
-                                            index,
-                                          )
-                                        : null,
-                                    onZoomChanged: _onZoomChanged,
-                                  ),
+                          : Listener(
+                              onPointerDown: _onPointerDown,
+                              onPointerUp: (e) =>
+                                  _onPointerUpOrCancel(e.pointer),
+                              onPointerCancel: (e) =>
+                                  _onPointerUpOrCancel(e.pointer),
+                              child: PageView.builder(
+                                controller: _pageController,
+                                physics: _lockPageScroll
+                                    ? const NeverScrollableScrollPhysics()
+                                    : null,
+                                itemCount: uris.length,
+                                onPageChanged: (index) => setState(() {
+                                  _currentIndex = index;
+                                  _isZoomed = false;
+                                }),
+                                itemBuilder: (context, index) =>
+                                    FractionallySizedBox(
+                                      widthFactor: 1.0 / _pageViewportFraction,
+                                      child: _ZoomableScreenshotPage(
+                                        uri: uris[index],
+                                        index: index,
+                                        heroTag: widget.appId != null
+                                            ? screenshotHeroTag(
+                                                widget.appId!,
+                                                index,
+                                              )
+                                            : null,
+                                        onZoomChanged: _onZoomChanged,
+                                      ),
+                                    ),
+                              ),
                             ),
                     ),
                   ],
@@ -194,63 +228,99 @@ class const _ZoomableScreenshotPage({
       _ZoomableScreenshotPageState();
 }
 
-class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
+class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage>
+    with SingleTickerProviderStateMixin {
   static const _minScale = 1.0;
   static const _maxScale = 4.0;
   static const _doubleTapScale = 2.5;
-  static const _zoomStep = 0.5;
+  static const _zoomEpsilon = 1.01;
 
   final _transformController = TransformationController();
-  double _scale = _minScale;
+  late final AnimationController _zoomAnimationController;
+  Animation<Matrix4>? _zoomAnimation;
+  TapDownDetails? _doubleTapDetails;
+  bool _isZoomed = false;
   int _retryAttempt = 0;
 
-  void _setScale(double next) {
-    final clamped = next.clamp(_minScale, _maxScale);
-    final isZoomed = clamped > 1.01;
-    setState(() {
-      _scale = isZoomed ? clamped : _minScale;
-      _transformController.value = isZoomed
-          ? Matrix4.diagonal3Values(_scale, _scale, 1.0)
-          : Matrix4.identity();
-    });
-    widget.onZoomChanged(isZoomed);
-  }
-
-  void _onDoubleTap(TapDownDetails details) {
-    if (_scale > 1.01) {
-      _setScale(_minScale);
-      return;
-    }
-    final tapPosition = details.localPosition;
-    final matrix = Matrix4.identity()
-      ..translateByDouble(
-        -tapPosition.dx * (_doubleTapScale - 1.0),
-        -tapPosition.dy * (_doubleTapScale - 1.0),
-        0.0,
-        1.0,
-      )
-      ..scaleByDouble(_doubleTapScale, _doubleTapScale, 1.0, 1.0);
-    setState(() {
-      _scale = _doubleTapScale;
-      _transformController.value = matrix;
-    });
-    widget.onZoomChanged(true);
-  }
-
-  void _onInteractionEnd(ScaleEndDetails _) {
-    final currentScale = _transformController.value.getMaxScaleOnAxis();
-    final isZoomed = currentScale > 1.01;
-    if (!isZoomed) {
-      _transformController.value = Matrix4.identity();
-    }
-    setState(() => _scale = isZoomed ? currentScale : _minScale);
-    widget.onZoomChanged(isZoomed);
+  @override
+  void initState() {
+    super.initState();
+    _zoomAnimationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    )..addListener(_onZoomAnimationTick);
+    _transformController.addListener(_syncZoomState);
   }
 
   @override
   void dispose() {
-    _transformController.dispose();
+    _zoomAnimationController
+      ..removeListener(_onZoomAnimationTick)
+      ..dispose();
+    _transformController
+      ..removeListener(_syncZoomState)
+      ..dispose();
     super.dispose();
+  }
+
+  void _onZoomAnimationTick() {
+    if (_zoomAnimation case final animation?) {
+      _transformController.value = animation.value;
+    }
+  }
+
+  void _syncZoomState() {
+    final zoomed =
+        _transformController.value.getMaxScaleOnAxis() > _zoomEpsilon;
+    if (zoomed == _isZoomed) return;
+    setState(() => _isZoomed = zoomed);
+    widget.onZoomChanged(zoomed);
+  }
+
+  void _animateToMatrix(Matrix4 target) {
+    _zoomAnimation = Matrix4Tween(
+      begin: _transformController.value.clone(),
+      end: target,
+    ).animate(
+      CurvedAnimation(
+        parent: _zoomAnimationController,
+        curve: Curves.easeOutCubic,
+      ),
+    );
+    _zoomAnimationController.forward(from: 0.0);
+  }
+
+  void _onDoubleTap(Size viewportSize) {
+    if (_isZoomed) {
+      _animateToMatrix(Matrix4.identity());
+      return;
+    }
+    final tap =
+        _doubleTapDetails?.localPosition ?? viewportSize.center(.zero);
+    final dx = (-tap.dx * (_doubleTapScale - 1.0)).clamp(
+      viewportSize.width * (1.0 - _doubleTapScale),
+      0.0,
+    );
+    final dy = (-tap.dy * (_doubleTapScale - 1.0)).clamp(
+      viewportSize.height * (1.0 - _doubleTapScale),
+      0.0,
+    );
+    final target = Matrix4.identity()
+      ..translateByDouble(dx, dy, 0.0, 1.0)
+      ..scaleByDouble(_doubleTapScale, _doubleTapScale, 1.0, 1.0);
+    _animateToMatrix(target);
+  }
+
+  void _onInteractionStart(ScaleStartDetails _) {
+    if (_zoomAnimationController.isAnimating) {
+      _zoomAnimationController.stop();
+    }
+  }
+
+  void _onInteractionEnd(ScaleEndDetails _) {
+    if (_transformController.value.getMaxScaleOnAxis() <= _zoomEpsilon) {
+      _transformController.value = Matrix4.identity();
+    }
   }
 
   @override
@@ -260,12 +330,13 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
     final shapeTheme = ShapeTheme.of(context);
     final stateTheme = StateTheme.of(context);
     final typescaleTheme = TypescaleTheme.of(context);
-    final padding = MediaQuery.paddingOf(context);
 
     final Widget image = Image.network(
       widget.uri.toString(),
       key: ValueKey(_retryAttempt),
       fit: .contain,
+      width: .infinity,
+      height: .infinity,
       loadingBuilder: (context, child, loadingProgress) {
         if (loadingProgress == null) return child;
         final expected = loadingProgress.expectedTotalBytes;
@@ -319,74 +390,27 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
       ),
     );
 
-    final Widget content = Padding(
-      padding: const .all(16.0),
+    final Widget content = SizedBox.expand(
       child: widget.heroTag != null
           ? Hero(tag: widget.heroTag!, child: image)
           : image,
     );
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: GestureDetector(
-            onDoubleTapDown: _onDoubleTap,
-            child: InteractiveViewer(
-              transformationController: _transformController,
-              minScale: _minScale,
-              maxScale: _maxScale,
-              onInteractionEnd: _onInteractionEnd,
-              child: Align.center(child: content),
-            ),
-          ),
+    return LayoutBuilder(
+      builder: (context, constraints) => GestureDetector(
+        onDoubleTapDown: (details) => _doubleTapDetails = details,
+        onDoubleTap: () => _onDoubleTap(constraints.biggest),
+        child: InteractiveViewer(
+          transformationController: _transformController,
+          panEnabled: _isZoomed,
+          scaleEnabled: true,
+          minScale: _minScale,
+          maxScale: _maxScale,
+          onInteractionStart: _onInteractionStart,
+          onInteractionEnd: _onInteractionEnd,
+          child: content,
         ),
-        Positioned(
-          right: padding.right + 16.0,
-          bottom: padding.bottom + 24.0,
-          child: Flex.horizontal(
-            mainAxisSize: .min,
-            spacing: 8.0,
-            children: [
-              SizedTouchTarget(
-                minimumSize: const .square(48.0),
-                child: IconButton(
-                  style: LegacyThemeFactory.createIconButtonStyle(
-                    colorTheme: colorTheme,
-                    elevationTheme: elevationTheme,
-                    shapeTheme: shapeTheme,
-                    stateTheme: stateTheme,
-                    color: .tonal,
-                    tapTargetSize: .shrinkWrap,
-                  ),
-                  tooltip: "Уменьшить",
-                  onPressed: _scale > _minScale
-                      ? () => _setScale(_scale - _zoomStep)
-                      : null,
-                  icon: const Icon(MaterialSymbols.zoom_out_rounded),
-                ),
-              ),
-              SizedTouchTarget(
-                minimumSize: const .square(48.0),
-                child: IconButton(
-                  style: LegacyThemeFactory.createIconButtonStyle(
-                    colorTheme: colorTheme,
-                    elevationTheme: elevationTheme,
-                    shapeTheme: shapeTheme,
-                    stateTheme: stateTheme,
-                    color: .tonal,
-                    tapTargetSize: .shrinkWrap,
-                  ),
-                  tooltip: "Увеличить",
-                  onPressed: _scale < _maxScale
-                      ? () => _setScale(_scale + _zoomStep)
-                      : null,
-                  icon: const Icon(MaterialSymbols.zoom_in_rounded),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

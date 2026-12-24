@@ -357,19 +357,27 @@ class _AppListItemState extends State<AppListItem>
         scrollDirection: .horizontal,
         padding: const .fromLTRB(16.0, 12.0, 16.0, 16.0),
         child: Flex.horizontal(
+          crossAxisAlignment: .stretch,
           spacing: 8.0,
           children: [
             for (final uri in screenshots)
-              AspectRatio(
-                aspectRatio: 9.0 / 16.0,
-                child: Surface(
-                  clipBehavior: .antiAlias,
-                  shape: screenshotShape,
-                  color: _colorTheme.surfaceContainerLowest,
-                  child: Image.network(
-                    uri.toString(),
-                    fit: .cover,
-                    errorBuilder: (_, _, _) => Align.center(
+              Surface(
+                clipBehavior: .antiAlias,
+                shape: screenshotShape,
+                color: _colorTheme.surfaceContainerLowest,
+                child: Image.network(
+                  uri.toString(),
+                  fit: .fitHeight,
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded || frame != null) {
+                          return child;
+                        }
+                        return const AspectRatio(aspectRatio: 9.0 / 16.0);
+                      },
+                  errorBuilder: (_, _, _) => AspectRatio(
+                    aspectRatio: 9.0 / 16.0,
+                    child: Align.center(
                       child: Icon(
                         MaterialSymbols.broken_image_rounded,
                         size: 24.0,

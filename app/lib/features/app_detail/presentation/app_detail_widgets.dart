@@ -280,34 +280,40 @@ class const AppScreenshotPreviewCard({
       child: Semantics(
         button: true,
         label: "Скриншот ${index + 1} из $totalCount",
-        child: SizedBox(
-          width: 132.0,
-          child: Surface(
-            clipBehavior: .antiAlias,
-            shape: shape,
-            color: colorTheme.surfaceContainerHigh,
-            child: Stack(
-              fit: .expand,
-              children: [
-                Hero(
-                  tag: screenshotHeroTag(appId, index),
-                  child: Image.network(
-                    uri.toString(),
-                    fit: .cover,
-                    loadingBuilder: (context, child, loadingProgress) {
-                      if (loadingProgress == null) return child;
-                      return Align.center(
-                        child: SizedBox.square(
-                          dimension: 24.0,
-                          child: CircularProgressIndicator(
-                            value: null,
-                            strokeWidth: 2.0,
-                            color: colorTheme.primary,
+        child: Surface(
+          clipBehavior: .antiAlias,
+          shape: shape,
+          color: colorTheme.surfaceContainerHigh,
+          child: Stack(
+            fit: .passthrough,
+            children: [
+              Hero(
+                tag: screenshotHeroTag(appId, index),
+                child: Image.network(
+                  uri.toString(),
+                  fit: .fitHeight,
+                  frameBuilder:
+                      (context, child, frame, wasSynchronouslyLoaded) {
+                        if (wasSynchronouslyLoaded || frame != null) {
+                          return child;
+                        }
+                        return SizedBox(
+                          width: 124.0,
+                          child: Align.center(
+                            child: SizedBox.square(
+                              dimension: 24.0,
+                              child: CircularProgressIndicator(
+                                value: null,
+                                strokeWidth: 2.0,
+                                color: colorTheme.primary,
+                              ),
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                    errorBuilder: (_, _, _) => Align.center(
+                        );
+                      },
+                  errorBuilder: (_, _, _) => SizedBox(
+                    width: 124.0,
+                    child: Align.center(
                       child: Icon(
                         MaterialSymbols.broken_image_rounded,
                         size: 32.0,
@@ -317,21 +323,21 @@ class const AppScreenshotPreviewCard({
                     ),
                   ),
                 ),
-                Positioned.fill(
-                  child: Surface(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      customBorder: shape,
-                      overlayColor: WidgetStateLayerColor(
-                        color: WidgetStatePropertyAll(colorTheme.onSurface),
-                        opacity: stateTheme.asWidgetStateLayerOpacity,
-                      ),
-                      onTap: onTap,
+              ),
+              Positioned.fill(
+                child: Surface(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    customBorder: shape,
+                    overlayColor: WidgetStateLayerColor(
+                      color: WidgetStatePropertyAll(colorTheme.onSurface),
+                      opacity: stateTheme.asWidgetStateLayerOpacity,
                     ),
+                    onTap: onTap,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
