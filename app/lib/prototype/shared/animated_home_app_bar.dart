@@ -81,7 +81,8 @@ TextStyle _buildHomeLogoTextStyle({
   ],
 );
 
-class const AnimatedHomeAppBar({super.key, 
+class const AnimatedHomeAppBar({
+  super.key,
   final Object? restartTrigger,
   final List<Widget> actions = const [],
   final PreferredSizeWidget? bottom,
@@ -202,7 +203,7 @@ class _AnimatedHomeAppBarState extends State<AnimatedHomeAppBar>
   Widget build(BuildContext context) {
     final bottomHeight = widget.bottom?.preferredSize.height ?? 0.0;
     final extent = _padding.top + _height + bottomHeight;
-    return SliverHeader(
+    return SliverStaticPersistentHeaderBuilder(
       minExtent: extent,
       maxExtent: extent,
       pinned: true,

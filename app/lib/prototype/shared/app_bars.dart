@@ -1,6 +1,7 @@
 import 'package:app/flutter.dart';
 
-class const PrototypeAppBar({super.key, 
+class const PrototypeAppBar({
+  super.key,
   required final Widget title,
   final Widget? leading,
   final List<Widget> actions = const [],
@@ -23,7 +24,7 @@ class _PrototypeAppBarState extends State<PrototypeAppBar> {
   Widget build(BuildContext context) {
     final bottomHeight = widget.bottom?.preferredSize.height ?? 0.0;
     final extent = _padding.top + _height + bottomHeight;
-    return SliverHeader(
+    return SliverStaticPersistentHeaderBuilder(
       minExtent: extent,
       maxExtent: extent,
       pinned: true,

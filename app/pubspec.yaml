@@ -28,12 +28,12 @@ dependencies:
   layout:
     git:
       url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: ee209b3cada60db7cb3fb6bd558aab1200f95573
+      ref: 67a85cf351fb069584421350ddcc7ef8a01557ad
       path: packages/framework/layout
   material:
     git:
       url: https://github.com/deminearchiver/dart-flutter-packages.git
-      ref: ee209b3cada60db7cb3fb6bd558aab1200f95573
+      ref: 67a85cf351fb069584421350ddcc7ef8a01557ad
       path: packages/framework/material
 
   # Hosted dependencies

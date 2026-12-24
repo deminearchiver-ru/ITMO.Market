@@ -444,8 +444,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/framework/layout"
-      ref: ee209b3cada60db7cb3fb6bd558aab1200f95573
-      resolved-ref: ee209b3cada60db7cb3fb6bd558aab1200f95573
+      ref: "67a85cf351fb069584421350ddcc7ef8a01557ad"
+      resolved-ref: "67a85cf351fb069584421350ddcc7ef8a01557ad"
       url: "https://github.com/deminearchiver/dart-flutter-packages.git"
     source: git
     version: "1.0.0"
@@ -525,8 +525,8 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/framework/material"
-      ref: ee209b3cada60db7cb3fb6bd558aab1200f95573
-      resolved-ref: ee209b3cada60db7cb3fb6bd558aab1200f95573
+      ref: "67a85cf351fb069584421350ddcc7ef8a01557ad"
+      resolved-ref: "67a85cf351fb069584421350ddcc7ef8a01557ad"
       url: "https://github.com/deminearchiver/dart-flutter-packages.git"
     source: git
     version: "2.0.0"
