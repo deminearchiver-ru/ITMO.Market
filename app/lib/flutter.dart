@@ -16,7 +16,14 @@ export 'package:flutter/rendering.dart'
         OverScrollHeaderStretchConfiguration,
         PersistentHeaderShowOnScreenConfiguration,
         RenderFlex,
-        RenderPadding;
+        RenderPadding,
+        // ---
+        // sliver_persistent_header
+        RenderSliverPersistentHeader,
+        RenderSliverScrollingPersistentHeader,
+        RenderSliverPinnedPersistentHeader,
+        RenderSliverFloatingPersistentHeader,
+        RenderSliverFloatingPinnedPersistentHeader;
 
 export 'package:material_ui/material_ui.dart'
     hide
@@ -74,7 +81,11 @@ export 'package:material_ui/material_ui.dart'
         // ---
         LoadingIndicator,
         LoadingIndicatorTheme,
-        LoadingIndicatorThemeData;
+        LoadingIndicatorThemeData,
+        // ---
+        // sliver_persistent_header
+        SliverPersistentHeaderDelegate,
+        SliverPersistentHeader;
 
 // Third-party packages
 
@@ -109,6 +120,8 @@ export 'src/theme/dynamic_color.dart';
 export 'src/theme/legacy.dart';
 export 'src/theme/typography.dart';
 
+// Widgets
+export 'src/sliver_persistent_header/sliver_persistent_header.dart';
 export 'src/app_bar_with_search.dart';
 export 'src/expandable.dart';
 export 'src/predictive_back_gesture_detector.dart';

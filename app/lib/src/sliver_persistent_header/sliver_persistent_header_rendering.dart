@@ -1,4 +1,6 @@
-part of 'sliver_persistent_header.dart';
+import 'dart:math' as math;
+
+import 'package:app/flutter.dart';
 
 // Trims the specified edges of the given `Rect` [original], so that they do not
 // exceed the given values.
@@ -9,82 +11,6 @@ Rect? _trim(
   double bottom = double.infinity,
   double left = -double.infinity,
 }) => original?.intersect(Rect.fromLTRB(left, top, right, bottom));
-
-/// Specifies how a stretched header is to trigger an [AsyncCallback].
-///
-/// See also:
-///
-///  * [SliverAppBar], which creates a header that can be stretched into an
-///    overscroll area and trigger a callback function.
-class OverScrollHeaderStretchConfiguration {
-  /// Creates an object that specifies how a stretched header may activate an
-  /// [AsyncCallback].
-  OverScrollHeaderStretchConfiguration({
-    this.stretchTriggerOffset = 100.0,
-    this.onStretchTrigger,
-  });
-
-  /// The offset of overscroll required to trigger the [onStretchTrigger].
-  final double stretchTriggerOffset;
-
-  /// The callback function to be executed when a user over-scrolls to the
-  /// offset specified by [stretchTriggerOffset].
-  final AsyncCallback? onStretchTrigger;
-}
-
-/// {@template flutter.rendering.PersistentHeaderShowOnScreenConfiguration}
-/// Specifies how a pinned header or a floating header should react to
-/// [RenderObject.showOnScreen] calls.
-/// {@endtemplate}
-@immutable
-class PersistentHeaderShowOnScreenConfiguration {
-  /// Creates an object that specifies how a pinned or floating persistent header
-  /// should behave in response to [RenderObject.showOnScreen] calls.
-  const PersistentHeaderShowOnScreenConfiguration({
-    this.minShowOnScreenExtent = double.negativeInfinity,
-    this.maxShowOnScreenExtent = double.infinity,
-  }) : assert(minShowOnScreenExtent <= maxShowOnScreenExtent);
-
-  /// The smallest the floating header can expand to in the main axis direction,
-  /// in response to a [RenderObject.showOnScreen] call, in addition to its
-  /// [RenderSliverPersistentHeader.minExtent].
-  ///
-  /// When a floating persistent header is told to show a [Rect] on screen, it
-  /// may expand itself to accommodate the [Rect]. The minimum extent that is
-  /// allowed for such expansion is either
-  /// [RenderSliverPersistentHeader.minExtent] or [minShowOnScreenExtent],
-  /// whichever is larger. If the persistent header's current extent is already
-  /// larger than that maximum extent, it will remain unchanged.
-  ///
-  /// This parameter can be set to the persistent header's `maxExtent` (or
-  /// `double.infinity`) so the persistent header will always try to expand when
-  /// [RenderObject.showOnScreen] is called on it.
-  ///
-  /// Defaults to [double.negativeInfinity], must be less than or equal to
-  /// [maxShowOnScreenExtent]. Has no effect unless the persistent header is a
-  /// floating header.
-  final double minShowOnScreenExtent;
-
-  /// The biggest the floating header can expand to in the main axis direction,
-  /// in response to a [RenderObject.showOnScreen] call, in addition to its
-  /// [RenderSliverPersistentHeader.maxExtent].
-  ///
-  /// When a floating persistent header is told to show a [Rect] on screen, it
-  /// may expand itself to accommodate the [Rect]. The maximum extent that is
-  /// allowed for such expansion is either
-  /// [RenderSliverPersistentHeader.maxExtent] or [maxShowOnScreenExtent],
-  /// whichever is smaller. If the persistent header's current extent is already
-  /// larger than that maximum extent, it will remain unchanged.
-  ///
-  /// This parameter can be set to the persistent header's `minExtent` (or
-  /// `double.negativeInfinity`) so the persistent header will never try to
-  /// expand when [RenderObject.showOnScreen] is called on it.
-  ///
-  /// Defaults to [double.infinity], must be greater than or equal to
-  /// [minShowOnScreenExtent]. Has no effect unless the persistent header is a
-  /// floating header.
-  final double maxShowOnScreenExtent;
-}
 
 /// A base class for slivers that have a [RenderBox] child which scrolls
 /// normally, except that when it hits the leading edge (typically the top) of
@@ -297,7 +223,8 @@ abstract class RenderSliverPersistentHeader extends RenderSliver
   void layoutPrototypes() {
     final double oldMinExtent = _minExtent;
     final double oldMaxExtent = _maxExtent;
-    final BoxConstraints prototypeBoxConstraints = constraints.asBoxConstraints();
+    final BoxConstraints prototypeBoxConstraints = constraints
+        .asBoxConstraints();
 
     assert(_minExtentPrototype != null);
     _minExtentPrototype!.layout(prototypeBoxConstraints, parentUsesSize: true);
@@ -636,31 +563,6 @@ abstract class RenderSliverPinnedPersistentHeader
       curve: curve,
     );
   }
-}
-
-/// Specifies how a floating header is to be "snapped" (animated) into or out
-/// of view.
-///
-/// See also:
-///
-///  * [RenderSliverFloatingPersistentHeader.maybeStartSnapAnimation] and
-///    [RenderSliverFloatingPersistentHeader.maybeStopSnapAnimation], which
-///    start or stop the floating header's animation.
-///  * [SliverAppBar], which creates a header that can be pinned, floating,
-///    and snapped into view via the corresponding parameters.
-class FloatingHeaderSnapConfiguration {
-  /// Creates an object that specifies how a floating header is to be "snapped"
-  /// (animated) into or out of view.
-  FloatingHeaderSnapConfiguration({
-    this.curve = Curves.ease,
-    this.duration = const Duration(milliseconds: 300),
-  });
-
-  /// The snap animation curve.
-  final Curve curve;
-
-  /// The snap animation's duration.
-  final Duration duration;
 }
 
 /// A sliver with a [RenderBox] child which shrinks and scrolls like a

@@ -1,4 +1,4 @@
-part of 'sliver_persistent_header.dart';
+import 'package:app/flutter.dart';
 
 /// Delegate for configuring a [SliverPersistentHeader].
 abstract class SliverPersistentHeaderDelegate {
