@@ -10,6 +10,7 @@ import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
 import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material/material_color_utilities.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 import 'package:toast/toast.dart';
 
 class const VendingApp({super.key, final VendingBootstrap? bootstrap})
@@ -49,12 +50,12 @@ class _VendingAppState extends State<VendingApp> {
 
   Widget _buildHome(BuildContext context) => AppsPage(
     onAppSelected: (app) => Toast.show(app.name, cancelCurrent: true),
-    onSearchPressed: (_) => Toast.show("Search coming soon", cancelCurrent: true),
+    onSearchPressed: (_) =>
+        Toast.show("Search coming soon", cancelCurrent: true),
     onCategoriesPressed: () =>
         Toast.show("Categories coming soon", cancelCurrent: true),
-    onSettingsPressed: () => Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
+    onSettingsPressed: () => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SettingsPage())),
   );
 
   Widget _buildApp(BuildContext context) => MultiRepositoryProvider(
@@ -125,8 +126,7 @@ class _VendingThemeState extends State<VendingTheme> {
       );
 
   Widget _buildColorTheme(BuildContext context, Widget child) {
-    final brightness =
-        Brightness.light ?? MediaQuery.platformBrightnessOf(context);
+    final brightness = MediaQuery.platformBrightnessOf(context);
     final highContrast = MediaQuery.highContrastOf(context);
     final contrastLevel = highContrast ? 1.0 : 0.0;
 
@@ -163,7 +163,25 @@ class _VendingThemeState extends State<VendingTheme> {
         child: child,
       );
 
-  Widget _buildComponentThemes(BuildContext context, Widget child) => child;
+  Widget _buildSkeletonizerTheme(BuildContext context, Widget child) {
+    final colorTheme = ColorTheme.of(context);
+    return SkeletonizerConfig(
+      data: .new(
+        effectResolver: (_) => ShimmerEffect(
+          baseColor: colorTheme.surfaceContainerLow,
+          highlightColor: colorTheme.surfaceContainerHigh,
+        ),
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildComponentThemes(BuildContext context, Widget child) =>
+      CombiningBuilder(
+        useOuterContext: true,
+        builders: [_buildSkeletonizerTheme],
+        child: child,
+      );
 
   Widget _buildLegacyThemes(BuildContext context, Widget child) {
     final colorTheme = ColorTheme.of(context);
