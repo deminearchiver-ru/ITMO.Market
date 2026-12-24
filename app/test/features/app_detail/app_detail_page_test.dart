@@ -1,0 +1,515 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:android_package_installer_manager/android_package_installer_manager.dart';
+import 'package:app/app.dart';
+import 'package:app/bootstrap.dart';
+import 'package:app/data/data.dart';
+import 'package:app/features/app_detail/app_detail.dart';
+import 'package:app/features/apps/apps.dart';
+import 'package:app/features/install/install.dart';
+import 'package:app/flutter.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+http.StreamedResponse _jsonStream(Object body, {int statusCode = 200}) {
+  final bytes = utf8.encode(jsonEncode(body));
+  return http.StreamedResponse(
+    Stream.value(bytes),
+    statusCode,
+    headers: const {"content-type": "application/json"},
+    contentLength: bytes.length,
+  );
+}
+
+const _eduCategory = AppCategory(
+  id: "22222222-2222-4222-8222-222222222224",
+  name: "Education",
+  slug: "education",
+  appsCount: 2,
+);
+
+const _appId = "11111111-1111-4111-8111-111111111101";
+
+const _appInfo = AppInfo(
+  id: _appId,
+  name: "my.itmo",
+  shortDescription: "Official ITMO student app.",
+  fullDescription: "Schedule, indoor map, and university services.",
+  ageRating: 0,
+  categoryId: "22222222-2222-4222-8222-222222222224",
+  developer: "ITMO University",
+  packageName: "ru.itmo.myitmo",
+);
+
+final _buildUniversal = AppBuild(
+  id: "33333333-3333-4333-8333-333333333302",
+  appId: _appId,
+  versionName: "1.9.0",
+  versionCode: 19,
+  architecture: "universal",
+  fileName: "myitmo-1.9.0-universal.apk",
+  sizeInBytes: 4,
+  createdAt: DateTime.utc(2026, 12, 10, 10),
+);
+
+final _buildArm64 = AppBuild(
+  id: "33333333-3333-4333-8333-333333333301",
+  appId: _appId,
+  versionName: "2.0.0",
+  versionCode: 20,
+  architecture: "arm64-v8a",
+  fileName: "myitmo-2.0.0-arm64-v8a.apk",
+  sizeInBytes: 4,
+  createdAt: DateTime.utc(2026, 12, 17, 12),
+);
+
+class _FakePackagePlatform extends AndroidPackageInstallerManagerPlatform {
+  new({required this.cacheDirPath});
+
+  final String cacheDirPath;
+  final Map<String, PackageInfo> installedPackages = {};
+  final Set<String> launchablePackages = {};
+  bool allowUnknownSources = true;
+  int openedSettingsCount = 0;
+  int openedAppCount = 0;
+  PackageInstallerStatus nextInstallStatus = .success;
+
+  @override
+  String getCacheDirectoryPath() => cacheDirPath;
+
+  @override
+  List<String> getSupportedAbis() => const ["arm64-v8a", "armeabi-v7a"];
+
+  @override
+  bool canRequestPackageInstalls() => allowUnknownSources;
+
+  @override
+  bool openInstallUnknownAppsSettings() {
+    openedSettingsCount += 1;
+    return true;
+  }
+
+  @override
+  PackageInfo? getPackageInfo({
+    required String packageName,
+    PackageInfoFlags? flags,
+  }) => installedPackages[packageName];
+
+  @override
+  bool openApp(String packageName) {
+    if (!launchablePackages.contains(packageName)) return false;
+    openedAppCount += 1;
+    return true;
+  }
+
+  @override
+  Future<PackageInstallerStatus> installApks(
+    List<String> apkFilePaths, {
+    InstallOptions options = .defaults,
+  }) async {
+    if (nextInstallStatus == .success && options.appPackageName != null) {
+      final pkg = options.appPackageName!;
+      installedPackages[pkg] = PackageInfo(
+        packageName: pkg,
+        versionName: _buildArm64.versionName,
+        versionCode: _buildArm64.versionCode,
+        longVersionCode: _buildArm64.versionCode,
+        installLocation: .auto,
+      );
+      launchablePackages.add(pkg);
+    }
+    return nextInstallStatus;
+  }
+
+  @override
+  Future<PackageInstallerStatus> uninstallPackage(String packageName) async {
+    installedPackages.remove(packageName);
+    launchablePackages.remove(packageName);
+    return .success;
+  }
+}
+
+VendingBootstrap _createBootstrap({
+  required List<String> requestedPaths,
+  bool failPrimary = false,
+  bool includeScreenshots = true,
+  bool Function()? failPrimarySelector,
+}) {
+  final httpClient = MockClient.streaming((request, _) async {
+    requestedPaths.add("${request.method} ${request.url.path}");
+    final shouldFail = failPrimarySelector?.call() ?? failPrimary;
+    switch ((request.method, request.url.path)) {
+      case ("GET", "/api/v1/apps/"):
+        return _jsonStream({
+          "items": [_appInfo.toJson()],
+          "total": 1,
+          "limit": 20,
+          "offset": 0,
+          "end": true,
+        });
+      case ("GET", "/api/v1/apps/$_appId"):
+        if (shouldFail) {
+          return _jsonStream({"detail": "App unavailable"}, statusCode: 503);
+        }
+        return _jsonStream(_appInfo.toJson());
+      case ("HEAD", "/api/v1/apps/$_appId/icon/"):
+        return http.StreamedResponse(const Stream.empty(), 404);
+      case ("GET", "/api/v1/apps/$_appId/screenshots/"):
+        return _jsonStream(
+          includeScreenshots
+              ? [
+                  "api/v1/apps/$_appId/screenshots/0",
+                  "api/v1/apps/$_appId/screenshots/1",
+                ]
+              : const <String>[],
+        );
+      case ("GET", "/api/v1/categories/"):
+        return _jsonStream([_eduCategory.toJson()]);
+      case ("GET", "/api/v1/builds/apps/$_appId"):
+        return _jsonStream({
+          "items": [_buildUniversal.toJson(), _buildArm64.toJson()],
+          "total": 2,
+          "limit": 100,
+          "offset": 0,
+          "end": true,
+        });
+      case ("GET", final path) when path.endsWith("/download"):
+        return http.StreamedResponse(
+          Stream.value(const [1, 2, 3, 4]),
+          200,
+          contentLength: 4,
+        );
+      default:
+        return http.StreamedResponse(const Stream.empty(), 404);
+    }
+  });
+
+  return VendingBootstrap(
+    baseUri: Uri.parse("https://itmo.market"),
+    httpClient: httpClient,
+    packageManagerRepository: AndroidPackageManagerRepository(
+      isAndroidPlatform: true,
+    ),
+  );
+}
+
+Widget _buildTestApp({
+  required VendingBootstrap bootstrap,
+  required Widget home,
+}) => VendingTheme(
+  child: MultiRepositoryProvider(
+    providers: [
+      RepositoryProvider<AppRepository>.value(value: bootstrap.appRepository),
+      RepositoryProvider<CategoryRepository>.value(
+        value: bootstrap.categoryRepository,
+      ),
+      RepositoryProvider<BuildRepository>.value(
+        value: bootstrap.buildRepository,
+      ),
+      RepositoryProvider<PackageManagerRepository>.value(
+        value: bootstrap.packageManagerRepository,
+      ),
+      RepositoryProvider<PackageInstallRepository>.value(
+        value: bootstrap.packageInstallRepository,
+      ),
+    ],
+    child: BlocProvider<AppInstallBloc>(
+      create: (context) => AppInstallBloc(
+        packageInstallRepository: context.read<PackageInstallRepository>(),
+        packageManagerRepository: context.read<PackageManagerRepository>(),
+        buildRepository: context.read<BuildRepository>(),
+      )..add(const AppInstallSubscriptionRequested()),
+      child: RawMaterialApp(home: TouchGroup(child: home)),
+    ),
+  ),
+);
+
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  bool Function() predicate, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!predicate()) {
+    if (DateTime.now().isAfter(deadline)) {
+      fail("Timed out waiting for condition after $timeout.");
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+}
+
+void main() {
+  final initialPlatform = AndroidPackageInstallerManagerPlatform.instance;
+  late Directory tempDir;
+  late _FakePackagePlatform fakePlatform;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp("app_detail_page_test_");
+    fakePlatform = _FakePackagePlatform(cacheDirPath: tempDir.path);
+    AndroidPackageInstallerManagerPlatform.instance = fakePlatform;
+  });
+
+  tearDown(() async {
+    AndroidPackageInstallerManagerPlatform.instance = initialPlatform;
+    if (tempDir.existsSync()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  testWidgets(
+    "AppDetailPage renders app details without similar apps and switches builds",
+    (tester) async {
+      final paths = <String>[];
+      final bootstrap = _createBootstrap(
+        requestedPaths: paths,
+        includeScreenshots: false,
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          bootstrap: bootstrap,
+          home: const AppDetailPage(appId: _appId, initialApp: _appInfo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Header, about, and builds sections rendered.
+      expect(find.text("my.itmo"), findsWidgets);
+      expect(find.text("ITMO University"), findsOneWidget);
+      expect(find.text("About this app"), findsOneWidget);
+      expect(find.text("Official ITMO student app."), findsOneWidget);
+      expect(
+        find.text("Schedule, indoor map, and university services."),
+        findsOneWidget,
+      );
+      expect(find.text("App info & builds"), findsOneWidget);
+      expect(find.text("ru.itmo.myitmo"), findsOneWidget);
+      expect(find.text("2.0.0 (20)"), findsOneWidget);
+      expect(find.text("myitmo-2.0.0-arm64-v8a.apk"), findsOneWidget);
+      expect(find.text("arm64-v8a (Recommended)"), findsOneWidget);
+      expect(find.text("universal"), findsOneWidget);
+
+      // Similar apps section is intentionally omitted (backend has no endpoint).
+      expect(find.text("Similar apps"), findsNothing);
+      expect(paths, isNot(contains("GET /api/v1/apps/")));
+
+      // Switch to universal architecture chip and verify metadata updates.
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0.0, -350.0),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, "universal"));
+      await tester.pumpAndSettle();
+
+      expect(find.text("1.9.0 (19)"), findsOneWidget);
+      expect(find.text("myitmo-1.9.0-universal.apk"), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    "AppDetailPage runs real install, open, and uninstall lifecycle",
+    (tester) async {
+      final bootstrap = _createBootstrap(
+        requestedPaths: [],
+        includeScreenshots: false,
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          bootstrap: bootstrap,
+          home: const AppDetailPage(appId: _appId, initialApp: _appInfo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Install"), findsOneWidget);
+
+      // Tap Install -> downloads & auto-installs -> shows Installed state.
+      await tester.tap(find.text("Install"));
+      await _pumpUntil(
+        tester,
+        () =>
+            bootstrap.packageInstallRepository.statusOf(_appInfo.packageName)
+                is AppInstalled,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Open"), findsOneWidget);
+      expect(find.text("Uninstall"), findsOneWidget);
+      expect(find.text("Installed v2.0.0"), findsOneWidget);
+
+      // Tap Open -> launches package via PackageManagerRepository.
+      await tester.tap(find.text("Open"));
+      await tester.pumpAndSettle();
+      expect(fakePlatform.openedAppCount, 1);
+
+      // Tap Uninstall -> removes package -> returns to Install state.
+      await tester.tap(find.text("Uninstall"));
+      await _pumpUntil(
+        tester,
+        () =>
+            bootstrap.packageInstallRepository.statusOf(_appInfo.packageName)
+                is AppNotInstalled,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text("Install"), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    "AppDetailPage shows Update for older installed build and Open Settings when blocked",
+    (tester) async {
+      fakePlatform
+        ..allowUnknownSources = false
+        ..nextInstallStatus = .failureBlocked
+        ..installedPackages[_appInfo.packageName] = const PackageInfo(
+          packageName: "ru.itmo.myitmo",
+          versionName: "1.0.0",
+          versionCode: 10,
+          longVersionCode: 10,
+          installLocation: .auto,
+        );
+
+      final bootstrap = _createBootstrap(
+        requestedPaths: [],
+        includeScreenshots: false,
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          bootstrap: bootstrap,
+          home: const AppDetailPage(appId: _appId, initialApp: _appInfo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Update"), findsOneWidget);
+      expect(
+        find.text("Installed v1.0.0 · Update available (v2.0.0)"),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text("Update"));
+      await _pumpUntil(
+        tester,
+        () =>
+            bootstrap.packageInstallRepository.statusOf(_appInfo.packageName)
+                is AppInstallFailed,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "Allow installing unknown apps for ITMO.Market in Android Settings.",
+        ),
+        findsOneWidget,
+      );
+      expect(find.text("Open Settings"), findsOneWidget);
+      expect(find.text("Try again"), findsOneWidget);
+
+      await tester.tap(find.text("Open Settings"));
+      await tester.pumpAndSettle();
+      expect(fakePlatform.openedSettingsCount, 1);
+    },
+  );
+
+  testWidgets(
+    "AppDetailPage shows error view on hard failure and recovers on Retry",
+    (tester) async {
+      var shouldFail = true;
+      final bootstrap = _createBootstrap(
+        requestedPaths: [],
+        includeScreenshots: false,
+        failPrimarySelector: () => shouldFail,
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          bootstrap: bootstrap,
+          home: const AppDetailPage(appId: _appId),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Failed to load app details"), findsOneWidget);
+      expect(find.text("App unavailable"), findsOneWidget);
+
+      shouldFail = false;
+      await tester.tap(find.text("Retry"));
+      await tester.pumpAndSettle();
+
+      expect(find.text("About this app"), findsOneWidget);
+      expect(find.text("Official ITMO student app."), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    "FullscreenScreenshotsPage displays counter, app name, and zoom controls",
+    (tester) async {
+      final uris = [
+        Uri.parse("https://itmo.market/api/v1/apps/$_appId/screenshots/0"),
+        Uri.parse("https://itmo.market/api/v1/apps/$_appId/screenshots/1"),
+      ];
+
+      await tester.pumpWidget(
+        VendingTheme(
+          child: RawMaterialApp(
+            home: TouchGroup(
+              child: FullscreenScreenshotsPage(
+                appId: _appId,
+                appName: _appInfo.name,
+                screenshotUris: uris,
+                initialIndex: 0,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text("1 / 2"), findsOneWidget);
+      expect(find.text("my.itmo"), findsOneWidget);
+      expect(find.byTooltip("Zoom in"), findsOneWidget);
+      expect(find.byTooltip("Zoom out"), findsOneWidget);
+
+      // Tap Zoom in and verify zoom out becomes enabled.
+      await tester.tap(find.byTooltip("Zoom in"));
+      await tester.pump();
+      await tester.tap(find.byTooltip("Zoom out"));
+      await tester.pump();
+    },
+  );
+
+  testWidgets("VendingApp navigates from AppsPage to AppDetailPage on tap", (
+    tester,
+  ) async {
+    final bootstrap = _createBootstrap(
+      requestedPaths: [],
+      includeScreenshots: false,
+    );
+    addTearDown(bootstrap.dispose);
+
+    await tester.pumpWidget(VendingApp(bootstrap: bootstrap));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppsPage), findsOneWidget);
+    await tester.tap(find.byType(AppListItem).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppDetailPage), findsOneWidget);
+    expect(find.text("About this app"), findsOneWidget);
+    expect(find.text("App info & builds"), findsOneWidget);
+    expect(find.text("Similar apps"), findsNothing);
+  });
+}

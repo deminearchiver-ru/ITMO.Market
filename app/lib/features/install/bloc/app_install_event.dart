@@ -13,10 +13,16 @@ final class const AppInstallPackagesSynced({
 
 /// Starts downloading [app], resolving the best latest build from
 /// [BuildRepository] when [build] is omitted.
+///
+/// When [autoInstall] is `true`, [AppInstallBloc] automatically chains
+/// `AppInstallInstallRequested` as soon as the download reaches
+/// `AppDownloaded`, so installation still proceeds even if the user navigates
+/// away mid-download.
 final class const AppInstallDownloadRequested({
   required final AppInfo app,
   final AppBuild? build,
   final List<String> preferredArchitectures = const [],
+  final bool autoInstall = false,
 }) extends AppInstallEvent;
 
 /// Cancels an in-progress download (or dismisses a failed status) for
@@ -39,8 +45,12 @@ final class const AppInstallUninstallRequested({
 }) extends AppInstallEvent;
 
 /// Attempts to launch the installed [packageName].
-final class const AppInstallOpenRequested({required final String packageName})
-    extends AppInstallEvent;
+///
+/// Provide [appName] when available so UI notices can display a friendly label.
+final class const AppInstallOpenRequested({
+  required final String packageName,
+  final String? appName,
+}) extends AppInstallEvent;
 
 /// Clears the latest one-off UI [AppInstallNotice] after it has been handled.
 final class const AppInstallNoticeDismissed() extends AppInstallEvent;

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:app/bootstrap.dart';
 import 'package:app/data/data.dart';
+import 'package:app/features/app_detail/app_detail.dart';
 import 'package:app/features/apps/apps.dart';
 import 'package:app/features/install/install.dart';
 import 'package:app/features/settings/settings.dart';
@@ -48,8 +49,27 @@ class _VendingAppState extends State<VendingApp> {
     );
   }
 
+  void _onInstallNotice(BuildContext context, AppInstallState state) {
+    final notice = state.notice;
+    if (notice == null) return;
+    switch (notice) {
+      case AppInstallOpened(:final packageName, :final appName):
+        Toast.show("Opening ${appName ?? packageName}...", cancelCurrent: true);
+      case AppInstallOpenFailed(:final packageName, :final appName):
+        Toast.show(
+          "Unable to open ${appName ?? packageName}.",
+          cancelCurrent: true,
+        );
+    }
+    context.read<AppInstallBloc>().add(const AppInstallNoticeDismissed());
+  }
+
   Widget _buildHome(BuildContext context) => AppsPage(
-    onAppSelected: (app) => Toast.show(app.name, cancelCurrent: true),
+    onAppSelected: (app) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AppDetailPage(appId: app.id, initialApp: app),
+      ),
+    ),
     onSearchPressed: (_) =>
         Toast.show("Search coming soon", cancelCurrent: true),
     onCategoriesPressed: () =>
@@ -80,21 +100,26 @@ class _VendingAppState extends State<VendingApp> {
         packageManagerRepository: context.read<PackageManagerRepository>(),
         buildRepository: context.read<BuildRepository>(),
       )..add(const AppInstallSubscriptionRequested()),
-      child: RawMaterialApp(
-        // Debugging
-        debugShowCheckedModeBanner: false,
-        scrollBehavior: kDebugMode
-            ? const MaterialScrollBehavior().copyWith(
-                dragDevices: PointerDeviceKind.values.toSet(),
-              )
-            : null,
+      child: BlocListener<AppInstallBloc, AppInstallState>(
+        listenWhen: (previous, current) =>
+            current.notice != null && previous.notice != current.notice,
+        listener: _onInstallNotice,
+        child: RawMaterialApp(
+          // Debugging
+          debugShowCheckedModeBanner: false,
+          scrollBehavior: kDebugMode
+              ? const MaterialScrollBehavior().copyWith(
+                  dragDevices: PointerDeviceKind.values.toSet(),
+                )
+              : null,
 
-        // Localization
-        title: "ITMO.Market",
+          // Localization
+          title: "ITMO.Market",
 
-        // Navigation
-        builder: _buildNavigatorWrapper,
-        home: Builder(builder: _buildHome),
+          // Navigation
+          builder: _buildNavigatorWrapper,
+          home: Builder(builder: _buildHome),
+        ),
       ),
     ),
   );

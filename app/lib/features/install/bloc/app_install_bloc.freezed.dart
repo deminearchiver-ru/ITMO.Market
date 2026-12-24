@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppInstallNotice {
 
- String get packageName;
+ String get packageName; String? get appName;
 /// Create a copy of AppInstallNotice
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AppInstallNoticeCopyWith<AppInstallNotice> get copyWith => _$AppInstallNoticeCo
 @override
 bool operator ==(Object other) {
   final _this = this as AppInstallNotice;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallNotice&&(identical(other.packageName, _this.packageName) || other.packageName == _this.packageName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallNotice&&(identical(other.packageName, _this.packageName) || other.packageName == _this.packageName)&&(identical(other.appName, _this.appName) || other.appName == _this.appName));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AppInstallNotice;
-  return Object.hash(runtimeType,_this.packageName);
+  return Object.hash(runtimeType,_this.packageName,_this.appName);
 }
 
 @override
 String toString() {
   final _this = this as AppInstallNotice;
-  return 'AppInstallNotice(packageName: ${_this.packageName})';
+  return 'AppInstallNotice(packageName: ${_this.packageName}, appName: ${_this.appName})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AppInstallNoticeCopyWith<$Res>  {
   factory $AppInstallNoticeCopyWith(AppInstallNotice value, $Res Function(AppInstallNotice) _then) = _$AppInstallNoticeCopyWithImpl;
 @useResult
 $Res call({
- String packageName
+ String packageName, String? appName
 });
 
 
@@ -68,10 +68,11 @@ class _$AppInstallNoticeCopyWithImpl<$Res>
 
 /// Create a copy of AppInstallNotice
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? packageName = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? packageName = null,Object? appName = freezed,}) {
   return _then(_self.copyWith(
 packageName: null == packageName ? _self.packageName : packageName // ignore: cast_nullable_to_non_nullable
-as String,
+as String,appName: freezed == appName ? _self.appName : appName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -83,10 +84,11 @@ as String,
 
 
 class AppInstallOpened implements AppInstallNotice {
-  const AppInstallOpened({required this.packageName});
+  const AppInstallOpened({required this.packageName, this.appName});
   
 
 @override final  String packageName;
+@override final  String? appName;
 
 /// Create a copy of AppInstallNotice
 /// with the given fields replaced by the non-null parameter values.
@@ -98,18 +100,18 @@ $AppInstallOpenedCopyWith<AppInstallOpened> get copyWith => _$AppInstallOpenedCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallOpened&&(identical(other.packageName, packageName) || other.packageName == packageName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallOpened&&(identical(other.packageName, packageName) || other.packageName == packageName)&&(identical(other.appName, appName) || other.appName == appName));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,packageName);
+    return Object.hash(runtimeType,packageName,appName);
 }
 
 @override
 String toString() {
-    return 'AppInstallNotice.appOpened(packageName: $packageName)';
+    return 'AppInstallNotice.appOpened(packageName: $packageName, appName: $appName)';
 }
 
 
@@ -120,7 +122,7 @@ abstract mixin class $AppInstallOpenedCopyWith<$Res> implements $AppInstallNotic
   factory $AppInstallOpenedCopyWith(AppInstallOpened value, $Res Function(AppInstallOpened) _then) = _$AppInstallOpenedCopyWithImpl;
 @override @useResult
 $Res call({
- String packageName
+ String packageName, String? appName
 });
 
 
@@ -137,10 +139,11 @@ class _$AppInstallOpenedCopyWithImpl<$Res>
 
 /// Create a copy of AppInstallNotice
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? packageName = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? packageName = null,Object? appName = freezed,}) {
   return _then(AppInstallOpened(
 packageName: null == packageName ? _self.packageName : packageName // ignore: cast_nullable_to_non_nullable
-as String,
+as String,appName: freezed == appName ? _self.appName : appName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -151,10 +154,11 @@ as String,
 
 
 class AppInstallOpenFailed implements AppInstallNotice {
-  const AppInstallOpenFailed({required this.packageName});
+  const AppInstallOpenFailed({required this.packageName, this.appName});
   
 
 @override final  String packageName;
+@override final  String? appName;
 
 /// Create a copy of AppInstallNotice
 /// with the given fields replaced by the non-null parameter values.
@@ -166,18 +170,18 @@ $AppInstallOpenFailedCopyWith<AppInstallOpenFailed> get copyWith => _$AppInstall
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallOpenFailed&&(identical(other.packageName, packageName) || other.packageName == packageName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallOpenFailed&&(identical(other.packageName, packageName) || other.packageName == packageName)&&(identical(other.appName, appName) || other.appName == appName));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,packageName);
+    return Object.hash(runtimeType,packageName,appName);
 }
 
 @override
 String toString() {
-    return 'AppInstallNotice.appOpenFailed(packageName: $packageName)';
+    return 'AppInstallNotice.appOpenFailed(packageName: $packageName, appName: $appName)';
 }
 
 
@@ -188,7 +192,7 @@ abstract mixin class $AppInstallOpenFailedCopyWith<$Res> implements $AppInstallN
   factory $AppInstallOpenFailedCopyWith(AppInstallOpenFailed value, $Res Function(AppInstallOpenFailed) _then) = _$AppInstallOpenFailedCopyWithImpl;
 @override @useResult
 $Res call({
- String packageName
+ String packageName, String? appName
 });
 
 
@@ -205,10 +209,11 @@ class _$AppInstallOpenFailedCopyWithImpl<$Res>
 
 /// Create a copy of AppInstallNotice
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? packageName = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? packageName = null,Object? appName = freezed,}) {
   return _then(AppInstallOpenFailed(
 packageName: null == packageName ? _self.packageName : packageName // ignore: cast_nullable_to_non_nullable
-as String,
+as String,appName: freezed == appName ? _self.appName : appName // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -218,7 +223,7 @@ as String,
 /// @nodoc
 mixin _$AppInstallState {
 
- Map<String, AppInstallStatus> get statuses; AppInstallNotice? get notice;
+ Map<String, AppInstallStatus> get statuses; Map<String, AppInstalled> get previousInstalled; AppInstallNotice? get notice;
 /// Create a copy of AppInstallState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -230,20 +235,20 @@ $AppInstallStateCopyWith<AppInstallState> get copyWith => _$AppInstallStateCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as AppInstallState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallState&&const DeepCollectionEquality().equals(other.statuses, _this.statuses)&&(identical(other.notice, _this.notice) || other.notice == _this.notice));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppInstallState&&const DeepCollectionEquality().equals(other.statuses, _this.statuses)&&const DeepCollectionEquality().equals(other.previousInstalled, _this.previousInstalled)&&(identical(other.notice, _this.notice) || other.notice == _this.notice));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AppInstallState;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.statuses),_this.notice);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.statuses),const DeepCollectionEquality().hash(_this.previousInstalled),_this.notice);
 }
 
 @override
 String toString() {
   final _this = this as AppInstallState;
-  return 'AppInstallState(statuses: ${_this.statuses}, notice: ${_this.notice})';
+  return 'AppInstallState(statuses: ${_this.statuses}, previousInstalled: ${_this.previousInstalled}, notice: ${_this.notice})';
 }
 
 
@@ -254,7 +259,7 @@ abstract mixin class $AppInstallStateCopyWith<$Res>  {
   factory $AppInstallStateCopyWith(AppInstallState value, $Res Function(AppInstallState) _then) = _$AppInstallStateCopyWithImpl;
 @useResult
 $Res call({
- Map<String, AppInstallStatus> statuses, AppInstallNotice? notice
+ Map<String, AppInstallStatus> statuses, Map<String, AppInstalled> previousInstalled, AppInstallNotice? notice
 });
 
 
@@ -271,10 +276,11 @@ class _$AppInstallStateCopyWithImpl<$Res>
 
 /// Create a copy of AppInstallState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? statuses = null,Object? notice = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? statuses = null,Object? previousInstalled = null,Object? notice = freezed,}) {
   return _then(AppInstallState(
 statuses: null == statuses ? _self.statuses : statuses // ignore: cast_nullable_to_non_nullable
-as Map<String, AppInstallStatus>,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
+as Map<String, AppInstallStatus>,previousInstalled: null == previousInstalled ? _self.previousInstalled : previousInstalled // ignore: cast_nullable_to_non_nullable
+as Map<String, AppInstalled>,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
 as AppInstallNotice?,
   ));
 }
@@ -299,7 +305,7 @@ $AppInstallNoticeCopyWith<$Res>? get notice {
 
 
 class _AppInstallState extends AppInstallState {
-  const _AppInstallState({ Map<String, AppInstallStatus> statuses = const <String, AppInstallStatus>{}, this.notice}): _statuses = statuses,super._();
+  const _AppInstallState({ Map<String, AppInstallStatus> statuses = const <String, AppInstallStatus>{},  Map<String, AppInstalled> previousInstalled = const <String, AppInstalled>{}, this.notice}): _statuses = statuses,_previousInstalled = previousInstalled,super._();
   
 
  final  Map<String, AppInstallStatus> _statuses;
@@ -307,6 +313,13 @@ class _AppInstallState extends AppInstallState {
   if (_statuses is EqualUnmodifiableMapView) return _statuses;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_statuses);
+}
+
+ final  Map<String, AppInstalled> _previousInstalled;
+@override@JsonKey() Map<String, AppInstalled> get previousInstalled {
+  if (_previousInstalled is EqualUnmodifiableMapView) return _previousInstalled;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_previousInstalled);
 }
 
 @override final  AppInstallNotice? notice;
@@ -321,18 +334,18 @@ _$AppInstallStateCopyWith<_AppInstallState> get copyWith => __$AppInstallStateCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppInstallState&&const DeepCollectionEquality().equals(other.statuses, _statuses)&&(identical(other.notice, notice) || other.notice == notice));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppInstallState&&const DeepCollectionEquality().equals(other.statuses, _statuses)&&const DeepCollectionEquality().equals(other.previousInstalled, _previousInstalled)&&(identical(other.notice, notice) || other.notice == notice));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_statuses),notice);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_statuses),const DeepCollectionEquality().hash(_previousInstalled),notice);
 }
 
 @override
 String toString() {
-    return 'AppInstallState(statuses: $statuses, notice: $notice)';
+    return 'AppInstallState(statuses: $statuses, previousInstalled: $previousInstalled, notice: $notice)';
 }
 
 
@@ -343,7 +356,7 @@ abstract mixin class _$AppInstallStateCopyWith<$Res> implements $AppInstallState
   factory _$AppInstallStateCopyWith(_AppInstallState value, $Res Function(_AppInstallState) _then) = __$AppInstallStateCopyWithImpl;
 @override @useResult
 $Res call({
- Map<String, AppInstallStatus> statuses, AppInstallNotice? notice
+ Map<String, AppInstallStatus> statuses, Map<String, AppInstalled> previousInstalled, AppInstallNotice? notice
 });
 
 
@@ -360,10 +373,11 @@ class __$AppInstallStateCopyWithImpl<$Res>
 
 /// Create a copy of AppInstallState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? statuses = null,Object? notice = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? statuses = null,Object? previousInstalled = null,Object? notice = freezed,}) {
   return _then(_AppInstallState(
 statuses: null == statuses ? _self._statuses : statuses // ignore: cast_nullable_to_non_nullable
-as Map<String, AppInstallStatus>,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
+as Map<String, AppInstallStatus>,previousInstalled: null == previousInstalled ? _self._previousInstalled : previousInstalled // ignore: cast_nullable_to_non_nullable
+as Map<String, AppInstalled>,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
 as AppInstallNotice?,
   ));
 }

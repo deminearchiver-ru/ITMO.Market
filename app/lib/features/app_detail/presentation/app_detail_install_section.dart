@@ -1,0 +1,309 @@
+import 'package:app/data/models/models.dart';
+import 'package:app/features/app_detail/presentation/app_detail_formatters.dart';
+import 'package:app/flutter.dart';
+
+/// Full-width installation, update, progress, launch, uninstall, and error
+/// recovery controls rendered inside the `AppDetailPage` header card.
+class const AppDetailInstallSection({
+  super.key,
+  required final AppInstallStatus status,
+  final AppBuild? activeBuild,
+  final bool isUpdating = false,
+  final bool hasPreviousInstalled = false,
+  final bool needsUnknownSourcesPermission = false,
+  final VoidCallback? onInstall,
+  final VoidCallback? onCancel,
+  final VoidCallback? onOpen,
+  final VoidCallback? onUninstall,
+  final VoidCallback? onDismissError,
+  final VoidCallback? onOpenUnknownSourcesSettings,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorTheme = ColorTheme.of(context);
+    final elevationTheme = ElevationTheme.of(context);
+    final shapeTheme = ShapeTheme.of(context);
+    final stateTheme = StateTheme.of(context);
+    final typescaleTheme = TypescaleTheme.of(context);
+
+    ButtonStyle buttonStyle({
+      required ButtonColor color,
+      ButtonSize size = .medium,
+      Color? containerColor,
+      Color? contentColor,
+      Color? outlineColor,
+    }) => LegacyThemeFactory.createButtonStyle(
+      colorTheme: colorTheme,
+      elevationTheme: elevationTheme,
+      shapeTheme: shapeTheme,
+      stateTheme: stateTheme,
+      typescaleTheme: typescaleTheme,
+      size: size,
+      color: color,
+      containerColor: containerColor,
+      contentColor: contentColor,
+      outlineColor: outlineColor,
+      tapTargetSize: .shrinkWrap,
+    );
+
+    Widget buildProgressRow({
+      required String leadingLabel,
+      String? trailingLabel,
+      required double? progress,
+    }) => Flex.vertical(
+      crossAxisAlignment: .stretch,
+      spacing: 6.0,
+      children: [
+        Flex.horizontal(
+          spacing: 8.0,
+          children: [
+            Flexible.tight(
+              child: Text(
+                leadingLabel,
+                style: typescaleTheme.labelMedium.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: .ellipsis,
+              ),
+            ),
+            if (trailingLabel != null)
+              Text(
+                trailingLabel,
+                style: typescaleTheme.labelMedium.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+        LinearProgressIndicator(
+          value: progress,
+          color: colorTheme.primary,
+          backgroundColor: colorTheme.surfaceContainerHighest,
+        ),
+      ],
+    );
+
+    Widget buildSplitActions({
+      required String secondaryLabel,
+      required VoidCallback? onSecondaryPressed,
+      required String primaryLabel,
+      required VoidCallback? onPrimaryPressed,
+      ButtonColor primaryColor = .filled,
+      Color? primaryContainerColor,
+      Color? primaryContentColor,
+    }) => Flex.horizontal(
+      spacing: 12.0,
+      children: [
+        Flexible.tight(
+          child: SizedTouchTarget(
+            minimumSize: const .square(48.0),
+            child: OutlinedButton(
+              style: buttonStyle(color: .outlined),
+              onPressed: onSecondaryPressed,
+              child: Text(secondaryLabel),
+            ),
+          ),
+        ),
+        Flexible.tight(
+          child: SizedTouchTarget(
+            minimumSize: const .square(48.0),
+            child: FilledButton(
+              style: buttonStyle(
+                color: primaryColor,
+                containerColor: primaryContainerColor,
+                contentColor: primaryContentColor,
+              ),
+              onPressed: onPrimaryPressed,
+              child: Text(primaryLabel),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final totalBytes = activeBuild != null && activeBuild!.sizeInBytes > 0
+        ? activeBuild!.sizeInBytes
+        : null;
+
+    return switch (status) {
+      AppNotInstalled() => SizedTouchTarget(
+        minimumSize: const .square(48.0),
+        child: FilledButton(
+          style: buttonStyle(color: .filled),
+          onPressed: onInstall,
+          child: Text(onInstall != null ? "Install" : "Not compatible"),
+        ),
+      ),
+      AppDownloading(:final progress) => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 12.0,
+        children: [
+          buildProgressRow(
+            leadingLabel: progress != null
+                ? "${isUpdating ? "Updating" : "Downloading"} · ${(progress * 100).round()}%"
+                : (isUpdating ? "Updating..." : "Downloading..."),
+            trailingLabel: switch ((progress, totalBytes)) {
+              (final p?, final bytes?) =>
+                "${formatBytes((bytes * p).round())} / ${formatBytes(bytes)}",
+              (null, final bytes?) => formatBytes(bytes),
+              _ => null,
+            },
+            progress: progress,
+          ),
+          buildSplitActions(
+            secondaryLabel: "Cancel",
+            onSecondaryPressed: onCancel,
+            primaryLabel: "Open",
+            onPrimaryPressed: null,
+          ),
+        ],
+      ),
+      AppDownloaded() || AppInstalling() => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 12.0,
+        children: [
+          buildProgressRow(
+            leadingLabel: isUpdating ? "Updating..." : "Installing...",
+            progress: null,
+          ),
+          buildSplitActions(
+            secondaryLabel: "Cancel",
+            onSecondaryPressed: null,
+            primaryLabel: "Open",
+            onPrimaryPressed: null,
+          ),
+        ],
+      ),
+      AppInstalled(:final installedVersionName, :final installedVersionCode) =>
+        () {
+          final build = activeBuild;
+          final hasUpdate =
+              build != null &&
+              installedVersionCode != null &&
+              build.versionCode > installedVersionCode;
+          return Flex.vertical(
+            crossAxisAlignment: .stretch,
+            spacing: 8.0,
+            children: [
+              buildSplitActions(
+                secondaryLabel: "Uninstall",
+                onSecondaryPressed: onUninstall,
+                primaryLabel: hasUpdate ? "Update" : "Open",
+                onPrimaryPressed: hasUpdate ? onInstall : onOpen,
+              ),
+              Text(
+                switch ((installedVersionName, hasUpdate, build?.versionName)) {
+                  (final v?, true, final next?) =>
+                    "Installed v$v · Update available (v$next)",
+                  (final v?, _, _) => "Installed v$v",
+                  (null, true, final next?) =>
+                    "Installed · Update available (v$next)",
+                  _ => "Installed",
+                },
+                style: typescaleTheme.labelSmall.toTextStyle(
+                  color: colorTheme.onSurfaceVariant,
+                ),
+                textAlign: .center,
+              ),
+            ],
+          );
+        }(),
+      AppUninstalling() => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 12.0,
+        children: [
+          buildProgressRow(leadingLabel: "Uninstalling...", progress: null),
+          buildSplitActions(
+            secondaryLabel: "Uninstall",
+            onSecondaryPressed: null,
+            primaryLabel: "Open",
+            onPrimaryPressed: null,
+          ),
+        ],
+      ),
+      AppInstallFailed(:final message) => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 10.0,
+        children: [
+          Surface(
+            clipBehavior: .antiAlias,
+            shape: shapeTheme.applyCorner(corner: shapeTheme.cornerMedium),
+            color: colorTheme.errorContainer,
+            child: Padding(
+              padding: const .fromLTRB(12.0, 6.0, 4.0, 6.0),
+              child: Flex.horizontal(
+                spacing: 8.0,
+                children: [
+                  Icon(
+                    MaterialSymbols.error_rounded,
+                    size: 18.0,
+                    opticalSize: 20.0,
+                    color: colorTheme.onErrorContainer,
+                  ),
+                  Flexible.tight(
+                    child: Text(
+                      message,
+                      style: typescaleTheme.bodySmall.toTextStyle(
+                        color: colorTheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                  SizedTouchTarget(
+                    minimumSize: const .square(48.0),
+                    child: IconButton(
+                      style: LegacyThemeFactory.createIconButtonStyle(
+                        colorTheme: colorTheme,
+                        elevationTheme: elevationTheme,
+                        shapeTheme: shapeTheme,
+                        stateTheme: stateTheme,
+                        color: .standard,
+                        size: .extraSmall,
+                        iconColor: colorTheme.onErrorContainer,
+                        tapTargetSize: .shrinkWrap,
+                      ),
+                      tooltip: "Dismiss",
+                      onPressed: onDismissError,
+                      icon: const Icon(MaterialSymbols.close_rounded),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (needsUnknownSourcesPermission &&
+              onOpenUnknownSourcesSettings != null)
+            buildSplitActions(
+              secondaryLabel: "Open Settings",
+              onSecondaryPressed: onOpenUnknownSourcesSettings,
+              primaryLabel: "Try again",
+              onPrimaryPressed: onInstall,
+              primaryColor: .tonal,
+              primaryContainerColor: colorTheme.errorContainer,
+              primaryContentColor: colorTheme.onErrorContainer,
+            )
+          else if (hasPreviousInstalled)
+            buildSplitActions(
+              secondaryLabel: "Open",
+              onSecondaryPressed: onOpen,
+              primaryLabel: "Try again",
+              onPrimaryPressed: onInstall,
+            )
+          else
+            SizedTouchTarget(
+              minimumSize: const .square(48.0),
+              child: FilledButton(
+                style: buttonStyle(
+                  color: .tonal,
+                  containerColor: colorTheme.errorContainer,
+                  contentColor: colorTheme.onErrorContainer,
+                ),
+                onPressed: onInstall,
+                child: const Text("Try again"),
+              ),
+            ),
+        ],
+      ),
+    };
+  }
+}

@@ -52,6 +52,9 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
 
   final Map<String, AppBuild> _resolvedBuilds = {};
   final Map<String, AppInstallStatus> _localOverrides = {};
+  final Map<String, ({AppInfo app, AppBuild build})> _autoInstallTargets = {};
+  final Map<String, AppInstalled> _previousInstalled = {};
+  final Set<String> _startingDownloads = {};
 
   Future<void> _onSubscriptionRequested(
     AppInstallSubscriptionRequested event,
@@ -60,7 +63,47 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     _packageInstallRepository.watchStatuses(),
     onData: (repositoryStatuses) {
       repositoryStatuses.keys.forEach(_localOverrides.remove);
-      return state.copyWith(statuses: _mergeStatuses(repositoryStatuses));
+
+      for (final entry in repositoryStatuses.entries) {
+        final packageName = entry.key;
+        switch (entry.value) {
+          case AppDownloaded(:final buildId):
+            final target = _autoInstallTargets[packageName];
+            if (target != null && target.build.id == buildId) {
+              _autoInstallTargets.remove(packageName);
+              add(
+                AppInstallInstallRequested(
+                  app: target.app,
+                  build: target.build,
+                ),
+              );
+            }
+          case AppInstalled() || AppNotInstalled():
+            _autoInstallTargets.remove(packageName);
+            _previousInstalled.remove(packageName);
+          case AppInstallFailed():
+            _autoInstallTargets.remove(packageName);
+          case AppDownloading() || AppInstalling() || AppUninstalling():
+            break;
+        }
+      }
+
+      _previousInstalled.removeWhere(
+        (packageName, _) =>
+            !repositoryStatuses.containsKey(packageName) &&
+            !_startingDownloads.contains(packageName) &&
+            !_localOverrides.containsKey(packageName),
+      );
+      _autoInstallTargets.removeWhere(
+        (packageName, _) =>
+            !repositoryStatuses.containsKey(packageName) &&
+            !_startingDownloads.contains(packageName),
+      );
+
+      return state.copyWith(
+        statuses: _mergeStatuses(repositoryStatuses),
+        previousInstalled: Map.unmodifiable(_previousInstalled),
+      );
     },
   );
 
@@ -74,30 +117,58 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     Emitter<AppInstallState> emit,
   ) async {
     final packageName = event.app.packageName;
+    if (event.autoInstall &&
+        (state.statusOf(packageName).isBusy ||
+            _startingDownloads.contains(packageName))) {
+      return;
+    }
+
+    if (state.statusOf(packageName) case final AppInstalled installed) {
+      _previousInstalled[packageName] = installed;
+    }
+
+    _startingDownloads.add(packageName);
     _clearOverride(packageName, emit);
 
-    final build = await _resolveBuild(
-      app: event.app,
-      providedBuild: event.build,
-      preferredArchitectures: _effectiveArchitectures(
-        event.preferredArchitectures,
-      ),
-      reuseCachedBuild: false,
-      emit: emit,
-    );
-    if (build == null || emit.isDone) return;
+    try {
+      final build = await _resolveBuild(
+        app: event.app,
+        providedBuild: event.build,
+        preferredArchitectures: _effectiveArchitectures(
+          event.preferredArchitectures,
+        ),
+        reuseCachedBuild: false,
+        emit: emit,
+      );
+      if (build == null || emit.isDone) {
+        _autoInstallTargets.remove(packageName);
+        return;
+      }
 
-    await _packageInstallRepository.startDownload(app: event.app, build: build);
+      if (event.autoInstall) {
+        _autoInstallTargets[packageName] = (app: event.app, build: build);
+      } else {
+        _autoInstallTargets.remove(packageName);
+      }
+
+      await _packageInstallRepository.startDownload(
+        app: event.app,
+        build: build,
+      );
+    } finally {
+      _startingDownloads.remove(packageName);
+    }
   }
 
   Future<void> _onDownloadCancelled(
     AppInstallDownloadCancelled event,
     Emitter<AppInstallState> emit,
   ) async {
-    _clearOverride(event.packageName, emit);
-    await _packageInstallRepository.cancelDownload(
-      packageName: event.packageName,
-    );
+    final packageName = event.packageName;
+    _autoInstallTargets.remove(packageName);
+    final previousChanged = _previousInstalled.remove(packageName) != null;
+    _clearOverride(packageName, emit, forceEmit: previousChanged);
+    await _packageInstallRepository.cancelDownload(packageName: packageName);
   }
 
   Future<void> _onInstallRequested(
@@ -105,6 +176,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     Emitter<AppInstallState> emit,
   ) async {
     final packageName = event.app.packageName;
+    _autoInstallTargets.remove(packageName);
     _clearOverride(packageName, emit);
 
     final build = await _resolveBuild(
@@ -125,9 +197,12 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     AppInstallUninstallRequested event,
     Emitter<AppInstallState> emit,
   ) async {
-    _clearOverride(event.packageName, emit);
-    _resolvedBuilds.remove(event.packageName);
-    await _packageInstallRepository.uninstall(packageName: event.packageName);
+    final packageName = event.packageName;
+    _autoInstallTargets.remove(packageName);
+    final previousChanged = _previousInstalled.remove(packageName) != null;
+    _clearOverride(packageName, emit, forceEmit: previousChanged);
+    _resolvedBuilds.remove(packageName);
+    await _packageInstallRepository.uninstall(packageName: packageName);
   }
 
   Future<void> _onOpenRequested(
@@ -141,8 +216,11 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     emit(
       state.copyWith(
         notice: opened
-            ? .appOpened(packageName: event.packageName)
-            : .appOpenFailed(packageName: event.packageName),
+            ? .appOpened(packageName: event.packageName, appName: event.appName)
+            : .appOpenFailed(
+                packageName: event.packageName,
+                appName: event.appName,
+              ),
       ),
     );
   }
@@ -201,11 +279,17 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     }
   }
 
-  void _clearOverride(String packageName, Emitter<AppInstallState> emit) {
-    if (_localOverrides.remove(packageName) != null && !emit.isDone) {
+  void _clearOverride(
+    String packageName,
+    Emitter<AppInstallState> emit, {
+    bool forceEmit = false,
+  }) {
+    final removed = _localOverrides.remove(packageName) != null;
+    if ((removed || forceEmit) && !emit.isDone) {
       emit(
         state.copyWith(
           statuses: _mergeStatuses(_packageInstallRepository.currentStatuses),
+          previousInstalled: Map.unmodifiable(_previousInstalled),
         ),
       );
     }
@@ -221,6 +305,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
       emit(
         state.copyWith(
           statuses: _mergeStatuses(_packageInstallRepository.currentStatuses),
+          previousInstalled: Map.unmodifiable(_previousInstalled),
         ),
       );
     }

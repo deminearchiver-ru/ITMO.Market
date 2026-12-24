@@ -5,10 +5,11 @@ part of 'app_install_bloc.dart';
 @freezed
 sealed class AppInstallNotice with _$AppInstallNotice {
   /// The installed app was launched successfully.
-  const factory appOpened({required String packageName}) = AppInstallOpened;
+  const factory appOpened({required String packageName, String? appName}) =
+      AppInstallOpened;
 
   /// Launching the app failed or the app is not installed.
-  const factory appOpenFailed({required String packageName}) =
+  const factory appOpenFailed({required String packageName, String? appName}) =
       AppInstallOpenFailed;
 }
 
@@ -20,6 +21,8 @@ abstract class AppInstallState with _$AppInstallState {
   const factory({
     @Default(<String, AppInstallStatus>{})
     Map<String, AppInstallStatus> statuses,
+    @Default(<String, AppInstalled>{})
+    Map<String, AppInstalled> previousInstalled,
     AppInstallNotice? notice,
   }) = _AppInstallState;
 
@@ -27,4 +30,14 @@ abstract class AppInstallState with _$AppInstallState {
   /// `AppInstallStatus.notInstalled()`.
   AppInstallStatus statusOf(String packageName) =>
       statuses[packageName] ?? const .notInstalled();
+
+  /// Returns the previously installed version metadata for [packageName] while
+  /// an in-place update is in progress or has failed, or `null` otherwise.
+  AppInstalled? previousInstalledOf(String packageName) =>
+      previousInstalled[packageName];
+
+  /// Whether [packageName] is currently undergoing or recovering from an
+  /// in-place update over an already-installed version.
+  bool isUpdating(String packageName) =>
+      previousInstalled.containsKey(packageName);
 }
