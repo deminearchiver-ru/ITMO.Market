@@ -7,12 +7,13 @@ import 'package:skeletonizer/skeletonizer.dart';
 /// `AppDetailPage` is opened by `appId` without an `initialApp`.
 const AppInfo skeletonAppDetail = AppInfo(
   id: "skeleton-detail",
-  name: "ITMO Companion",
-  shortDescription: "Official ITMO University student companion application.",
-  fullDescription: "Access your class schedule, campus map, university services, and announcements in one place.",
+  name: "my.itmo",
+  shortDescription: "Официальное приложение для студентов Университета ИТМО.",
+  fullDescription:
+      "Расписание занятий, карта кампусов, университетские сервисы и объявления в одном месте.",
   ageRating: 0,
   categoryId: "skeleton-category",
-  developer: "ITMO University",
+  developer: "Университет ИТМО",
   packageName: "ru.itmo.companion",
 );
 
@@ -121,7 +122,7 @@ class const AppDetailBackButton({
           color: .standard,
           tapTargetSize: .shrinkWrap,
         ),
-        tooltip: "Back",
+        tooltip: "Назад",
         onPressed: onPressed,
         icon: const ArrowBackIcon(),
       ),
@@ -278,7 +279,7 @@ class const AppScreenshotPreviewCard({
     return Skeleton.unite(
       child: Semantics(
         button: true,
-        label: "Screenshot ${index + 1} of $totalCount",
+        label: "Скриншот ${index + 1} из $totalCount",
         child: SizedBox(
           width: 132.0,
           child: Surface(
@@ -392,7 +393,7 @@ class const AppDetailInlineErrorBanner({
                   tapTargetSize: .shrinkWrap,
                 ),
                 onPressed: onRetry,
-                child: const Text("Retry"),
+                child: const Text("Повторить"),
               ),
             ),
           ],
@@ -442,14 +443,14 @@ class const AppDetailErrorStateView({
               ),
             ),
             Text(
-              "Failed to load app details",
+              "Не удалось загрузить приложение",
               style: typescaleTheme.titleMedium.toTextStyle(
                 color: colorTheme.onSurface,
               ),
               textAlign: .center,
             ),
             Text(
-              message ?? "Something went wrong. Please try again.",
+              message ?? "Что-то пошло не так. Попробуйте снова.",
               style: typescaleTheme.bodyMedium.toTextStyle(
                 color: colorTheme.onSurfaceVariant,
               ),
@@ -470,7 +471,7 @@ class const AppDetailErrorStateView({
                   tapTargetSize: .shrinkWrap,
                 ),
                 onPressed: onRetry,
-                child: const Text("Retry"),
+                child: const Text("Повторить"),
               ),
             ),
           ],

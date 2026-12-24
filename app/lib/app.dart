@@ -64,10 +64,10 @@ class _VendingAppState extends State<VendingApp> {
     if (notice == null) return;
     switch (notice) {
       case AppInstallOpened(:final packageName, :final appName):
-        Toast.show("Opening ${appName ?? packageName}...", cancelCurrent: true);
+        Toast.show("Открытие ${appName ?? packageName}...", cancelCurrent: true);
       case AppInstallOpenFailed(:final packageName, :final appName):
         Toast.show(
-          "Unable to open ${appName ?? packageName}.",
+          "Не удалось открыть ${appName ?? packageName}.",
           cancelCurrent: true,
         );
     }

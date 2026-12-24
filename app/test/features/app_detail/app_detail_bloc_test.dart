@@ -460,18 +460,18 @@ void main() {
 
   group("App detail formatters", () {
     test("formatBytes handles B, KB, MB, GB, and negative values", () {
-      expect(formatBytes(-5), "0 B");
-      expect(formatBytes(0), "0 B");
-      expect(formatBytes(512), "512 B");
-      expect(formatBytes(2048), "2 KB");
-      expect(formatBytes(5 * 1024 * 1024), "5.0 MB");
-      expect(formatBytes(2 * 1024 * 1024 * 1024), "2.00 GB");
+      expect(formatBytes(-5), "0 Б");
+      expect(formatBytes(0), "0 Б");
+      expect(formatBytes(512), "512 Б");
+      expect(formatBytes(2048), "2 КБ");
+      expect(formatBytes(5 * 1024 * 1024), "5.0 МБ");
+      expect(formatBytes(2 * 1024 * 1024 * 1024), "2.00 ГБ");
     });
 
     test("formatReleaseDate formats UTC dates consistently", () {
       expect(
         formatReleaseDate(DateTime.utc(2026, 12, 17, 14, 30)),
-        "Dec 17, 2026",
+        "17 дек. 2026",
       );
     });
   });

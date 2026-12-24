@@ -309,7 +309,7 @@ class VendingApiClient {
       rethrow;
     } on TimeoutException catch (error, stackTrace) {
       throw VendingTimeoutException(
-        message: "Request timed out after ${timeout.inMilliseconds}ms.",
+        message: "Превышено время ожидания ответа сервера (${timeout.inSeconds} с).",
         cause: error,
         stackTrace: stackTrace,
       );
@@ -321,7 +321,7 @@ class VendingApiClient {
       );
     } on Exception catch (error, stackTrace) {
       throw VendingNetworkException(
-        message: "Network request failed: $error",
+        message: "Ошибка сетевого запроса: $error",
         cause: error,
         stackTrace: stackTrace,
       );

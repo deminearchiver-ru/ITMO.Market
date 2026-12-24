@@ -93,12 +93,12 @@ void main() {
       // Open Settings from AppsPage overflow menu.
       await tester.tap(find.byType(MoreVertIcon));
       await tester.pumpAndSettle();
-      await tester.tap(find.text("Settings"));
+      await tester.tap(find.text("Настройки"));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsPage), findsOneWidget);
 
       // Switch theme to Dark -> persists and switches ColorTheme brightness live.
-      await tester.tap(find.text("Dark"));
+      await tester.tap(find.text("Тёмная"));
       await tester.pumpAndSettle();
       expect(settingsRepo.currentSettings.themeMode, AppThemeMode.dark);
       final darkColorTheme = ColorTheme.of(
@@ -110,7 +110,7 @@ void main() {
       );
 
       // Toggle Dynamic color off.
-      await tester.tap(find.text("Dynamic color"));
+      await tester.tap(find.text("Динамические цвета"));
       await tester.pumpAndSettle();
       expect(settingsRepo.currentSettings.useDynamicColor, isFalse);
 
@@ -123,10 +123,10 @@ void main() {
 
       // Invalid URL shows inline validation error.
       await tester.enterText(find.byType(TextField), "not-a-valid-url");
-      await tester.tap(find.text("Save URL"));
+      await tester.tap(find.text("Сохранить"));
       await tester.pumpAndSettle();
       expect(
-        find.text("Enter a valid http:// or https:// URL"),
+        find.text("Введите корректный адрес http:// или https://"),
         findsOneWidget,
       );
       expect(bootstrap.apiClient.baseUri, Uri.parse("http://10.0.2.2:8000/"));
@@ -136,7 +136,7 @@ void main() {
         find.byType(TextField),
         "https://staging.itmo.market:8443",
       );
-      await tester.tap(find.text("Save URL"));
+      await tester.tap(find.text("Сохранить"));
       await tester.pumpAndSettle();
       expect(settingsRepo.currentSettings.useCustomServerUrl, isTrue);
       expect(
@@ -149,7 +149,7 @@ void main() {
       );
 
       // Reset restores default server URL.
-      await tester.tap(find.text("Reset"));
+      await tester.tap(find.text("Сбросить"));
       await tester.pumpAndSettle();
       expect(settingsRepo.currentSettings.useCustomServerUrl, isFalse);
       expect(settingsRepo.currentSettings.customServerUrl, isNull);
@@ -161,7 +161,7 @@ void main() {
         const Offset(0.0, -250.0),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text("First run flag"));
+      await tester.tap(find.text("Флаг первого запуска"));
       await tester.pumpAndSettle();
       expect(settingsRepo.currentSettings.isFirstRun, isTrue);
     },

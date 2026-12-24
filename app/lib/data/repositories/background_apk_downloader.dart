@@ -229,15 +229,18 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
         ..configureNotificationForGroup(
           group,
           running: const TaskNotification(
-            "Downloading {displayName}",
+            "Скачивание {displayName}",
             "{progress} · {networkSpeed}",
           ),
           complete: const TaskNotification(
-            "{displayName} downloaded",
-            "Ready to install",
+            "{displayName} скачано",
+            "Готово к установке",
           ),
-          error: const TaskNotification("Download failed", "{displayName}"),
-          paused: const TaskNotification("Download paused", "{displayName}"),
+          error: const TaskNotification("Ошибка скачивания", "{displayName}"),
+          paused: const TaskNotification(
+            "Скачивание приостановлено",
+            "{displayName}",
+          ),
           progressBar: true,
           tapOpensFile: false,
         )
@@ -482,7 +485,7 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
             taskId: update.task.taskId,
             packageName: meta.packageName,
             buildId: meta.buildId,
-            message: "APK build was not found on the server (HTTP 404).",
+            message: "APK-сборка не найдена на сервере (HTTP 404).",
           ),
         );
       case .failed:
@@ -511,7 +514,7 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
             taskId: task.taskId,
             packageName: meta.packageName,
             buildId: meta.buildId,
-            message: "Downloaded APK file could not be located on disk.",
+            message: "Не удалось найти скачанный APK-файл на устройстве.",
           ),
         );
         return;
@@ -531,7 +534,7 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
           taskId: task.taskId,
           packageName: meta.packageName,
           buildId: meta.buildId,
-          message: "Unable to access downloaded APK: $error",
+          message: "Не удалось получить доступ к скачанному APK-файлу: $error",
         ),
       );
     }
@@ -599,24 +602,26 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
   }) => switch (exception) {
     final TaskHttpException e =>
       e.httpResponseCode > 0
-          ? "Server error (HTTP ${e.httpResponseCode}) while downloading."
-          : (e.description.isNotEmpty ? e.description : "HTTP download error."),
+          ? "Ошибка сервера (HTTP ${e.httpResponseCode}) при скачивании."
+          : (e.description.isNotEmpty
+                ? e.description
+                : "Ошибка HTTP при скачивании."),
     final TaskConnectionException e =>
       e.description.isNotEmpty
-          ? "Connection error: ${e.description}"
-          : "Network connection failed while downloading.",
+          ? "Ошибка соединения: ${e.description}"
+          : "Ошибка сетевого подключения при скачивании.",
     final TaskFileSystemException e =>
       e.description.isNotEmpty
-          ? "Storage error: ${e.description}"
-          : "Not enough storage space or unable to save APK file.",
+          ? "Ошибка хранилища: ${e.description}"
+          : "Недостаточно памяти или не удалось сохранить APK-файл.",
     final TaskResumeException _ =>
-      "Download could not be resumed. Please try again.",
-    final TaskUrlException _ => "Invalid APK download URL.",
+      "Не удалось возобновить скачивание. Попробуйте снова.",
+    final TaskUrlException _ => "Некорректная ссылка для скачивания APK.",
     final TaskException e when e.description.isNotEmpty => e.description,
     _ =>
       responseStatusCode != null && responseStatusCode >= 400
-          ? "Download failed (HTTP $responseStatusCode)."
-          : "Download failed. Please try again.",
+          ? "Ошибка скачивания (HTTP $responseStatusCode)."
+          : "Не удалось скачать файл. Попробуйте снова.",
   };
 }
 
@@ -834,8 +839,8 @@ class StreamingApkDownloader implements ApkDownloadEngine {
       final message = switch (error) {
         final VendingException e => e.message,
         final FileSystemException e =>
-          "Unable to save APK file: ${e.osError?.message ?? e.message}",
-        _ => "Download failed: $error",
+          "Не удалось сохранить APK-файл: ${e.osError?.message ?? e.message}",
+        _ => "Ошибка скачивания: $error",
       };
       _controller.add(
         ApkDownloadFailed(

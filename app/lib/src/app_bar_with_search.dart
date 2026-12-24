@@ -65,7 +65,7 @@ class _AppBarWithSearchState extends State<AppBarWithSearch> {
                             ),
                           ),
                         ),
-                        label: Text("Result ${index + 1}"),
+                        label: Text("Результат ${index + 1}"),
                       ),
                     ),
                   ),

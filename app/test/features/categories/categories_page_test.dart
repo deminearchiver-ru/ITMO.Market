@@ -65,17 +65,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Failed to load categories"), findsOneWidget);
+      expect(find.text("Не удалось загрузить категории"), findsOneWidget);
       expect(find.text("Categories unavailable"), findsOneWidget);
 
       shouldFail = false;
-      await tester.tap(find.text("Retry"));
+      await tester.tap(find.text("Повторить"));
       await tester.pumpAndSettle();
 
       expect(find.text("Education"), findsOneWidget);
-      expect(find.text("3 apps"), findsOneWidget);
+      expect(find.text("3 приложения"), findsOneWidget);
       expect(find.text("Tools"), findsOneWidget);
-      expect(find.text("1 app"), findsOneWidget);
+      expect(find.text("1 приложение"), findsOneWidget);
 
       await tester.tap(find.text("Tools"));
       await tester.pumpAndSettle();

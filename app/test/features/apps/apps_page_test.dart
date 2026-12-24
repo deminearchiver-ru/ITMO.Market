@@ -122,15 +122,15 @@ void main() {
       await tester.pumpAndSettle();
 
       // Apps header count, category filter chips, and both apps rendered.
-      expect(find.text("Apps · 2"), findsOneWidget);
-      expect(find.text("All"), findsOneWidget);
+      expect(find.text("Приложения · 2"), findsOneWidget);
+      expect(find.text("Все"), findsOneWidget);
       expect(find.text("Education"), findsWidgets);
       expect(find.text("Tools"), findsWidgets);
       expect(find.text("my.itmo"), findsWidgets);
       expect(find.text("ITMO.Map"), findsWidgets);
 
       // Expand first app item and verify screenshots request + expanded metadata.
-      await tester.tap(find.byTooltip("Expand").first);
+      await tester.tap(find.byTooltip("Развернуть").first);
       await tester.pumpAndSettle();
       expect(screenshotsRequested, 1);
       expect(find.text("Official ITMO student app."), findsOneWidget);
@@ -139,7 +139,7 @@ void main() {
       // Filter by Tools category chip.
       await tester.tap(find.widgetWithText(CategoryFilterChip, "Tools"));
       await tester.pumpAndSettle();
-      expect(find.text("Apps · 1"), findsOneWidget);
+      expect(find.text("Приложения · 1"), findsOneWidget);
       expect(find.text("ITMO.Map"), findsWidgets);
       expect(find.text("my.itmo"), findsNothing);
 
@@ -179,14 +179,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Failed to load apps"), findsOneWidget);
+      expect(find.text("Не удалось загрузить приложения"), findsOneWidget);
       expect(find.text("Backend unavailable"), findsOneWidget);
 
       shouldFail = false;
-      await tester.tap(find.text("Retry"));
+      await tester.tap(find.text("Повторить"));
       await tester.pumpAndSettle();
 
-      expect(find.text("Apps · 1"), findsOneWidget);
+      expect(find.text("Приложения · 1"), findsOneWidget);
       expect(find.text("my.itmo"), findsWidgets);
     },
   );

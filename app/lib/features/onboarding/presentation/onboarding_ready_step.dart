@@ -58,7 +58,7 @@ class const OnboardingReadyStep({
                   ),
                   const SizedBox(height: 24.0),
                   Text(
-                    "You're all set",
+                    "Всё готово",
                     style: typescaleTheme.headlineMediumEmphasized.toTextStyle(
                       color: colorTheme.onSurface,
                     ),
@@ -66,8 +66,9 @@ class const OnboardingReadyStep({
                   ),
                   const SizedBox(height: 12.0),
                   Text(
-                    "Browse ITMO University apps, search across categories, "
-                    "and install builds directly on your device.",
+                    "Изучайте приложения Университета ИТМО, ищите по "
+                    "категориям и устанавливайте сборки напрямую на "
+                    "устройство.",
                     style: typescaleTheme.bodyLarge.toTextStyle(
                       color: colorTheme.onSurfaceVariant,
                     ),
@@ -88,7 +89,7 @@ class const OnboardingReadyStep({
                         tapTargetSize: .shrinkWrap,
                       ),
                       onPressed: onFinish,
-                      child: const Text("Go to Store"),
+                      child: const Text("Перейти в каталог"),
                     ),
                   ),
                 ],

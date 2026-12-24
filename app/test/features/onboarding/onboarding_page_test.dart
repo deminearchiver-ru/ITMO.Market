@@ -168,26 +168,26 @@ void main() {
       await tester.pumpAndSettle();
 
       // Step 1: Welcome
-      expect(find.text("Welcome to ITMO.Market"), findsOneWidget);
-      await tester.tap(find.byTooltip("Next"));
+      expect(find.text("Добро пожаловать в ITMO.Market"), findsOneWidget);
+      await tester.tap(find.byTooltip("Далее"));
       await tester.pumpAndSettle();
 
       // Step 2: Permissions
-      expect(find.text("Install unknown apps"), findsOneWidget);
-      expect(find.text("Download notifications"), findsOneWidget);
-      expect(find.text("Notifications enabled"), findsOneWidget);
-      expect(find.text("Allow installation"), findsOneWidget);
-      await tester.tap(find.text("Allow installation"));
+      expect(find.text("Установка неизвестных приложений"), findsOneWidget);
+      expect(find.text("Уведомления о скачивании"), findsOneWidget);
+      expect(find.text("Уведомления включены"), findsOneWidget);
+      expect(find.text("Разрешить установку"), findsOneWidget);
+      await tester.tap(find.text("Разрешить установку"));
       await tester.pumpAndSettle();
       expect(fakePm.openSettingsCalls, 1);
-      expect(find.text("Permission granted"), findsOneWidget);
+      expect(find.text("Разрешение предоставлено"), findsOneWidget);
 
-      await tester.tap(find.text("Continue"));
+      await tester.tap(find.text("Продолжить"));
       await tester.pumpAndSettle();
 
       // Step 3: Ready -> Go to Store
-      expect(find.text("You're all set"), findsOneWidget);
-      await tester.tap(find.text("Go to Store"));
+      expect(find.text("Всё готово"), findsOneWidget);
+      await tester.tap(find.text("Перейти в каталог"));
       await tester.pumpAndSettle();
 
       expect(find.byType(AppsPage), findsOneWidget);

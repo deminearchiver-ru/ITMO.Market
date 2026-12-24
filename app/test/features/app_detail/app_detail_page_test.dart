@@ -290,21 +290,21 @@ void main() {
       // Header, about, and builds sections rendered.
       expect(find.text("my.itmo"), findsWidgets);
       expect(find.text("ITMO University"), findsOneWidget);
-      expect(find.text("About this app"), findsOneWidget);
+      expect(find.text("О приложении"), findsOneWidget);
       expect(find.text("Official ITMO student app."), findsOneWidget);
       expect(
         find.text("Schedule, indoor map, and university services."),
         findsOneWidget,
       );
-      expect(find.text("App info & builds"), findsOneWidget);
+      expect(find.text("Сведения и сборки"), findsOneWidget);
       expect(find.text("ru.itmo.myitmo"), findsOneWidget);
       expect(find.text("2.0.0 (20)"), findsOneWidget);
       expect(find.text("myitmo-2.0.0-arm64-v8a.apk"), findsOneWidget);
-      expect(find.text("arm64-v8a (Recommended)"), findsOneWidget);
+      expect(find.text("arm64-v8a (Рекомендуется)"), findsOneWidget);
       expect(find.text("universal"), findsOneWidget);
 
       // Similar apps section is intentionally omitted (backend has no endpoint).
-      expect(find.text("Similar apps"), findsNothing);
+      expect(find.text("Похожие приложения"), findsNothing);
       expect(paths, isNot(contains("GET /api/v1/apps/")));
 
       // Switch to universal architecture chip and verify metadata updates.
@@ -339,10 +339,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Install"), findsOneWidget);
+      expect(find.text("Установить"), findsOneWidget);
 
       // Tap Install -> downloads & auto-installs -> shows Installed state.
-      await tester.tap(find.text("Install"));
+      await tester.tap(find.text("Установить"));
       await _pumpUntil(
         tester,
         () =>
@@ -351,17 +351,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Open"), findsOneWidget);
-      expect(find.text("Uninstall"), findsOneWidget);
-      expect(find.text("Installed v2.0.0"), findsOneWidget);
+      expect(find.text("Открыть"), findsOneWidget);
+      expect(find.text("Удалить"), findsOneWidget);
+      expect(find.text("Установлена v2.0.0"), findsOneWidget);
 
       // Tap Open -> launches package via PackageManagerRepository.
-      await tester.tap(find.text("Open"));
+      await tester.tap(find.text("Открыть"));
       await tester.pumpAndSettle();
       expect(fakePlatform.openedAppCount, 1);
 
       // Tap Uninstall -> removes package -> returns to Install state.
-      await tester.tap(find.text("Uninstall"));
+      await tester.tap(find.text("Удалить"));
       await _pumpUntil(
         tester,
         () =>
@@ -369,7 +369,7 @@ void main() {
                 is AppNotInstalled,
       );
       await tester.pumpAndSettle();
-      expect(find.text("Install"), findsOneWidget);
+      expect(find.text("Установить"), findsOneWidget);
     },
   );
 
@@ -402,13 +402,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Update"), findsOneWidget);
+      expect(find.text("Обновить"), findsOneWidget);
       expect(
-        find.text("Installed v1.0.0 · Update available (v2.0.0)"),
+        find.text("Установлена v1.0.0 · Доступно обновление (v2.0.0)"),
         findsOneWidget,
       );
 
-      await tester.tap(find.text("Update"));
+      await tester.tap(find.text("Обновить"));
       await _pumpUntil(
         tester,
         () =>
@@ -419,14 +419,14 @@ void main() {
 
       expect(
         find.text(
-          "Allow installing unknown apps for ITMO.Market in Android Settings.",
+          "Разрешите установку неизвестных приложений для ITMO.Market в настройках Android.",
         ),
         findsOneWidget,
       );
-      expect(find.text("Open Settings"), findsOneWidget);
-      expect(find.text("Try again"), findsOneWidget);
+      expect(find.text("Открыть настройки"), findsOneWidget);
+      expect(find.text("Повторить"), findsOneWidget);
 
-      await tester.tap(find.text("Open Settings"));
+      await tester.tap(find.text("Открыть настройки"));
       await tester.pumpAndSettle();
       expect(fakePlatform.openedSettingsCount, 1);
     },
@@ -452,14 +452,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text("Failed to load app details"), findsOneWidget);
+      expect(find.text("Не удалось загрузить приложение"), findsOneWidget);
       expect(find.text("App unavailable"), findsOneWidget);
 
       shouldFail = false;
-      await tester.tap(find.text("Retry"));
+      await tester.tap(find.text("Повторить"));
       await tester.pumpAndSettle();
 
-      expect(find.text("About this app"), findsOneWidget);
+      expect(find.text("О приложении"), findsOneWidget);
       expect(find.text("Official ITMO student app."), findsOneWidget);
     },
   );
@@ -490,13 +490,13 @@ void main() {
 
       expect(find.text("1 / 2"), findsOneWidget);
       expect(find.text("my.itmo"), findsOneWidget);
-      expect(find.byTooltip("Zoom in"), findsOneWidget);
-      expect(find.byTooltip("Zoom out"), findsOneWidget);
+      expect(find.byTooltip("Увеличить"), findsOneWidget);
+      expect(find.byTooltip("Уменьшить"), findsOneWidget);
 
       // Tap Zoom in and verify zoom out becomes enabled.
-      await tester.tap(find.byTooltip("Zoom in"));
+      await tester.tap(find.byTooltip("Увеличить"));
       await tester.pump();
-      await tester.tap(find.byTooltip("Zoom out"));
+      await tester.tap(find.byTooltip("Уменьшить"));
       await tester.pump();
     },
   );
@@ -521,8 +521,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppDetailPage), findsOneWidget);
-    expect(find.text("About this app"), findsOneWidget);
-    expect(find.text("App info & builds"), findsOneWidget);
-    expect(find.text("Similar apps"), findsNothing);
+    expect(find.text("О приложении"), findsOneWidget);
+    expect(find.text("Сведения и сборки"), findsOneWidget);
+    expect(find.text("Похожие приложения"), findsNothing);
   });
 }

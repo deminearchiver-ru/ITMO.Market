@@ -99,7 +99,7 @@ class _AppsViewState extends State<_AppsView> {
                   separatorBuilder: (_, _) => const SizedBox(height: 2.0),
                   itemBuilder: (context, index) => AppListItem(
                     app: skeletonApps[index],
-                    categoryName: "Education",
+                    categoryName: "Образование",
                     expandable: false,
                   ),
                 ),
@@ -192,13 +192,13 @@ class _AppsViewState extends State<_AppsView> {
     final menuActions = <AppsMenuAction>[
       if (widget.onSettingsPressed case final onSettingsPressed?)
         (
-          label: "Settings",
+          label: "Настройки",
           icon: const Icon(MaterialSymbols.settings_rounded),
           onPressed: onSettingsPressed,
         ),
       if (widget.category == null)
         (
-          label: "Restart app bar animation",
+          label: "Перезапустить анимацию заголовка",
           icon: const Icon(MaterialSymbols.replay_rounded),
           onPressed: () => setState(() => _appBarRestartCount += 1),
         ),
@@ -278,8 +278,8 @@ class _AppsViewState extends State<_AppsView> {
                                 Flexible.tight(
                                   child: Text(
                                     isInitialLoading
-                                        ? "Apps"
-                                        : "Apps · ${appsState.totalCount}",
+                                        ? "Приложения"
+                                        : "Приложения · ${appsState.totalCount}",
                                     style: typescaleTheme.titleMediumEmphasized
                                         .toTextStyle(
                                           color: colorTheme.onSurface,
@@ -313,7 +313,7 @@ class _AppsViewState extends State<_AppsView> {
                                             opticalSize: 20.0,
                                             size: 20.0,
                                           ),
-                                          Text("Categories"),
+                                          Text("Категории"),
                                           ChevronForwardIcon(
                                             opticalSize: 20.0,
                                             size: 20.0,
@@ -340,7 +340,7 @@ class _AppsViewState extends State<_AppsView> {
                                 ),
                                 children: [
                                   CategoryFilterChip(
-                                    label: "All",
+                                    label: "Все",
                                     selected: appsState.categorySlug == null,
                                     onPressed: () =>
                                         context.read<AppsBloc>().add(
@@ -383,7 +383,7 @@ class _AppsViewState extends State<_AppsView> {
                             child: AppsInlineErrorBanner(
                               message:
                                   appsState.error?.message ??
-                                  "Couldn't refresh apps.",
+                                  "Не удалось обновить список приложений.",
                               onRetry: () => context.read<AppsBloc>().add(
                                 const AppsRefreshed(),
                               ),

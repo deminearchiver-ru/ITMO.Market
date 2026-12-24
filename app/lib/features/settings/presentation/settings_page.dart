@@ -79,7 +79,7 @@ class _SettingsPageState extends State<SettingsPage>
     final parsed = AppSettings.tryParseServerUri(raw);
     if (parsed == null) {
       setState(
-        () => _serverUrlError = "Enter a valid http:// or https:// URL",
+        () => _serverUrlError = "Введите корректный адрес http:// или https://",
       );
       return;
     }
@@ -183,16 +183,16 @@ class _SettingsPageState extends State<SettingsPage>
                     spacing: 2.0,
                     children: [
                       Text(
-                        "Theme",
+                        "Тема",
                         style: typescaleTheme.bodyLarge.toTextStyle(
                           color: colorTheme.onSurface,
                         ),
                       ),
                       Text(
                         switch (settings.themeMode) {
-                          .system => "Follow device appearance",
-                          .light => "Always light theme",
-                          .dark => "Always dark theme",
+                          .system => "Как в системе",
+                          .light => "Всегда светлая",
+                          .dark => "Всегда тёмная",
                         },
                         style: typescaleTheme.bodyMedium.toTextStyle(
                           color: colorTheme.onSurfaceVariant,
@@ -224,11 +224,11 @@ class _SettingsPageState extends State<SettingsPage>
             unawaited(cubit.setUseDynamicColor(!settings.useDynamicColor)),
         child: ListItemLayout(
           leading: const Icon(MaterialSymbols.palette_rounded),
-          label: const Text("Dynamic color"),
+          label: const Text("Динамические цвета"),
           supporting: Text(
             settings.useDynamicColor
-                ? "Matches wallpaper colors when available"
-                : "Using ITMO.Market brand palette",
+                ? "Подстраиваются под цвета обоев"
+                : "Используется фирменная палитра ITMO.Market",
           ),
           trailing: Switch(
             checked: settings.useDynamicColor,
@@ -250,11 +250,11 @@ class _SettingsPageState extends State<SettingsPage>
                   : MaterialSymbols.install_mobile_rounded,
               color: canInstall ? colorTheme.primary : colorTheme.error,
             ),
-            label: const Text("Install unknown apps"),
+            label: const Text("Установка неизвестных приложений"),
             supporting: Text(
               canInstall
-                  ? "Allowed · ITMO.Market can install APK updates"
-                  : "Permission required to install applications",
+                  ? "Разрешено · ITMO.Market может устанавливать APK"
+                  : "Требуется разрешение для установки приложений",
             ),
             trailing: const ChevronForwardIcon(),
           ),
@@ -273,11 +273,11 @@ class _SettingsPageState extends State<SettingsPage>
                   ? colorTheme.primary
                   : colorTheme.tertiary,
             ),
-            label: const Text("Download notifications"),
+            label: const Text("Уведомления о скачивании"),
             supporting: Text(
               _canPostNotifications
-                  ? "Allowed · Shows background download progress"
-                  : "Tap to allow background download progress alerts",
+                  ? "Разрешено · Показывает прогресс фонового скачивания"
+                  : "Нажмите, чтобы разрешить уведомления о скачивании",
             ),
             trailing: _canPostNotifications
                 ? null
@@ -293,11 +293,11 @@ class _SettingsPageState extends State<SettingsPage>
         ),
         child: ListItemLayout(
           leading: const Icon(MaterialSymbols.dns_rounded),
-          label: const Text("Use custom server URL"),
+          label: const Text("Свой адрес сервера"),
           supporting: Text(
             effectiveUri != null
-                ? "Active: $effectiveUri"
-                : "Using default backend server",
+                ? "Активен: $effectiveUri"
+                : "Используется сервер по умолчанию",
           ),
           trailing: Switch(
             checked: settings.useCustomServerUrl,
@@ -314,14 +314,14 @@ class _SettingsPageState extends State<SettingsPage>
           spacing: 10.0,
           children: [
             Text(
-              "Custom backend server URL",
+              "Адрес сервера API",
               style: typescaleTheme.bodyLarge.toTextStyle(
                 color: colorTheme.onSurface,
               ),
             ),
             if (defaultUri != null)
               Text(
-                "Default: $defaultUri",
+                "По умолчанию: $defaultUri",
                 style: typescaleTheme.bodySmall.toTextStyle(
                   color: colorTheme.onSurfaceVariant,
                 ),
@@ -367,7 +367,7 @@ class _SettingsPageState extends State<SettingsPage>
                       tapTargetSize: .shrinkWrap,
                     ),
                     onPressed: () => unawaited(_saveServerUrl()),
-                    child: const Text("Save URL"),
+                    child: const Text("Сохранить"),
                   ),
                 ),
                 SizedTouchTarget(
@@ -384,7 +384,7 @@ class _SettingsPageState extends State<SettingsPage>
                       tapTargetSize: .shrinkWrap,
                     ),
                     onPressed: () => unawaited(_resetServerUrl()),
-                    child: const Text("Reset"),
+                    child: const Text("Сбросить"),
                   ),
                 ),
               ],
@@ -396,11 +396,11 @@ class _SettingsPageState extends State<SettingsPage>
         onTap: () => unawaited(cubit.setFirstRun(!settings.isFirstRun)),
         child: ListItemLayout(
           leading: const Icon(MaterialSymbols.flag_rounded),
-          label: const Text("First run flag"),
+          label: const Text("Флаг первого запуска"),
           supporting: Text(
             settings.isFirstRun
-                ? "Active · Onboarding will show on next launch"
-                : "Completed · Launches directly into store",
+                ? "Активен · При следующем запуске откроется приветствие"
+                : "Пройден · Открывается сразу каталог",
           ),
           trailing: Switch(
             checked: settings.isFirstRun,
@@ -416,8 +416,8 @@ class _SettingsPageState extends State<SettingsPage>
           onTap: onReplayOnboarding,
           child: const ListItemLayout(
             leading: Icon(MaterialSymbols.replay_rounded),
-            label: Text("Replay onboarding"),
-            supporting: Text("Review welcome & installation permissions"),
+            label: Text("Показать приветствие снова"),
+            supporting: Text("Открыть экран знакомства и настройки разрешений"),
             trailing: ChevronForwardIcon(),
           ),
         ),
@@ -426,24 +426,24 @@ class _SettingsPageState extends State<SettingsPage>
           onTap: onPrivacyPolicyPressed,
           child: const ListItemLayout(
             leading: Icon(MaterialSymbols.policy_rounded),
-            label: Text("Privacy policy"),
-            supporting: Text("Data handling & permissions overview"),
+            label: Text("Политика конфиденциальности"),
+            supporting: Text("Сведения об обработке данных и разрешениях"),
             trailing: ChevronForwardIcon(),
           ),
         ),
     ];
 
     final children = <Widget>[
-      _buildSectionHeader(context, "Appearance"),
+      _buildSectionHeader(context, "Оформление"),
       ..._wrapSection(appearanceEntries),
       if (permissionEntries.isNotEmpty) ...[
-        _buildSectionHeader(context, "Permissions"),
+        _buildSectionHeader(context, "Разрешения"),
         ..._wrapSection(permissionEntries),
       ],
-      _buildSectionHeader(context, "Developer & server"),
+      _buildSectionHeader(context, "Сервер и отладка"),
       ..._wrapSection(debugEntries),
       if (aboutEntries.isNotEmpty) ...[
-        _buildSectionHeader(context, "About"),
+        _buildSectionHeader(context, "О приложении"),
         ..._wrapSection(aboutEntries),
       ],
     ];
@@ -455,8 +455,8 @@ class _SettingsPageState extends State<SettingsPage>
             containerColor: colorTheme.surfaceContainer,
             scrolledUnderContainerColor: colorTheme.surfaceContainerHighest,
             leading: const AppBarBackButton(),
-            title: const Text("Settings"),
-            subtitle: const Text("ITMO.Market preferences & permissions"),
+            title: const Text("Настройки"),
+            subtitle: const Text("Параметры и разрешения ITMO.Market"),
           ),
           SliverPadding(
             padding: .fromLTRB(
@@ -487,9 +487,9 @@ class const _ThemeModeButton({
     final typescaleTheme = TypescaleTheme.of(context);
 
     final (icon, label) = switch (mode) {
-      .system => (MaterialSymbols.brightness_auto_rounded, "System"),
-      .light => (MaterialSymbols.light_mode_rounded, "Light"),
-      .dark => (MaterialSymbols.dark_mode_rounded, "Dark"),
+      .system => (MaterialSymbols.brightness_auto_rounded, "Системная"),
+      .light => (MaterialSymbols.light_mode_rounded, "Светлая"),
+      .dark => (MaterialSymbols.dark_mode_rounded, "Тёмная"),
     };
 
     return SizedTouchTarget(

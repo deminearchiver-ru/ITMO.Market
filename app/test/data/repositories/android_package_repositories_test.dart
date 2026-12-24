@@ -519,7 +519,7 @@ void main() {
         isA<AppInstallFailed>().having(
           (s) => s.message,
           "message",
-          contains("Android Settings"),
+          contains("настройках Android"),
         ),
       );
 
@@ -871,38 +871,38 @@ void main() {
         BackgroundApkDownloader.describeTaskException(
           TaskHttpException("Bad Gateway", 502),
         ),
-        "Server error (HTTP 502) while downloading.",
+        "Ошибка сервера (HTTP 502) при скачивании.",
       );
       expect(
         BackgroundApkDownloader.describeTaskException(
           TaskConnectionException("Socket closed"),
         ),
-        "Connection error: Socket closed",
+        "Ошибка соединения: Socket closed",
       );
       expect(
         BackgroundApkDownloader.describeTaskException(
           TaskFileSystemException("No space left on device"),
         ),
-        "Storage error: No space left on device",
+        "Ошибка хранилища: No space left on device",
       );
       expect(
         BackgroundApkDownloader.describeTaskException(
           TaskResumeException("ETag changed"),
         ),
-        "Download could not be resumed. Please try again.",
+        "Не удалось возобновить скачивание. Попробуйте снова.",
       );
       expect(
         BackgroundApkDownloader.describeTaskException(
           TaskUrlException("Bad URI"),
         ),
-        "Invalid APK download URL.",
+        "Некорректная ссылка для скачивания APK.",
       );
       expect(
         BackgroundApkDownloader.describeTaskException(
           null,
           responseStatusCode: 503,
         ),
-        "Download failed (HTTP 503).",
+        "Ошибка скачивания (HTTP 503).",
       );
     });
   });

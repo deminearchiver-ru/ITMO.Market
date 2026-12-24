@@ -211,7 +211,9 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       }
       _setStatus(
         packageName,
-        const .failed(message: "Unable to enqueue background download."),
+        const .failed(
+          message: "Не удалось поставить фоновое скачивание в очередь.",
+        ),
       );
     }
   }
@@ -238,7 +240,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       _setStatus(
         packageName,
         const .failed(
-          message: "Package installation is only supported on Android.",
+          message: "Установка приложений поддерживается только на Android.",
         ),
       );
       return;
@@ -251,7 +253,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     if (apkFile == null) {
       _setStatus(
         packageName,
-        .failed(message: "Downloaded APK file not found for ${app.name}."),
+        .failed(message: "Скачанный APK-файл для ${app.name} не найден."),
       );
       return;
     }
@@ -301,10 +303,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       }
     } on Object catch (error) {
       if (!_disposed) {
-        _setStatus(
-          packageName,
-          .failed(message: "Installation failed: $error"),
-        );
+        _setStatus(packageName, .failed(message: "Ошибка установки: $error"));
       }
     } finally {
       _activeInstallOrUninstall.remove(packageName);
@@ -320,7 +319,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       _setStatus(
         packageName,
         const .failed(
-          message: "Package uninstallation is only supported on Android.",
+          message: "Удаление приложений поддерживается только на Android.",
         ),
       );
       return;
@@ -380,10 +379,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       }
     } on Object catch (error) {
       if (!_disposed) {
-        _setStatus(
-          packageName,
-          .failed(message: "Uninstallation failed: $error"),
-        );
+        _setStatus(packageName, .failed(message: "Ошибка удаления: $error"));
       }
     } finally {
       _activeInstallOrUninstall.remove(packageName);
@@ -582,27 +578,27 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
   ) => switch (status) {
     .failureBlocked =>
       !_packageManagerRepository.canRequestPackageInstalls()
-          ? "Allow installing unknown apps for ITMO.Market in Android Settings."
-          : "Installation was blocked by device policy.",
-    .failureConflict =>
-      "Package conflicts with an existing installation on this device.",
-    .failureInvalid => "The downloaded APK file is invalid or corrupted.",
-    .failureStorage => "Not enough storage space to install this app.",
-    .failureIncompatible => "This APK is incompatible with your device.",
-    .failureTimeout => "Installation timed out. Please try again.",
+          ? "Разрешите установку неизвестных приложений для ITMO.Market в настройках Android."
+          : "Установка заблокирована политикой устройства.",
+    .failureConflict => "Конфликт пакета с уже установленным приложением.",
+    .failureInvalid => "Скачанный APK-файл повреждён или некорректен.",
+    .failureStorage => "Недостаточно места в памяти для установки приложения.",
+    .failureIncompatible => "Эта сборка APK несовместима с вашим устройством.",
+    .failureTimeout => "Превышено время ожидания установки. Попробуйте снова.",
     .failure ||
     .unknown ||
     .success ||
-    .failureAborted => "Installation failed (${status.name}).",
+    .failureAborted => "Ошибка установки (${status.name}).",
   };
 
   static String _describeUninstallFailure(PackageInstallerStatus status) =>
       switch (status) {
-        .failureBlocked => "Uninstallation was blocked by device policy.",
-        .failureConflict => "Uninstallation conflicted with another package.",
-        .failureInvalid => "Package could not be found for uninstallation.",
-        .failureTimeout => "Uninstallation timed out. Please try again.",
-        _ => "Uninstallation failed (${status.name}).",
+        .failureBlocked => "Удаление заблокировано политикой устройства.",
+        .failureConflict => "Конфликт удаления с другим пакетом.",
+        .failureInvalid => "Пакет для удаления не найден.",
+        .failureTimeout =>
+          "Превышено время ожидания удаления. Попробуйте снова.",
+        _ => "Ошибка удаления (${status.name}).",
       };
 
   static Future<void> _deleteFileQuietly(File file) async {

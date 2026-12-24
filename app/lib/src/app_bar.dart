@@ -413,7 +413,7 @@ class AppBarRowContent extends StatelessWidget {
 class const AppBarBackButton({
   super.key,
   final VoidCallback? onPressed,
-  final String tooltip = "Back",
+  final String tooltip = "Назад",
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {

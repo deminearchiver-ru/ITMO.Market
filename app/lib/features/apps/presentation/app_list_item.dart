@@ -499,7 +499,9 @@ class _AppListItemState extends State<AppListItem>
                           ),
                           tapTargetSize: .shrinkWrap,
                         ),
-                        tooltip: _phase == .expanded ? "Collapse" : "Expand",
+                        tooltip: _phase == .expanded
+                            ? "Свернуть"
+                            : "Развернуть",
                         onPressed: widget.expandable ? _toggleExpanded : null,
                         icon: child!,
                       ),

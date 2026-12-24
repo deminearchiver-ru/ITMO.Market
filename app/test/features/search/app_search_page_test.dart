@@ -104,7 +104,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text("Search apps by name, developer, or description."),
+        find.text(
+          "Ищите приложения по названию, разработчику или описанию.",
+        ),
         findsOneWidget,
       );
 
@@ -113,7 +115,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
 
-      expect(find.text("1 result"), findsOneWidget);
+      expect(find.text("1 результат"), findsOneWidget);
       expect(find.text("my.itmo"), findsOneWidget);
 
       await tester.tap(find.text("my.itmo"));
@@ -121,9 +123,9 @@ void main() {
       expect(selectedApp, _app);
 
       // Clearing search shows recorded recent query.
-      await tester.tap(find.byTooltip("Clear search"));
+      await tester.tap(find.byTooltip("Очистить поиск"));
       await tester.pumpAndSettle();
-      expect(find.text("Recent searches"), findsOneWidget);
+      expect(find.text("Недавние запросы"), findsOneWidget);
       expect(find.text("itmo"), findsOneWidget);
     },
   );

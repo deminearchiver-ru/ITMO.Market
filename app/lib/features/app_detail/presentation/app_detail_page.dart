@@ -165,7 +165,7 @@ class _AppDetailViewState extends State<_AppDetailView>
       if (app == null) {
         return const _AppDetailContentSliver(
           app: skeletonAppDetail,
-          categoryName: "Education",
+          categoryName: "Образование",
           iconUri: null,
           hasIcon: false,
           installStatus: .notInstalled(),
@@ -262,7 +262,7 @@ class _AppDetailViewState extends State<_AppDetailView>
                   leading: AppBarBackButton(
                     onPressed: () => Navigator.pop(context),
                   ),
-                  title: Text(app?.name ?? "App details"),
+                  title: Text(app?.name ?? "О приложении"),
                   bottom: buildDefaultPullToRefreshBottom(
                     context,
                     controller,
@@ -296,7 +296,7 @@ class _AppDetailViewState extends State<_AppDetailView>
                       child: AppDetailInlineErrorBanner(
                         message:
                             detailState.error?.message ??
-                            "Couldn't refresh app details.",
+                            "Не удалось обновить данные приложения.",
                         onRetry: () => context.read<AppDetailBloc>().add(
                           const AppDetailRefreshed(),
                         ),
@@ -461,7 +461,7 @@ class const _AppDetailContentSliver({
             ),
             child: Skeleton.keep(
               child: Text(
-                "Screenshots",
+                "Скриншоты",
                 style: typescaleTheme.titleMediumEmphasized.toTextStyle(
                   color: colorTheme.onSurface,
                 ),
@@ -510,7 +510,7 @@ class const _AppDetailContentSliver({
                 children: [
                   Skeleton.keep(
                     child: Text(
-                      "About this app",
+                      "О приложении",
                       style: typescaleTheme.titleMediumEmphasized.toTextStyle(
                         color: colorTheme.onSurface,
                       ),
@@ -532,7 +532,7 @@ class const _AppDetailContentSliver({
                     ),
                   if (shortDescription.isEmpty && !showFullDescription)
                     Text(
-                      "No description provided.",
+                      "Описание отсутствует.",
                       style: typescaleTheme.bodyMedium.toTextStyle(
                         color: colorTheme.onSurfaceVariant,
                       ),
@@ -561,44 +561,47 @@ class const _AppDetailContentSliver({
                 children: [
                   Skeleton.keep(
                     child: Text(
-                      "App info & builds",
+                      "Сведения и сборки",
                       style: typescaleTheme.titleMediumEmphasized.toTextStyle(
                         color: colorTheme.onSurface,
                       ),
                     ),
                   ),
-                  AppDetailInfoRow(label: "Package", value: app.packageName),
+                  AppDetailInfoRow(label: "Пакет", value: app.packageName),
                   if (trimmedCategory.isNotEmpty)
-                    AppDetailInfoRow(label: "Category", value: trimmedCategory),
+                    AppDetailInfoRow(
+                      label: "Категория",
+                      value: trimmedCategory,
+                    ),
                   AppDetailInfoRow(
-                    label: "Age rating",
+                    label: "Возраст",
                     value: app.ageRatingLabel,
                   ),
                   if (activeBuild != null) ...[
                     AppDetailInfoRow(
-                      label: "Version",
+                      label: "Версия",
                       value:
                           "${activeBuild.versionName} (${activeBuild.versionCode})",
                     ),
                     AppDetailInfoRow(
-                      label: "Architecture",
+                      label: "Архитектура",
                       value: activeBuild.architecture,
                     ),
                     AppDetailInfoRow(
-                      label: "APK file",
+                      label: "APK-файл",
                       value: activeBuild.fileName,
                     ),
                     AppDetailInfoRow(
-                      label: "Download size",
+                      label: "Размер",
                       value: formatBytes(activeBuild.sizeInBytes),
                     ),
                     AppDetailInfoRow(
-                      label: "Released",
+                      label: "Дата выпуска",
                       value: formatReleaseDate(activeBuild.createdAt),
                     ),
                   ] else if (!isMetadataLoading)
                     Text(
-                      "No compatible APK builds available for this device.",
+                      "Для этого устройства нет совместимых APK-сборок.",
                       style: typescaleTheme.bodyMedium.toTextStyle(
                         color: colorTheme.error,
                       ),
@@ -608,7 +611,7 @@ class const _AppDetailContentSliver({
                     const SizedBox(height: 4.0),
                     Skeleton.keep(
                       child: Text(
-                        "Available architectures",
+                        "Доступные архитектуры",
                         style: typescaleTheme.labelLarge.toTextStyle(
                           color: colorTheme.onSurfaceVariant,
                         ),
@@ -646,7 +649,7 @@ class const _AppDetailContentSliver({
                                   : null,
                               child: Text(
                                 build.id == recommendedBuild?.id
-                                    ? "${build.architecture} (Recommended)"
+                                    ? "${build.architecture} (Рекомендуется)"
                                     : build.architecture,
                               ),
                             ),

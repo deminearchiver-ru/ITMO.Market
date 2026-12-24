@@ -5,6 +5,17 @@ import 'package:app/features/search/presentation/search_widgets.dart';
 import 'package:app/flutter.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+String _formatResultCount(int count) {
+  final abs = count.abs();
+  final mod100 = abs % 100;
+  if (mod100 >= 11 && mod100 <= 19) return "$count результатов";
+  return switch (abs % 10) {
+    1 => "$count результат",
+    2 || 3 || 4 => "$count результата",
+    _ => "$count результатов",
+  };
+}
+
 /// Server-backed FTS5 application search screen matching the prototype's
 /// expanded search view design.
 class const AppSearchPage({
@@ -114,8 +125,8 @@ class _AppSearchViewState extends State<_AppSearchView> {
             SearchBarHeader(
               controller: _searchController,
               hintText: switch (widget.category) {
-                final category? => "Search in ${category.name}",
-                null => "Search apps",
+                final category? => "Поиск в «${category.name}»",
+                null => "Поиск приложений",
               },
               showClearButton: _inputText.isNotEmpty,
               onChanged: _onQueryChanged,
@@ -136,10 +147,11 @@ class _AppSearchViewState extends State<_AppSearchView> {
                       ? SearchPromptEmptyView(
                           message: switch (widget.category) {
                             final category? =>
-                              "Search in ${category.name} by name, "
-                                  "developer, or description.",
+                              "Ищите в «${category.name}» по названию, "
+                                  "разработчику или описанию.",
                             null =>
-                              "Search apps by name, developer, or description.",
+                              "Ищите приложения по названию, разработчику "
+                                  "или описанию.",
                           },
                         )
                       : RecentSearchesView(
@@ -153,7 +165,8 @@ class _AppSearchViewState extends State<_AppSearchView> {
                           ),
                         ),
                 .success when searchState.isEmpty => SearchPromptEmptyView(
-                  message: 'No apps found for "${searchState.query}".',
+                  message:
+                      "По запросу «${searchState.query}» ничего не найдено.",
                 ),
                 .success => NotificationListener<ScrollNotification>(
                   onNotification: (notification) =>
@@ -169,9 +182,7 @@ class _AppSearchViewState extends State<_AppSearchView> {
                             8.0,
                           ),
                           child: Text(
-                            searchState.totalCount == 1
-                                ? "1 result"
-                                : "${searchState.totalCount} results",
+                            _formatResultCount(searchState.totalCount),
                             style: typescaleTheme.titleSmall.toTextStyle(
                               color: colorTheme.onSurfaceVariant,
                             ),

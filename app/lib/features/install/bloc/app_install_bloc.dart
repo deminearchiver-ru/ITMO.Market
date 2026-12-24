@@ -264,7 +264,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
       if (resolved == null) {
         _setOverride(
           packageName,
-          .failed(message: "No compatible build available for ${app.name}."),
+          .failed(message: "Нет совместимой сборки для ${app.name}."),
           emit,
         );
         return null;

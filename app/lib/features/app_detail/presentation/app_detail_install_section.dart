@@ -132,7 +132,7 @@ class const AppDetailInstallSection({
         child: FilledButton(
           style: buttonStyle(color: .filled),
           onPressed: onInstall,
-          child: Text(onInstall != null ? "Install" : "Not compatible"),
+          child: Text(onInstall != null ? "Установить" : "Несовместимо"),
         ),
       ),
       AppDownloading(:final progress) => Flex.vertical(
@@ -141,8 +141,8 @@ class const AppDetailInstallSection({
         children: [
           buildProgressRow(
             leadingLabel: progress != null
-                ? "${isUpdating ? "Updating" : "Downloading"} · ${(progress * 100).round()}%"
-                : (isUpdating ? "Updating..." : "Downloading..."),
+                ? "${isUpdating ? "Обновление" : "Скачивание"} · ${(progress * 100).round()}%"
+                : (isUpdating ? "Обновление..." : "Скачивание..."),
             trailingLabel: switch ((progress, totalBytes)) {
               (final p?, final bytes?) =>
                 "${formatBytes((bytes * p).round())} / ${formatBytes(bytes)}",
@@ -152,9 +152,9 @@ class const AppDetailInstallSection({
             progress: progress,
           ),
           buildSplitActions(
-            secondaryLabel: "Cancel",
+            secondaryLabel: "Отмена",
             onSecondaryPressed: onCancel,
-            primaryLabel: "Open",
+            primaryLabel: "Открыть",
             onPrimaryPressed: null,
           ),
         ],
@@ -164,13 +164,13 @@ class const AppDetailInstallSection({
         spacing: 12.0,
         children: [
           buildProgressRow(
-            leadingLabel: isUpdating ? "Updating..." : "Installing...",
+            leadingLabel: isUpdating ? "Обновление..." : "Установка...",
             progress: null,
           ),
           buildSplitActions(
-            secondaryLabel: "Cancel",
+            secondaryLabel: "Отмена",
             onSecondaryPressed: null,
-            primaryLabel: "Open",
+            primaryLabel: "Открыть",
             onPrimaryPressed: null,
           ),
         ],
@@ -187,19 +187,19 @@ class const AppDetailInstallSection({
             spacing: 8.0,
             children: [
               buildSplitActions(
-                secondaryLabel: "Uninstall",
+                secondaryLabel: "Удалить",
                 onSecondaryPressed: onUninstall,
-                primaryLabel: hasUpdate ? "Update" : "Open",
+                primaryLabel: hasUpdate ? "Обновить" : "Открыть",
                 onPrimaryPressed: hasUpdate ? onInstall : onOpen,
               ),
               Text(
                 switch ((installedVersionName, hasUpdate, build?.versionName)) {
                   (final v?, true, final next?) =>
-                    "Installed v$v · Update available (v$next)",
-                  (final v?, _, _) => "Installed v$v",
+                    "Установлена v$v · Доступно обновление (v$next)",
+                  (final v?, _, _) => "Установлена v$v",
                   (null, true, final next?) =>
-                    "Installed · Update available (v$next)",
-                  _ => "Installed",
+                    "Установлено · Доступно обновление (v$next)",
+                  _ => "Установлено",
                 },
                 style: typescaleTheme.labelSmall.toTextStyle(
                   color: colorTheme.onSurfaceVariant,
@@ -213,11 +213,11 @@ class const AppDetailInstallSection({
         crossAxisAlignment: .stretch,
         spacing: 12.0,
         children: [
-          buildProgressRow(leadingLabel: "Uninstalling...", progress: null),
+          buildProgressRow(leadingLabel: "Удаление...", progress: null),
           buildSplitActions(
-            secondaryLabel: "Uninstall",
+            secondaryLabel: "Удалить",
             onSecondaryPressed: null,
-            primaryLabel: "Open",
+            primaryLabel: "Открыть",
             onPrimaryPressed: null,
           ),
         ],
@@ -262,7 +262,7 @@ class const AppDetailInstallSection({
                         iconColor: colorTheme.onErrorContainer,
                         tapTargetSize: .shrinkWrap,
                       ),
-                      tooltip: "Dismiss",
+                      tooltip: "Закрыть",
                       onPressed: onDismissError,
                       icon: const Icon(MaterialSymbols.close_rounded),
                     ),
@@ -274,9 +274,9 @@ class const AppDetailInstallSection({
           if (needsUnknownSourcesPermission &&
               onOpenUnknownSourcesSettings != null)
             buildSplitActions(
-              secondaryLabel: "Open Settings",
+              secondaryLabel: "Открыть настройки",
               onSecondaryPressed: onOpenUnknownSourcesSettings,
-              primaryLabel: "Try again",
+              primaryLabel: "Повторить",
               onPrimaryPressed: onInstall,
               primaryColor: .tonal,
               primaryContainerColor: colorTheme.errorContainer,
@@ -284,9 +284,9 @@ class const AppDetailInstallSection({
             )
           else if (hasPreviousInstalled)
             buildSplitActions(
-              secondaryLabel: "Open",
+              secondaryLabel: "Открыть",
               onSecondaryPressed: onOpen,
-              primaryLabel: "Try again",
+              primaryLabel: "Повторить",
               onPrimaryPressed: onInstall,
             )
           else
@@ -299,7 +299,7 @@ class const AppDetailInstallSection({
                   contentColor: colorTheme.onErrorContainer,
                 ),
                 onPressed: onInstall,
-                child: const Text("Try again"),
+                child: const Text("Повторить"),
               ),
             ),
         ],

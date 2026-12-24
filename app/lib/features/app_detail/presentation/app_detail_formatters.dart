@@ -1,39 +1,40 @@
-/// Formats a byte count into a human-readable string (B, KB, MB, or GB).
+/// Formats a byte count into a human-readable Russian string (Б, КБ, МБ, ГБ).
 String formatBytes(int bytes) {
-  if (bytes <= 0) return "0 B";
+  if (bytes <= 0) return "0 Б";
   const kb = 1024;
   const mb = 1024 * kb;
   const gb = 1024 * mb;
   if (bytes >= gb) {
-    return "${(bytes / gb).toStringAsFixed(2)} GB";
+    return "${(bytes / gb).toStringAsFixed(2)} ГБ";
   }
   if (bytes >= mb) {
-    return "${(bytes / mb).toStringAsFixed(1)} MB";
+    return "${(bytes / mb).toStringAsFixed(1)} МБ";
   }
   if (bytes >= kb) {
-    return "${(bytes / kb).toStringAsFixed(0)} KB";
+    return "${(bytes / kb).toStringAsFixed(0)} КБ";
   }
-  return "$bytes B";
+  return "$bytes Б";
 }
 
-/// Formats a build release timestamp into a short UTC date (e.g. `Dec 17, 2026`).
+/// Formats a build release timestamp into a short UTC date in Russian
+/// (e.g. `17 дек. 2026`).
 String formatReleaseDate(DateTime date) {
   const months = <String>[
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec",
+    "янв.",
+    "февр.",
+    "мар.",
+    "апр.",
+    "мая",
+    "июн.",
+    "июл.",
+    "авг.",
+    "сент.",
+    "окт.",
+    "нояб.",
+    "дек.",
   ];
   final utc = date.toUtc();
-  return "${months[utc.month - 1]} ${utc.day}, ${utc.year}";
+  return "${utc.day} ${months[utc.month - 1]} ${utc.year}";
 }
 
 /// Stable `Hero` tag shared between screenshot previews and the fullscreen

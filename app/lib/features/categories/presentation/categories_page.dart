@@ -7,12 +7,23 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 const List<AppCategory> _skeletonCategories = [
-  AppCategory(id: "skeleton-0", name: "Education", slug: "education", appsCount: 8),
-  AppCategory(id: "skeleton-1", name: "Tools", slug: "tools", appsCount: 6),
-  AppCategory(id: "skeleton-2", name: "Transport", slug: "transport", appsCount: 4),
-  AppCategory(id: "skeleton-3", name: "Finance", slug: "finance", appsCount: 3),
-  AppCategory(id: "skeleton-4", name: "Games", slug: "games", appsCount: 5),
+  AppCategory(id: "skeleton-0", name: "Образование", slug: "education", appsCount: 8),
+  AppCategory(id: "skeleton-1", name: "Инструменты", slug: "tools", appsCount: 6),
+  AppCategory(id: "skeleton-2", name: "Транспорт", slug: "transport", appsCount: 4),
+  AppCategory(id: "skeleton-3", name: "Финансы", slug: "finance", appsCount: 3),
+  AppCategory(id: "skeleton-4", name: "Игры", slug: "games", appsCount: 5),
 ];
+
+String _formatAppCount(int count) {
+  final abs = count.abs();
+  final mod100 = abs % 100;
+  if (mod100 >= 11 && mod100 <= 19) return "$count приложений";
+  return switch (abs % 10) {
+    1 => "$count приложение",
+    2 || 3 || 4 => "$count приложения",
+    _ => "$count приложений",
+  };
+}
 
 /// Maps a category slug to a Material Symbol icon.
 IconData categoryIconForSlug(String slug) => switch (slug.trim().toLowerCase()) {
@@ -72,7 +83,7 @@ class const _CategoriesView({
                 leading: AppBarBackButton(
                   onPressed: () => Navigator.pop(context),
                 ),
-                title: const Text("Categories"),
+                title: const Text("Категории"),
                 bottom: buildDefaultPullToRefreshBottom(context, controller),
               ),
             ),
@@ -118,7 +129,7 @@ class const _CategoriesView({
                             Flexible.tight(
                               child: Text(
                                 state.error?.message ??
-                                    "Couldn't refresh categories.",
+                                    "Не удалось обновить категории.",
                                 style: typescaleTheme.bodyMedium.toTextStyle(
                                   color: colorTheme.onErrorContainer,
                                 ),
@@ -142,7 +153,7 @@ class const _CategoriesView({
                                 onPressed: () => unawaited(
                                   context.read<CategoriesCubit>().refresh(),
                                 ),
-                                child: const Text("Retry"),
+                                child: const Text("Повторить"),
                               ),
                             ),
                           ],
@@ -163,7 +174,7 @@ class const _CategoriesView({
                       hasScrollBody: false,
                       child: Align.center(
                         child: Text(
-                          "No categories available.",
+                          "Категории отсутствуют.",
                           style: typescaleTheme.bodyLarge.toTextStyle(
                             color: colorTheme.onSurfaceVariant,
                           ),
@@ -247,7 +258,7 @@ class const _CategoryListSliver({
                   ),
                 ),
                 label: Text(category.name),
-                supporting: Text(count == 1 ? "1 app" : "$count apps"),
+                supporting: Text(_formatAppCount(count)),
                 trailing: const Skeleton.ignore(child: ChevronForwardIcon()),
               ),
             ),
@@ -294,14 +305,14 @@ class const _CategoriesErrorView({
               ),
             ),
             Text(
-              "Failed to load categories",
+              "Не удалось загрузить категории",
               style: typescaleTheme.titleMedium.toTextStyle(
                 color: colorTheme.onSurface,
               ),
               textAlign: .center,
             ),
             Text(
-              message ?? "Something went wrong. Please try again.",
+              message ?? "Что-то пошло не так. Попробуйте снова.",
               style: typescaleTheme.bodyMedium.toTextStyle(
                 color: colorTheme.onSurfaceVariant,
               ),
@@ -322,7 +333,7 @@ class const _CategoriesErrorView({
                   tapTargetSize: .shrinkWrap,
                 ),
                 onPressed: onRetry,
-                child: const Text("Retry"),
+                child: const Text("Повторить"),
               ),
             ),
           ],

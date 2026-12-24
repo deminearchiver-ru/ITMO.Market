@@ -64,19 +64,19 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
         colorTheme.secondaryContainer,
         colorTheme.onSecondaryContainer,
         MaterialSymbols.check_circle_rounded,
-        "Not required on this device",
+        "Не требуется на этом устройстве",
       ),
       (true, true) => (
         colorTheme.secondaryContainer,
         colorTheme.onSecondaryContainer,
         MaterialSymbols.check_circle_rounded,
-        "Permission granted",
+        "Разрешение предоставлено",
       ),
       (true, false) => (
         colorTheme.tertiaryContainer,
         colorTheme.onTertiaryContainer,
         MaterialSymbols.pending_rounded,
-        "Permission needed",
+        "Требуется разрешение",
       ),
     };
 
@@ -89,8 +89,10 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
               slivers: [
                 SliverAppBar.mediumFlexible(
                   leading: AppBarBackButton(onPressed: widget.onBack),
-                  title: const Text("Permissions"),
-                  subtitle: const Text("Required to install apps directly"),
+                  title: const Text("Разрешения"),
+                  subtitle: const Text(
+                    "Необходимо для прямой установки приложений",
+                  ),
                 ),
                 SliverPadding(
                   padding: .fromLTRB(
@@ -151,7 +153,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                                         spacing: 4.0,
                                         children: [
                                           Text(
-                                            "Install unknown apps",
+                                            "Установка неизвестных приложений",
                                             style: typescaleTheme
                                                 .titleMediumEmphasized
                                                 .toTextStyle(
@@ -198,12 +200,12 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                                   ],
                                 ),
                                 Text(
-                                  "ITMO.Market downloads signed APK builds "
-                                  "directly from ITMO servers and hands them "
-                                  "to Android's system PackageInstaller. "
-                                  "Enabling this permission lets you install "
-                                  "and update university apps without "
-                                  "interruption.",
+                                  "ITMO.Market скачивает подписанные "
+                                  "APK-сборки напрямую с серверов ИТМО и "
+                                  "передаёт их системному установщику Android. "
+                                  "Это разрешение позволит устанавливать и "
+                                  "обновлять университетские приложения без "
+                                  "препятствий.",
                                   style: typescaleTheme.bodyMedium.toTextStyle(
                                     color: colorTheme.onSurfaceVariant,
                                   ),
@@ -236,7 +238,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                                             size: 18.0,
                                             opticalSize: 20.0,
                                           ),
-                                          Text("Open Android Settings"),
+                                          Text("Открыть настройки Android"),
                                         ],
                                       ),
                                     ),
@@ -273,7 +275,9 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                                   tapTargetSize: .shrinkWrap,
                                 ),
                                 onPressed: onPrivacyPolicyPressed,
-                                child: const Text("Privacy policy"),
+                                child: const Text(
+                                  "Политика конфиденциальности",
+                                ),
                               ),
                             ),
                           ),
@@ -317,8 +321,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                         : widget.onNext,
                     child: Text(
                       isAndroid && !isGranted
-                          ? "Allow installation"
-                          : "Continue",
+                          ? "Разрешить установку"
+                          : "Продолжить",
                     ),
                   ),
                 ),
@@ -337,7 +341,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                         tapTargetSize: .shrinkWrap,
                       ),
                       onPressed: widget.onNext,
-                      child: const Text("Skip for now"),
+                      child: const Text("Пропустить"),
                     ),
                   ),
               ],
@@ -366,13 +370,13 @@ class const _NotificationPermissionCard({
             colorTheme.secondaryContainer,
             colorTheme.onSecondaryContainer,
             MaterialSymbols.check_circle_rounded,
-            "Notifications enabled",
+            "Уведомления включены",
           )
         : (
             colorTheme.surfaceContainerHigh,
             colorTheme.onSurfaceVariant,
             MaterialSymbols.notifications_rounded,
-            "Recommended",
+            "Рекомендуется",
           );
 
     return Surface(
@@ -417,7 +421,7 @@ class const _NotificationPermissionCard({
                     spacing: 4.0,
                     children: [
                       Text(
-                        "Download notifications",
+                        "Уведомления о скачивании",
                         style: typescaleTheme.titleMediumEmphasized.toTextStyle(
                           color: colorTheme.onSurface,
                         ),
@@ -460,8 +464,8 @@ class const _NotificationPermissionCard({
               ],
             ),
             Text(
-              "Shows live progress bars and completion alerts while "
-              "ITMO.Market downloads APK updates in the background.",
+              "Отображает прогресс и уведомления о завершении, пока "
+              "ITMO.Market скачивает обновления APK в фоне.",
               style: typescaleTheme.bodyMedium.toTextStyle(
                 color: colorTheme.onSurfaceVariant,
               ),
@@ -490,7 +494,7 @@ class const _NotificationPermissionCard({
                         size: 18.0,
                         opticalSize: 20.0,
                       ),
-                      Text("Allow notifications"),
+                      Text("Разрешить уведомления"),
                     ],
                   ),
                 ),

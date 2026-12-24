@@ -389,7 +389,7 @@ class const AppsSearchButton({super.key, required final VoidCallback onPressed})
         child: const Flex.horizontal(
           mainAxisSize: .min,
           spacing: 8.0,
-          children: [SearchSparkIcon(opticalSize: 20.0), Text("Search")],
+          children: [SearchSparkIcon(opticalSize: 20.0), Text("Поиск")],
         ),
       ),
     );
@@ -415,7 +415,7 @@ class const AppsBackButton({super.key, required final VoidCallback onPressed})
           color: .standard,
           tapTargetSize: .shrinkWrap,
         ),
-        tooltip: "Back",
+        tooltip: "Назад",
         onPressed: onPressed,
         icon: const ArrowBackIcon(),
       ),
@@ -453,7 +453,7 @@ class const AppsActionMenu({
             color: .standard,
             tapTargetSize: .shrinkWrap,
           ),
-          tooltip: "More options",
+          tooltip: "Ещё",
           onPressed: () {
             if (controller.isOpen) {
               controller.close();

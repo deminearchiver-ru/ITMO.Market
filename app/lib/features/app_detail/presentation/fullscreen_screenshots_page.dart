@@ -112,7 +112,7 @@ class _FullscreenScreenshotsPageState extends State<FullscreenScreenshotsPage> {
                                 children: [
                                   Text(
                                     uris.isEmpty
-                                        ? "Screenshots"
+                                        ? "Скриншоты"
                                         : "${_currentIndex + 1} / ${uris.length}",
                                     style: typescaleTheme.titleLarge
                                         .toTextStyle(
@@ -142,7 +142,7 @@ class _FullscreenScreenshotsPageState extends State<FullscreenScreenshotsPage> {
                       child: uris.isEmpty
                           ? Align.center(
                               child: Text(
-                                "No screenshots available.",
+                                "Скриншоты отсутствуют.",
                                 style: typescaleTheme.bodyMedium.toTextStyle(
                                   color: colorTheme.onSurfaceVariant,
                                 ),
@@ -292,7 +292,7 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
               color: colorTheme.onSurfaceVariant,
             ),
             Text(
-              "Couldn't load screenshot ${widget.index + 1}",
+              "Не удалось загрузить скриншот ${widget.index + 1}",
               style: typescaleTheme.bodyMedium.toTextStyle(
                 color: colorTheme.onSurfaceVariant,
               ),
@@ -311,7 +311,7 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
                   tapTargetSize: .shrinkWrap,
                 ),
                 onPressed: () => setState(() => _retryAttempt += 1),
-                child: const Text("Retry"),
+                child: const Text("Повторить"),
               ),
             ),
           ],
@@ -358,7 +358,7 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
                     color: .tonal,
                     tapTargetSize: .shrinkWrap,
                   ),
-                  tooltip: "Zoom out",
+                  tooltip: "Уменьшить",
                   onPressed: _scale > _minScale
                       ? () => _setScale(_scale - _zoomStep)
                       : null,
@@ -376,7 +376,7 @@ class _ZoomableScreenshotPageState extends State<_ZoomableScreenshotPage> {
                     color: .tonal,
                     tapTargetSize: .shrinkWrap,
                   ),
-                  tooltip: "Zoom in",
+                  tooltip: "Увеличить",
                   onPressed: _scale < _maxScale
                       ? () => _setScale(_scale + _zoomStep)
                       : null,

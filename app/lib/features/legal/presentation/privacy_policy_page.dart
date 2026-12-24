@@ -13,7 +13,7 @@ class const PrivacyPolicyPage({super.key}) extends StatelessWidget {
         slivers: [
           const SliverAppBar.mediumFlexible(
             leading: AppBarBackButton(),
-            title: Text("Privacy policy"),
+            title: Text("Политика конфиденциальности"),
           ),
           SliverPadding(
             padding: .fromLTRB(
@@ -37,25 +37,26 @@ class const PrivacyPolicyPage({super.key}) extends StatelessWidget {
                     spacing: 12.0,
                     children: [
                       Text(
-                        "ITMO.Market Privacy Notice",
+                        "Политика конфиденциальности ITMO.Market",
                         style: typescaleTheme.titleMediumEmphasized.toTextStyle(
                           color: colorTheme.onSurface,
                         ),
                       ),
                       Text(
-                        "ITMO.Market connects to the configured university app "
-                        "catalog backend to browse applications, download APK "
-                        "builds, and check installed package versions on your "
-                        "device.",
+                        "ITMO.Market подключается к настроенному серверу "
+                        "каталога приложений Университета ИТМО для просмотра "
+                        "приложений, скачивания APK-сборок и проверки версий "
+                        "установленных пакетов на вашем устройстве.",
                         style: typescaleTheme.bodyMedium.toTextStyle(
                           color: colorTheme.onSurfaceVariant,
                         ),
                       ),
                       Text(
-                        "Installed package queries and installation permissions "
-                        "are used strictly on-device via Android's "
-                        "PackageManager and PackageInstaller APIs. No personal "
-                        "data is collected or shared with third parties.",
+                        "Проверка установленных пакетов и разрешения на "
+                        "установку используются исключительно локально на "
+                        "устройстве через системные API Android "
+                        "(PackageManager и PackageInstaller). Персональные "
+                        "данные не собираются и не передаются третьим лицам.",
                         style: typescaleTheme.bodyMedium.toTextStyle(
                           color: colorTheme.onSurfaceVariant,
                         ),

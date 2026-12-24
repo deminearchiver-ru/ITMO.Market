@@ -127,15 +127,15 @@ class _OnboardingWelcomeStepState extends State<OnboardingWelcomeStep> {
                 spacing: 12.0,
                 children: [
                   Text(
-                    "Welcome to ITMO.Market",
+                    "Добро пожаловать в ITMO.Market",
                     style: typescaleTheme.headlineMediumEmphasized.toTextStyle(
                       color: colorTheme.onSurface,
                     ),
                     textAlign: .center,
                   ),
                   Text(
-                    "Discover, install, and update ITMO University "
-                    "Android applications in one place.",
+                    "Находите, устанавливайте и обновляйте Android-приложения "
+                    "Университета ИТМО в одном месте.",
                     style: typescaleTheme.bodyLarge.toTextStyle(
                       color: colorTheme.onSurfaceVariant,
                     ),
@@ -159,7 +159,7 @@ class _OnboardingWelcomeStepState extends State<OnboardingWelcomeStep> {
                           opticalSize: 32.0,
                           size: 32.0,
                         ),
-                        tooltip: "Next",
+                        tooltip: "Далее",
                       ),
                     ),
                   ),

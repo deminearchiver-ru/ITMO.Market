@@ -8,27 +8,27 @@ const List<AppInfo> _skeletonSearchApps = [
   AppInfo(
     id: "search-skeleton-0",
     name: "my.itmo",
-    shortDescription: "Official ITMO University student companion app.",
+    shortDescription: "Официальное приложение для студентов Университета ИТМО.",
     fullDescription: "",
     ageRating: 0,
     categoryId: "skeleton-cat",
-    developer: "ITMO University",
+    developer: "Университет ИТМО",
     packageName: "ru.itmo.skeleton0",
   ),
   AppInfo(
     id: "search-skeleton-1",
-    name: "ITMO.Map Navigator",
-    shortDescription: "Indoor campus map and classroom finder.",
+    name: "Навигатор ITMO.Map",
+    shortDescription: "Карта кампусов и поиск аудиторий.",
     fullDescription: "",
     ageRating: 0,
     categoryId: "skeleton-cat",
-    developer: "ITMO University",
+    developer: "Университет ИТМО",
     packageName: "ru.itmo.skeleton1",
   ),
   AppInfo(
     id: "search-skeleton-2",
-    name: "Schedule Planner",
-    shortDescription: "Class timetable and exam notifications.",
+    name: "Расписание",
+    shortDescription: "Расписание занятий и уведомления об экзаменах.",
     fullDescription: "",
     ageRating: 6,
     categoryId: "skeleton-cat",
@@ -37,12 +37,12 @@ const List<AppInfo> _skeletonSearchApps = [
   ),
   AppInfo(
     id: "search-skeleton-3",
-    name: "ITMO Library",
-    shortDescription: "Search and reserve books across campus libraries.",
+    name: "Библиотека ИТМО",
+    shortDescription: "Поиск и бронирование книг в библиотеках университета.",
     fullDescription: "",
     ageRating: 0,
     categoryId: "skeleton-cat",
-    developer: "ITMO University",
+    developer: "Университет ИТМО",
     packageName: "ru.itmo.skeleton3",
   ),
 ];
@@ -106,7 +106,7 @@ class const SearchBarHeader({
                     color: .standard,
                     tapTargetSize: .shrinkWrap,
                   ),
-                  tooltip: "Back",
+                  tooltip: "Назад",
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(MaterialSymbols.chevron_backward_rounded),
                 ),
@@ -161,7 +161,7 @@ class const SearchBarHeader({
                             color: .standard,
                             tapTargetSize: .shrinkWrap,
                           ),
-                          tooltip: "Clear search",
+                          tooltip: "Очистить поиск",
                           onPressed: onClear,
                           icon: const Icon(MaterialSymbols.clear_rounded),
                         ),
@@ -243,7 +243,7 @@ class const RecentSearchesView({
               children: [
                 Flexible.tight(
                   child: Text(
-                    "Recent searches",
+                    "Недавние запросы",
                     style: typescaleTheme.titleSmall.toTextStyle(
                       color: colorTheme.onSurfaceVariant,
                     ),
@@ -263,7 +263,7 @@ class const RecentSearchesView({
                       tapTargetSize: .shrinkWrap,
                     ),
                     onPressed: onClearAll,
-                    child: const Text("Clear all"),
+                    child: const Text("Очистить все"),
                   ),
                 ),
               ],
@@ -311,7 +311,7 @@ class const RecentSearchesView({
                           size: .extraSmall,
                           tapTargetSize: .shrinkWrap,
                         ),
-                        tooltip: "Remove recent search",
+                        tooltip: "Удалить запрос",
                         onPressed: () => onRemoveQuery(recentQuery),
                         icon: const CloseIcon(),
                       ),
@@ -358,16 +358,16 @@ class const SearchResultListItem({
     final (subtitleText, subtitleColor) = switch (status) {
       AppDownloading(:final progress) => (
         progress != null
-            ? "${isUpdating ? "Updating" : "Downloading"} · ${(progress * 100).round()}%"
-            : (isUpdating ? "Updating..." : "Downloading..."),
+            ? "${isUpdating ? "Обновление" : "Скачивание"} · ${(progress * 100).round()}%"
+            : (isUpdating ? "Обновление..." : "Скачивание..."),
         colorTheme.primary,
       ),
       AppDownloaded() || AppInstalling() => (
-        isUpdating ? "Updating..." : "Installing...",
+        isUpdating ? "Обновление..." : "Установка...",
         colorTheme.primary,
       ),
-      AppUninstalling() => ("Uninstalling...", colorTheme.onSurfaceVariant),
-      AppInstallFailed() => ("Installation failed", colorTheme.error),
+      AppUninstalling() => ("Удаление...", colorTheme.onSurfaceVariant),
+      AppInstallFailed() => ("Ошибка установки", colorTheme.error),
       AppNotInstalled() ||
       AppInstalled() => (app.shortDescription, colorTheme.onSurfaceVariant),
     };
@@ -472,7 +472,7 @@ class const SearchResultListItem({
                     width: .narrow,
                     tapTargetSize: .shrinkWrap,
                   ),
-                  tooltip: "Open",
+                  tooltip: "Открыть",
                   onPressed: () => context.read<AppInstallBloc>().add(
                     AppInstallOpenRequested(
                       packageName: app.packageName,
@@ -541,7 +541,7 @@ class const SearchSkeletonView({super.key}) extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(height: 2.0),
               itemBuilder: (context, index) => SearchResultListItem(
                 app: _skeletonSearchApps[index],
-                categoryName: "Education",
+                categoryName: "Образование",
                 isFirst: index == 0,
                 isLast: index == _skeletonSearchApps.length - 1,
                 interactive: false,
@@ -593,14 +593,14 @@ class const SearchErrorStateView({
               ),
             ),
             Text(
-              "Failed to load data",
+              "Не удалось загрузить данные",
               style: typescaleTheme.titleMedium.toTextStyle(
                 color: colorTheme.onSurface,
               ),
               textAlign: .center,
             ),
             Text(
-              message ?? "Something went wrong. Please try again.",
+              message ?? "Что-то пошло не так. Попробуйте снова.",
               style: typescaleTheme.bodyMedium.toTextStyle(
                 color: colorTheme.onSurfaceVariant,
               ),
@@ -621,7 +621,7 @@ class const SearchErrorStateView({
                   tapTargetSize: .shrinkWrap,
                 ),
                 onPressed: onRetry,
-                child: const Text("Retry"),
+                child: const Text("Повторить"),
               ),
             ),
           ],
@@ -663,7 +663,7 @@ class const SearchPaginationFooter({
               ),
             ),
             Text(
-              "Loading more apps...",
+              "Загрузка приложений...",
               style: typescaleTheme.bodyMedium.toTextStyle(
                 color: colorTheme.onSurfaceVariant,
               ),
@@ -693,7 +693,7 @@ class const SearchPaginationFooter({
                 ),
                 Flexible.tight(
                   child: Text(
-                    errorMessage ?? "Couldn't load more apps.",
+                    errorMessage ?? "Не удалось загрузить больше приложений.",
                     style: typescaleTheme.bodyMedium.toTextStyle(
                       color: colorTheme.onErrorContainer,
                     ),
@@ -715,7 +715,7 @@ class const SearchPaginationFooter({
                       tapTargetSize: .shrinkWrap,
                     ),
                     onPressed: onLoadMore,
-                    child: const Text("Retry"),
+                    child: const Text("Повторить"),
                   ),
                 ),
               ],
@@ -744,7 +744,7 @@ class const SearchPaginationFooter({
               tapTargetSize: .shrinkWrap,
             ),
             onPressed: onLoadMore,
-            child: const Text("Load more"),
+            child: const Text("Загрузить ещё"),
           ),
         ),
       ),
