@@ -1,0 +1,22 @@
+library;
+
+export 'src/android_package_installer.dart';
+export 'src/android_package_installer_manager_android.dart';
+export 'src/android_package_installer_manager_default.dart';
+export 'src/android_package_installer_manager_platform.dart';
+export 'src/android_package_manager.dart';
+export 'src/models/activity_info.dart';
+export 'src/models/application_info.dart';
+export 'src/models/component_name.dart';
+export 'src/models/enums.dart';
+export 'src/models/exceptions.dart';
+export 'src/models/extra_info.dart';
+export 'src/models/feature_info.dart';
+export 'src/models/flags.dart';
+export 'src/models/installer_models.dart';
+export 'src/models/instrumentation_info.dart';
+export 'src/models/package_info.dart';
+export 'src/models/permission_info.dart';
+export 'src/models/provider_info.dart';
+export 'src/models/service_info.dart';
+export 'src/models/signing_info.dart';

@@ -1,0 +1,4 @@
+-keep class ru.deminearchiver.itmo_market.android_package_installer_manager.AndroidPackagePlugin { *; }
+-keep interface ru.deminearchiver.itmo_market.android_package_installer_manager.InstallResultCallback { *; }
+-keep interface ru.deminearchiver.itmo_market.android_package_installer_manager.ChecksumsCallback { *; }
+-keep class ru.deminearchiver.itmo_market.android_package_installer_manager.InstallResultReceiver { *; }

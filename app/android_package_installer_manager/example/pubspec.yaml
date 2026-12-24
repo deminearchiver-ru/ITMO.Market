@@ -1,0 +1,24 @@
+name: android_package_installer_manager_example
+description: Example app demonstrating the android_package_installer_manager plugin.
+publish_to: none
+version: 1.0.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  android_package_installer_manager:
+    path: ../
+
+dev_dependencies:
+  deminearchiver_lints: ^3.1.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

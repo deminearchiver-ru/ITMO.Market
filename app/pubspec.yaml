@@ -12,6 +12,7 @@ environment:
 workspace:
   - toast
   - ackpine_android
+  - android_package_installer_manager
 
 dependencies:
   # SDK dependencies
@@ -21,6 +22,8 @@ dependencies:
   # Workspace dependencies
   ackpine_android:
     path: ackpine_android
+  android_package_installer_manager:
+    path: android_package_installer_manager
   toast:
     path: toast
 
