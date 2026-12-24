@@ -38,6 +38,7 @@ dependencies:
       path: packages/framework/material
 
   # Hosted dependencies
+  background_downloader: ^9.8.1
   bloc_concurrency: ^0.3.2
   bloc: ^9.2.3
   dynamic_color_ffi: 2.0.0-dev.2
@@ -50,10 +51,10 @@ dependencies:
   material_ui: ^1.14.0
   meta: ^1.19.0
   motor: ^2.0.0
+  shared_preferences: ^2.5.6
   skeletonizer: ^3.0.0
   stream_transform: ^2.1.2
   touch_targets: ^0.5.0
-  background_downloader: ^9.8.1
 
 dev_dependencies:
   # SDK dependencies
