@@ -128,9 +128,9 @@ abstract class RenderSliverPersistentHeader extends RenderSliver
 
   @override
   void detach() {
+    super.detach();
     _minExtentPrototype?.detach();
     _maxExtentPrototype?.detach();
-    super.detach();
   }
 
   @override
