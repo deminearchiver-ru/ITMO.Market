@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:app/features/onboarding/presentation/onboarding_page.dart';
+import 'package:app/features/settings/presentation/settings_page.dart';
 import 'package:app/flutter.dart';
 import 'package:dynamic_color_ffi/dynamic_color.dart' as dynamic_color;
 import 'package:flutter/gestures.dart';
@@ -42,7 +43,7 @@ class _VendingAppState extends State<VendingApp> {
 
     // Navigation
     builder: _buildNavigatorWrapper,
-    home: const OnboardingPage(),
+    home: const SettingsPage(),
   );
 
   @override
@@ -73,7 +74,7 @@ class _VendingThemeState extends State<VendingTheme> {
 
   Widget _buildColorTheme(BuildContext context, Widget child) {
     final brightness =
-        Brightness.dark ?? MediaQuery.platformBrightnessOf(context);
+        Brightness.light ?? MediaQuery.platformBrightnessOf(context);
     final highContrast = MediaQuery.highContrastOf(context);
     final contrastLevel = highContrast ? 1.0 : 0.0;
 
