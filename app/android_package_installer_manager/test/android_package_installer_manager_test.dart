@@ -14,7 +14,12 @@ class _FakePlatform extends AndroidPackageInstallerManagerPlatform
     with MockPlatformInterfaceMixin {
   List<String>? lastInstallPaths;
   InstallOptions? lastInstallOptions;
+  String? lastUninstalledPackage;
   PackageInstallerStatus nextInstallStatus = .success;
+  PackageInstallerStatus nextUninstallStatus = .success;
+  String cacheDirectoryPath = "/data/user/0/ru.liskov.vending/cache";
+  List<String> supportedAbis = const ["arm64-v8a", "armeabi-v7a"];
+  bool nextOpenSettingsResult = true;
 
   String? lastPackageName;
   PackageInfoFlags? lastPackageFlags;
@@ -39,6 +44,21 @@ class _FakePlatform extends AndroidPackageInstallerManagerPlatform
     lastInstallOptions = options;
     return nextInstallStatus;
   }
+
+  @override
+  Future<PackageInstallerStatus> uninstallPackage(String packageName) async {
+    lastUninstalledPackage = packageName;
+    return nextUninstallStatus;
+  }
+
+  @override
+  String getCacheDirectoryPath() => cacheDirectoryPath;
+
+  @override
+  List<String> getSupportedAbis() => supportedAbis;
+
+  @override
+  bool openInstallUnknownAppsSettings() => nextOpenSettingsResult;
 
   @override
   PackageInfo? getPackageInfo({
@@ -136,6 +156,13 @@ void main() {
       final wlFlags = WhitelistFlags(const {.installer});
 
       expect(() => platform.installApks(["/a.apk"]), throwsUnimplementedError);
+      expect(
+        () => platform.uninstallPackage("com.example"),
+        throwsUnimplementedError,
+      );
+      expect(platform.getCacheDirectoryPath, throwsUnimplementedError);
+      expect(platform.getSupportedAbis, throwsUnimplementedError);
+      expect(platform.openInstallUnknownAppsSettings, throwsUnimplementedError);
       expect(
         () => platform.getPackageInfo(packageName: "com.example"),
         throwsUnimplementedError,
@@ -496,6 +523,23 @@ void main() {
         expect(status, PackageInstallerStatus.failureAborted);
         expect(fake.lastInstallPaths, ["/base.apk", "/split_arm64.apk"]);
         expect(fake.lastInstallOptions, customOptions);
+
+        expect(
+          await AndroidPackageInstaller.instance.uninstallPackage(
+            packageName: "   ",
+          ),
+          PackageInstallerStatus.failureInvalid,
+        );
+        expect(fake.lastUninstalledPackage, isNull);
+
+        fake.nextUninstallStatus = .success;
+        expect(
+          await AndroidPackageInstaller.instance.uninstallPackage(
+            packageName: " com.example.split ",
+          ),
+          PackageInstallerStatus.success,
+        );
+        expect(fake.lastUninstalledPackage, "com.example.split");
       },
     );
 
@@ -590,6 +634,12 @@ void main() {
       expect(fake.lastPackageFlags?.flags, 0x00001000);
 
       expect(pm.canRequestPackageInstalls(), isTrue);
+      expect(
+        pm.getCacheDirectoryPath(),
+        "/data/user/0/ru.liskov.vending/cache",
+      );
+      expect(pm.getSupportedAbis(), const ["arm64-v8a", "armeabi-v7a"]);
+      expect(pm.openInstallUnknownAppsSettings(), isTrue);
       expect(pm.openApp("ru.liskov.vending"), isTrue);
       expect(fake.lastOpenedPackage, "ru.liskov.vending");
       expect(pm.launchLeanback("ru.liskov.vending"), isTrue);

@@ -183,6 +183,19 @@ final class AndroidPackageManager {
   /// Whether the calling app is permitted to request package installations.
   bool canRequestPackageInstalls() => _platform.canRequestPackageInstalls();
 
+  /// Returns the app's writable private Android cache directory path
+  /// (`Context.getCacheDir().getAbsolutePath()`).
+  String getCacheDirectoryPath() => _platform.getCacheDirectoryPath();
+
+  /// Returns the device's supported ABIs in preference order
+  /// (`Build.SUPPORTED_ABIS`).
+  List<String> getSupportedAbis() => _platform.getSupportedAbis();
+
+  /// Opens Android's system Settings screen to grant "Install unknown apps"
+  /// permission for this application.
+  bool openInstallUnknownAppsSettings() =>
+      _platform.openInstallUnknownAppsSettings();
+
   /// Whether [sourcePackageName] can query [targetPackageName] (Android 13+ /
   /// API 33+, returns `false` on older APIs).
   bool canPackageQuery({

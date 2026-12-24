@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.util.Base64
@@ -29,6 +30,33 @@ internal object PackageManagerFacade {
 
     private fun encodeTriState(value: Boolean): Int =
         if (value) TRI_STATE_TRUE else TRI_STATE_FALSE
+
+    // --- Device environment & settings helpers ---
+
+    fun getCacheDirectoryPath(context: Context): String =
+        appContext(context).cacheDir.absolutePath
+
+    fun getSupportedAbis(): Array<String> = Build.SUPPORTED_ABIS ?: emptyArray()
+
+    fun openInstallUnknownAppsSettings(context: Context): Boolean {
+        val app = appContext(context)
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${app.packageName}"),
+            )
+        } else {
+            Intent(Settings.ACTION_SECURITY_SETTINGS)
+        }.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return try {
+            app.startActivity(intent)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
 
     // --- Package & Application queries ---
 

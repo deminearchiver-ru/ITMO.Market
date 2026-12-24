@@ -18,10 +18,11 @@ internal object PackageInstallerCoordinator {
     private const val BUFFER_SIZE_BYTES = 64 * 1024
     private const val ACTION_INSTALL_RESULT =
         "ru.deminearchiver.itmo_market.android_package_installer_manager.ACTION_INSTALL_RESULT"
-    private const val EXTRA_PLUGIN_SESSION_ID =
-        "ru.deminearchiver.itmo_market.android_package_installer_manager.EXTRA_SESSION_ID"
+    private const val EXTRA_PLUGIN_REQUEST_ID =
+        "ru.deminearchiver.itmo_market.android_package_installer_manager.EXTRA_REQUEST_ID"
 
     private val threadCounter = AtomicInteger(1)
+    private val nextRequestId = AtomicInteger(1)
     private val ioExecutor: ExecutorService = Executors.newCachedThreadPool { runnable ->
         Thread(runnable, "pkg-installer-io-${threadCounter.getAndIncrement()}").apply {
             isDaemon = true
@@ -69,6 +70,43 @@ internal object PackageInstallerCoordinator {
         }
     }
 
+    fun uninstallPackage(
+        context: Context,
+        packageName: String,
+        callback: InstallResultCallback,
+    ) {
+        val trimmed = packageName.trim()
+        if (trimmed.isEmpty()) {
+            callback.onResult(
+                PackageInstaller.STATUS_FAILURE_INVALID,
+                "Package name must not be empty.",
+            )
+            return
+        }
+
+        val appContext = context.applicationContext ?: context
+        ioExecutor.execute {
+            val requestId = nextRequestId.getAndIncrement()
+            try {
+                val pendingIntent = createResultPendingIntent(appContext, requestId)
+                // Register before uninstall() so an immediate broadcast cannot race the map insert.
+                pendingCallbacks[requestId] = callback
+                appContext.packageManager.packageInstaller.uninstall(
+                    trimmed,
+                    pendingIntent.intentSender,
+                )
+            } catch (t: Throwable) {
+                pendingCallbacks.remove(requestId)
+                val statusCode = when (t) {
+                    is SecurityException -> PackageInstaller.STATUS_FAILURE_BLOCKED
+                    is IllegalArgumentException -> PackageInstaller.STATUS_FAILURE_INVALID
+                    else -> STATUS_UNKNOWN
+                }
+                callback.onResult(statusCode, t.message ?: t::class.java.name)
+            }
+        }
+    }
+
     private fun runInstallSession(
         appContext: Context,
         apkPaths: Array<String>,
@@ -82,6 +120,7 @@ internal object PackageInstallerCoordinator {
         callback: InstallResultCallback,
     ) {
         val packageInstaller = appContext.packageManager.packageInstaller
+        val requestId = nextRequestId.getAndIncrement()
         var sessionId = -1
         var session: PackageInstaller.Session? = null
         var committed = false
@@ -112,39 +151,21 @@ internal object PackageInstallerCoordinator {
                 writeApkToSession(session, file, index)
             }
 
-            val explicitIntent = Intent(appContext, InstallResultReceiver::class.java).apply {
-                action = ACTION_INSTALL_RESULT
-                putExtra(EXTRA_PLUGIN_SESSION_ID, sessionId)
-            }
-
-            val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            } else {
-                PendingIntent.FLAG_UPDATE_CURRENT
-            }
-
-            val pendingIntent = PendingIntent.getBroadcast(
-                appContext,
-                sessionId,
-                explicitIntent,
-                pendingIntentFlags,
-            )
+            val pendingIntent = createResultPendingIntent(appContext, requestId)
 
             // Register before commit() so an immediate broadcast cannot race the map insert.
-            pendingCallbacks[sessionId] = callback
+            pendingCallbacks[requestId] = callback
             session.commit(pendingIntent.intentSender)
             committed = true
         } catch (t: Throwable) {
-            if (sessionId >= 0) {
-                pendingCallbacks.remove(sessionId)
-            }
+            pendingCallbacks.remove(requestId)
             if (!committed && sessionId >= 0) {
                 runCatching { packageInstaller.abandonSession(sessionId) }
             }
-            val statusCode = if (t is IllegalArgumentException) {
-                PackageInstaller.STATUS_FAILURE_INVALID
-            } else {
-                STATUS_UNKNOWN
+            val statusCode = when (t) {
+                is SecurityException -> PackageInstaller.STATUS_FAILURE_BLOCKED
+                is IllegalArgumentException -> PackageInstaller.STATUS_FAILURE_INVALID
+                else -> STATUS_UNKNOWN
             }
             callback.onResult(statusCode, t.message ?: t::class.java.name)
         } finally {
@@ -152,15 +173,31 @@ internal object PackageInstallerCoordinator {
         }
     }
 
+    private fun createResultPendingIntent(appContext: Context, requestId: Int): PendingIntent {
+        val explicitIntent = Intent(appContext, InstallResultReceiver::class.java).apply {
+            action = ACTION_INSTALL_RESULT
+            putExtra(EXTRA_PLUGIN_REQUEST_ID, requestId)
+        }
+        val pendingIntentFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+        } else {
+            PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        return PendingIntent.getBroadcast(
+            appContext,
+            requestId,
+            explicitIntent,
+            pendingIntentFlags,
+        )
+    }
+
     fun handleInstallResult(appContext: Context, intent: Intent) {
         if (intent.action != ACTION_INSTALL_RESULT) {
             return
         }
 
-        val sessionId = intent.getIntExtra(
-            PackageInstaller.EXTRA_SESSION_ID,
-            intent.getIntExtra(EXTRA_PLUGIN_SESSION_ID, -1),
-        )
+        val requestId = intent.getIntExtra(EXTRA_PLUGIN_REQUEST_ID, -1)
+        val sessionId = intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, STATUS_UNKNOWN)
         val statusMessage = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
 
@@ -168,7 +205,7 @@ internal object PackageInstallerCoordinator {
             val confirmIntent = extractConfirmIntent(intent)
             if (confirmIntent == null) {
                 abandonQuietly(appContext, sessionId)
-                pendingCallbacks.remove(sessionId)?.onResult(
+                pendingCallbacks.remove(requestId)?.onResult(
                     PackageInstaller.STATUS_FAILURE,
                     "Missing confirmation intent for pending user action.",
                 )
@@ -180,7 +217,7 @@ internal object PackageInstallerCoordinator {
                 appContext.startActivity(confirmIntent)
             } catch (t: Throwable) {
                 abandonQuietly(appContext, sessionId)
-                pendingCallbacks.remove(sessionId)?.onResult(
+                pendingCallbacks.remove(requestId)?.onResult(
                     PackageInstaller.STATUS_FAILURE,
                     t.message ?: t::class.java.name,
                 )
@@ -188,7 +225,7 @@ internal object PackageInstallerCoordinator {
             return
         }
 
-        pendingCallbacks.remove(sessionId)?.onResult(status, statusMessage)
+        pendingCallbacks.remove(requestId)?.onResult(status, statusMessage)
     }
 
     private fun buildSessionParams(

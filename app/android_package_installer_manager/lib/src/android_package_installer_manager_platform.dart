@@ -60,6 +60,34 @@ abstract class AndroidPackageInstallerManagerPlatform
     throw UnimplementedError("installApks() has not been implemented.");
   }
 
+  /// Uninstalls the package identified by [packageName] using Android's
+  /// `PackageInstaller.uninstall` API.
+  Future<PackageInstallerStatus> uninstallPackage(String packageName) {
+    throw UnimplementedError("uninstallPackage() has not been implemented.");
+  }
+
+  /// Returns the application's writable private cache directory path on Android
+  /// (`Context.getCacheDir().getAbsolutePath()`).
+  String getCacheDirectoryPath() {
+    throw UnimplementedError(
+      "getCacheDirectoryPath() has not been implemented.",
+    );
+  }
+
+  /// Returns the device's supported ABIs in preference order
+  /// (`Build.SUPPORTED_ABIS`).
+  List<String> getSupportedAbis() {
+    throw UnimplementedError("getSupportedAbis() has not been implemented.");
+  }
+
+  /// Opens Android's system Settings screen allowing the user to grant
+  /// "Install unknown apps" permission to this application.
+  bool openInstallUnknownAppsSettings() {
+    throw UnimplementedError(
+      "openInstallUnknownAppsSettings() has not been implemented.",
+    );
+  }
+
   // --- PackageManager: Package & Application queries ---
 
   PackageInfo? getPackageInfo({

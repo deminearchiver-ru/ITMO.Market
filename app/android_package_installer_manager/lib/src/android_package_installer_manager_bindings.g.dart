@@ -129,6 +129,156 @@ extension type AndroidPackagePlugin._(jni$_.JObject _$this)
     ).check();
   }
 
+  static final _id_uninstallPackage = _class.staticMethodId(
+    r'uninstallPackage',
+    r'(Landroid/content/Context;Ljava/lang/String;Lru/deminearchiver/itmo_market/android_package_installer_manager/InstallResultCallback;)V',
+  );
+
+  static final _uninstallPackage =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JThrowablePtr Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<
+                  (
+                    jni$_.Pointer<jni$_.Void>,
+                    jni$_.Pointer<jni$_.Void>,
+                    jni$_.Pointer<jni$_.Void>,
+                  )
+                >,
+              )
+            >
+          >('globalEnv_CallStaticVoidMethod')
+          .asFunction<
+            jni$_.JThrowablePtr Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun uninstallPackage(context: android.content.Context, packageName: kotlin.String, callback: ru.deminearchiver.itmo_market.android_package_installer_manager.InstallResultCallback): kotlin.Unit`
+  static void uninstallPackage(
+    jni$_.JObject context,
+    jni$_.JString string,
+    InstallResultCallback installResultCallback,
+  ) {
+    final _$$classRef = _class.reference;
+    final _$context = context.reference;
+    final _$string = string.reference;
+    final _$installResultCallback = installResultCallback.reference;
+    _uninstallPackage(
+      _$$classRef.pointer,
+      _id_uninstallPackage.pointer,
+      _$context.pointer,
+      _$string.pointer,
+      _$installResultCallback.pointer,
+    ).check();
+  }
+
+  static final _id_getCacheDirectoryPath = _class.staticMethodId(
+    r'getCacheDirectoryPath',
+    r'(Landroid/content/Context;)Ljava/lang/String;',
+  );
+
+  static final _getCacheDirectoryPath =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallStaticObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun getCacheDirectoryPath(context: android.content.Context): kotlin.String`
+  /// The returned object must be released after use, by calling the [release] method.
+  static jni$_.JString getCacheDirectoryPath(jni$_.JObject context) {
+    final _$$classRef = _class.reference;
+    final _$context = context.reference;
+    return _getCacheDirectoryPath(
+      _$$classRef.pointer,
+      _id_getCacheDirectoryPath.pointer,
+      _$context.pointer,
+    ).object<jni$_.JString>();
+  }
+
+  static final _id_get$supportedAbis = _class.staticMethodId(
+    r'getSupportedAbis',
+    r'()[Ljava/lang/String;',
+  );
+
+  static final _get$supportedAbis =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+              )
+            >
+          >('globalEnv_CallStaticObjectMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+            )
+          >();
+
+  /// from: `public fun getSupportedAbis(): kotlin.Array<kotlin.String>`
+  /// The returned object must be released after use, by calling the [release] method.
+  static jni$_.JArray<jni$_.JString> get supportedAbis {
+    final _$$classRef = _class.reference;
+    return _get$supportedAbis(
+      _$$classRef.pointer,
+      _id_get$supportedAbis.pointer,
+    ).object<jni$_.JArray<jni$_.JString>>();
+  }
+
+  static final _id_openInstallUnknownAppsSettings = _class.staticMethodId(
+    r'openInstallUnknownAppsSettings',
+    r'(Landroid/content/Context;)Z',
+  );
+
+  static final _openInstallUnknownAppsSettings =
+      jni$_.ProtectedJniExtensions.lookup<
+            jni$_.NativeFunction<
+              jni$_.JniResult Function(
+                jni$_.Pointer<jni$_.Void>,
+                jni$_.JMethodIDPtr,
+                jni$_.VarArgs<(jni$_.Pointer<jni$_.Void>,)>,
+              )
+            >
+          >('globalEnv_CallStaticBooleanMethod')
+          .asFunction<
+            jni$_.JniResult Function(
+              jni$_.Pointer<jni$_.Void>,
+              jni$_.JMethodIDPtr,
+              jni$_.Pointer<jni$_.Void>,
+            )
+          >();
+
+  /// from: `public fun openInstallUnknownAppsSettings(context: android.content.Context): kotlin.Boolean`
+  static core$_.bool openInstallUnknownAppsSettings(jni$_.JObject context) {
+    final _$$classRef = _class.reference;
+    final _$context = context.reference;
+    return _openInstallUnknownAppsSettings(
+      _$$classRef.pointer,
+      _id_openInstallUnknownAppsSettings.pointer,
+      _$context.pointer,
+    ).boolean;
+  }
+
   static final _id_getPackageInfoJson = _class.staticMethodId(
     r'getPackageInfoJson',
     r'(Landroid/content/Context;Ljava/lang/String;J)Ljava/lang/String;',

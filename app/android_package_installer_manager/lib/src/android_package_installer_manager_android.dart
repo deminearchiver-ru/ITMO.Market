@@ -92,6 +92,72 @@ class AndroidPackageInstallerManagerAndroid
     return completer.future;
   }
 
+  @override
+  Future<PackageInstallerStatus> uninstallPackage(String packageName) {
+    final trimmed = packageName.trim();
+    if (trimmed.isEmpty) {
+      return Future.value(.failureInvalid);
+    }
+    final completer = Completer<PackageInstallerStatus>();
+    try {
+      _runJni(() {
+        using((arena) {
+          final context = androidApplicationContext..releasedBy(arena);
+          final jPackageName = trimmed.toJString()..releasedBy(arena);
+          final callback = bindings.InstallResultCallback.implement(
+            bindings.$InstallResultCallback(
+              onResult: (statusCode, jMessage) {
+                jMessage?.release();
+                if (!completer.isCompleted) {
+                  completer.complete(
+                    PackageInstallerStatus.fromCode(statusCode),
+                  );
+                }
+              },
+              onResult$async: true,
+            ),
+          )..releasedBy(arena);
+          bindings.AndroidPackagePlugin.uninstallPackage(
+            context,
+            jPackageName,
+            callback,
+          );
+        });
+      });
+    } on Object catch (e, st) {
+      if (!completer.isCompleted) {
+        completer.completeError(e, st);
+      }
+    }
+    return completer.future;
+  }
+
+  @override
+  String getCacheDirectoryPath() => _runJni(
+    () => using((arena) {
+      final context = androidApplicationContext..releasedBy(arena);
+      final jPath = bindings.AndroidPackagePlugin.getCacheDirectoryPath(
+        context,
+      );
+      return jPath.toDartString(releaseOriginal: true);
+    }),
+  );
+
+  @override
+  List<String> getSupportedAbis() => _runJni(
+    () => _fromJStringArray(bindings.AndroidPackagePlugin.supportedAbis),
+  );
+
+  @override
+  bool openInstallUnknownAppsSettings() => _runJni(
+    () => using((arena) {
+      final context = androidApplicationContext..releasedBy(arena);
+      return bindings.AndroidPackagePlugin.openInstallUnknownAppsSettings(
+        context,
+      );
+    }),
+  );
+
   // --- PackageManager: Package & Application queries ---
 
   @override

@@ -18,6 +18,11 @@ const _allowedClasses = <String>{
 const _allowedMethods = <String>{
   // PackageInstaller
   "installApks",
+  "uninstallPackage",
+  // Device environment & settings
+  "getCacheDirectoryPath",
+  "getSupportedAbis",
+  "openInstallUnknownAppsSettings",
   // PackageManager: queries
   "getPackageInfoJson",
   "getPackageArchiveInfoJson",

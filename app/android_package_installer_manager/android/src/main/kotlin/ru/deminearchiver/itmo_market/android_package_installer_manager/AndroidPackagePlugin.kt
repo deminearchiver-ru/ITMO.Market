@@ -64,6 +64,31 @@ object AndroidPackagePlugin {
         )
     }
 
+    @JvmStatic
+    fun uninstallPackage(
+        context: Context,
+        packageName: String,
+        callback: InstallResultCallback,
+    ) {
+        PackageInstallerCoordinator.uninstallPackage(
+            context = context,
+            packageName = packageName,
+            callback = callback,
+        )
+    }
+
+    @JvmStatic
+    fun getCacheDirectoryPath(context: Context): String =
+        PackageManagerFacade.getCacheDirectoryPath(context)
+
+    @JvmStatic
+    fun getSupportedAbis(): Array<String> =
+        PackageManagerFacade.getSupportedAbis()
+
+    @JvmStatic
+    fun openInstallUnknownAppsSettings(context: Context): Boolean =
+        PackageManagerFacade.openInstallUnknownAppsSettings(context)
+
     // --- PackageManager: Package & Application queries ---
 
     @JvmStatic

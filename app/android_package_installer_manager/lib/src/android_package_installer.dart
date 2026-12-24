@@ -47,4 +47,19 @@ final class AndroidPackageInstaller {
     }
     return _platform.installApks(normalized, options: options);
   }
+
+  /// Uninstalls the package identified by [packageName] using Android's
+  /// `PackageInstaller.uninstall` API.
+  ///
+  /// Requires `android.permission.REQUEST_DELETE_PACKAGES` on Android 9+
+  /// (API 28+).
+  Future<PackageInstallerStatus> uninstallPackage({
+    required String packageName,
+  }) {
+    final trimmed = packageName.trim();
+    if (trimmed.isEmpty) {
+      return Future.value(.failureInvalid);
+    }
+    return _platform.uninstallPackage(trimmed);
+  }
 }
