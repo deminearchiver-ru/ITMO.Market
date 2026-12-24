@@ -114,6 +114,7 @@ export 'src/theme/legacy.dart';
 export 'src/theme/typography.dart';
 
 // Widgets
+export 'src/app_bar_row_layout.dart';
 export 'src/app_bar_with_search.dart';
 export 'src/expandable.dart';
 export 'src/predictive_back_gesture_detector.dart';
