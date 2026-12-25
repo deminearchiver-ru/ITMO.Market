@@ -1,15 +1,17 @@
-"""Temporary script to seed ITMO.Market backend with fake English ITMO apps and verify it."""
+"""Temporary script to seed ITMO.Market backend with real + fake Russian ITMO apps and verify it."""
 
+import hashlib
 import logging
 import shutil
 import struct
 import zlib
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import UUID
 
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
+from sqlalchemy import func, or_, select, text
 
 from src.configs import APPS_DIR
 from src.database import SessionLocal, init_db
@@ -19,6 +21,8 @@ from src.models import App, AppBuild, Category
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
+
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 
 
 @dataclass(frozen=True)
@@ -30,7 +34,33 @@ class BuildSeed:
 
 
 @dataclass(frozen=True)
-class AppSeed:
+class RealBuildSeed:
+  id: UUID
+  version_name: str
+  version_code: int
+  architecture: str
+  filename: str
+  size: int
+  created_at: datetime
+
+
+@dataclass(frozen=True)
+class RealAppSeed:
+  id: UUID
+  name: str
+  developer: str
+  category_slug: str
+  age_rating: int
+  package_name: str
+  description_short: str
+  description_full: str
+  created_at: datetime
+  assets_subdir: str
+  builds: tuple[RealBuildSeed, ...]
+
+
+@dataclass(frozen=True)
+class FakeAppSeed:
   name: str
   developer: str
   category_slug: str
@@ -44,51 +74,93 @@ class AppSeed:
 
 
 CATEGORIES: tuple[tuple[str, str], ...] = (
-  ("education", "Education"),
-  ("tools", "Tools"),
-  ("campus", "Campus Life"),
-  ("finance", "Finance"),
-  ("transport", "Transport"),
-  ("games", "Games"),
-  ("government", "Government"),
+  ("education", "Образование"),
+  ("tools", "Инструменты"),
+  ("campus", "Кампус"),
+  ("finance", "Финансы"),
+  ("transport", "Транспорт"),
+  ("games", "Игры"),
+  ("government", "Государственные"),
 )
 
-APPS: tuple[AppSeed, ...] = (
-  AppSeed(
-    name="my.ITMO Companion",
-    developer="ITMO Digital Lab",
+REAL_APPS: tuple[RealAppSeed, ...] = (
+  RealAppSeed(
+    id=UUID("2705d43a-3d77-4eb0-b8be-abda621def7a"),
+    name="my.itmo",
+    developer="Университет ИТМО",
     category_slug="education",
     age_rating=0,
-    package_name="ru.itmo.myitmo",
-    description_short="Student hub for class schedules, BARS grades, and coursework deadlines.",
+    package_name="ru.ifmo.itmostudents",
+    description_short="Официальное мобильное приложение Университета ИТМО",
     description_full=(
-      "my.ITMO Companion brings your entire university workflow into a fast mobile app.\n\n"
-      "Key features:\n"
-      "- Live weekly timetable synced with Kronverksky, Lomonosova, and Birzhevaya rooms.\n"
-      "- Real-time BARS point breakdown and GPA projections before session week.\n"
-      "- Smart reminders for lab submissions, elective registration, and exam slots."
+      "Приложение my.itmo — это ИТМО в твоем смартфоне.\n\n"
+      "С его помощью ты сможешь следить за персональным расписанием, оценками, баллами, "
+      "актуальными новостями, подавать электронные заявки и входить в корпуса.\n\n"
+      "ЗАЧЁТКА\n"
+      "Следи за своими успехами в учёбе, проверяй историю изменений.\n\n"
+      "РАСПИСАНИЕ\n"
+      "Твоё персональное расписание уже у тебя в кармане. Общие пары группы, твои предметы по "
+      "выбору и даже физкультура — всё в одном месте.\n\n"
+      "АКТУАЛЬНОЕ\n"
+      "Вкладка с самыми свежими новостями, интересными подборками и событиями. Следи за жизнью "
+      "университета!\n\n"
+      "СЕРВИСЫ\n"
+      "Одна вкладка — много возможностей. Выбирай клубы по интересам, заходи в универ по "
+      "электронному пропуску, подавай заявки, следи за финансами, заказывай еду, вставай в "
+      "очереди, мчи на самокате — перечислять можно долго, лучше попробовать. А сколько ещё "
+      "впереди!\n\n"
+      "Скачай приложение и будь самым прокачанным вместе с ИТМО."
     ),
-    accent_rgb=(25, 70, 186),
-    secondary_rgb=(236, 11, 67),
+    created_at=datetime(2026, 12, 25, 7, 18, 53, 195642, tzinfo=UTC),
+    assets_subdir="ru.ifmo.itmostudents",
+    builds=(),
+  ),
+  RealAppSeed(
+    id=UUID("6143ac74-a7d5-475d-b0a9-ecfdf5e03bc9"),
+    name="itmo.map",
+    developer="Университет ИТМО",
+    category_slug="campus",
+    age_rating=0,
+    package_name="ru.itmo.campus",
+    description_short="Навигатор по корпусам университета ИТМО",
+    description_full=(
+      "itmo.map\n"
+      "Описание\n"
+      "Как дойти до нужной аудитории?\n"
+      "Где находится студофис?\n"
+      "Да кто такой этот ваш ИСУ?\n\n"
+      "Ответы как минимум на два из трех вопросов вы найдете в приложении itmo.map.\n"
+    ),
+    created_at=datetime(2026, 12, 25, 7, 30, 37, 40494, tzinfo=UTC),
+    assets_subdir="ru.itmo.campus",
     builds=(
-      BuildSeed("3.4.0", 340, "arm64-v8a", 28_450_120),
-      BuildSeed("3.4.0", 340, "armeabi-v7a", 25_110_400),
-      BuildSeed("3.3.2", 332, "arm64-v8a", 27_980_000),
+      RealBuildSeed(
+        id=UUID("07ff4b32-9d7d-4b00-9346-a142b08205f4"),
+        version_name="1.1.2",
+        version_code=1,
+        architecture="arm64-v8a",
+        filename="1.1.2-arm64-v8a.apk",
+        size=27_596_705,
+        created_at=datetime(2026, 12, 25, 7, 30, 37, 141755, tzinfo=UTC),
+      ),
     ),
   ),
-  AppSeed(
-    name="ITMO ICPC Arena",
-    developer="ITMO Algorithms Lab",
+)
+
+FAKE_APPS: tuple[FakeAppSeed, ...] = (
+  FakeAppSeed(
+    name="Арена ICPC ИТМО",
+    developer="Лаборатория алгоритмов ИТМО",
     category_slug="education",
     age_rating=6,
     package_name="ru.itmo.icpc.arena",
-    description_short="Competitive programming drills and virtual contests inspired by 7x ICPC champions.",
+    description_short="Тренировки по спортивному программированию и виртуальные контесты от 7-кратных чемпионов ICPC.",
     description_full=(
-      "Sharpen your algorithmic thinking with problem sets curated by ITMO coaches and alumni.\n\n"
-      "Key features:\n"
-      "- Offline-ready algorithm flashcards covering graphs, dynamic programming, and flows.\n"
-      "- Timed 5-hour virtual ICPC team contests with live scoreboard replay.\n"
-      "- Complexity cheat sheets and annotated editorials in clear English."
+      "Прокачивайте алгоритмическое мышление на подборках задач от тренеров и выпускников ИТМО.\n\n"
+      "Ключевые возможности:\n"
+      "- Офлайн-карточки по графам, динамическому программированию, строкам и потокам.\n"
+      "- Пятичасовые виртуальные командные контесты ICPC с воспроизведением таблицы результатов.\n"
+      "- Шпаргалки по асимптотической сложности и подробные разборы задач на русском языке."
     ),
     accent_rgb=(17, 24, 39),
     secondary_rgb=(56, 189, 248),
@@ -98,19 +170,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("2.1.0", 210, "universal", 41_800_512),
     ),
   ),
-  AppSeed(
-    name="ITMO Open Lectures",
-    developer="ITMO Open Education",
+  FakeAppSeed(
+    name="Открытые лекции ИТМО",
+    developer="Открытое образование ИТМО",
     category_slug="education",
     age_rating=0,
     package_name="ru.itmo.lectures",
-    description_short="Stream photonics, AI, and robotics lectures from ITMO faculties anywhere.",
+    description_short="Видеолекции факультетов ИТМО по фотонике, ИИ и робототехнике в любом месте.",
     description_full=(
-      "Explore hundreds of open university seminars, faculty workshops, and guest talks.\n\n"
-      "Key features:\n"
-      "- Searchable English transcripts and timestamped slide chapters.\n"
-      "- Download audio-only lecture tracks for your Saint Petersburg metro commute.\n"
-      "- Curated playlists on machine learning, quantum photonics, and bioinformatics."
+      "Смотрите сотни открытых университетских семинаров, воркшопов и гостевых выступлений.\n\n"
+      "Ключевые возможности:\n"
+      "- Текстовые расшифровки с полнотекстовым поиском и таймкодами по слайдам.\n"
+      "- Загрузка аудиодорожек лекций для поездок в петербургском метро без интернета.\n"
+      "- Тематические подборки по машинному обучению, квантовой фотонике и биоинформатике."
     ),
     accent_rgb=(91, 33, 182),
     secondary_rgb=(244, 114, 182),
@@ -119,19 +191,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.7.4", 174, "arm64-v8a", 21_900_320),
     ),
   ),
-  AppSeed(
-    name="Kronverk Lab Bench",
-    developer="Lomonosova Robotics Guild",
+  FakeAppSeed(
+    name="Кронверк Лаб",
+    developer="Гильдия робототехники на Ломоносова",
     category_slug="tools",
     age_rating=0,
     package_name="ru.itmo.labbench",
-    description_short="Electronics calculator, unit converter, and LaTeX formula scanner for lab work.",
+    description_short="Калькулятор электроники, конвертер единиц и сканер формул LaTeX для лабораторных.",
     description_full=(
-      "Built by engineering students for late-night lab reports and hardware prototyping.\n\n"
-      "Key features:\n"
-      "- Resistor color decoder, RC filter calculator, and oscilloscope CSV previewer.\n"
-      "- Snap handwritten equations and export clean LaTeX snippets.\n"
-      "- Built-in SI physical constants and optics wavelength reference tables."
+      "Создано студентами инженерных направлений для подготовки отчётов и сборки прототипов.\n\n"
+      "Ключевые возможности:\n"
+      "- Расшифровка цветовой маркировки резисторов, расчёт RC-фильтров и просмотр CSV с осциллографа.\n"
+      "- Распознавание рукописных уравнений и экспорт аккуратных фрагментов в LaTeX.\n"
+      "- Встроенный справочник физических констант СИ и таблиц длин волн в оптике."
     ),
     accent_rgb=(15, 118, 110),
     secondary_rgb=(251, 191, 36),
@@ -141,19 +213,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.4.0", 140, "arm64-v8a", 18_400_000),
     ),
   ),
-  AppSeed(
-    name="ITMO Wi-Fi & VPN Helper",
-    developer="ITMO NetOps Team",
+  FakeAppSeed(
+    name="ИТМО Wi-Fi и VPN",
+    developer="Сетевая команда ИТМО",
     category_slug="tools",
     age_rating=0,
     package_name="ru.itmo.nethelper",
-    description_short="One-tap Eduroam setup, campus VPN profiles, and cluster SSH status checks.",
+    description_short="Быстрая настройка Eduroam, профили кампусного VPN и проверка статуса кластеров.",
     description_full=(
-      "Stay seamlessly connected across every ITMO lecture hall, lab, and dormitory.\n\n"
-      "Key features:\n"
-      "- Automated Eduroam certificate installation with zero manual configuration.\n"
-      "- Split-tunnel campus VPN for accessing library journals and GPU compute clusters.\n"
-      "- Built-in Wi-Fi signal diagnostics and outage alerts."
+      "Оставайтесь на связи в любой аудитории, лаборатории и общежитии университета.\n\n"
+      "Ключевые возможности:\n"
+      "- Автоматическая установка сертификатов Eduroam без ручной настройки параметров.\n"
+      "- Кампусный VPN с раздельным туннелированием для доступа к библиотекам и GPU-кластерам.\n"
+      "- Встроенная диагностика уровня сигнала Wi-Fi и уведомления о плановых работах."
     ),
     accent_rgb=(3, 105, 161),
     secondary_rgb=(34, 211, 238),
@@ -162,19 +234,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.9.0", 190, "arm64-v8a", 14_120_000),
     ),
   ),
-  AppSeed(
-    name="ITMO Print & Scan",
-    developer="ITMO Digital Lab",
+  FakeAppSeed(
+    name="ИТМО Печать и Скан",
+    developer="Цифровая лаборатория ИТМО",
     category_slug="tools",
     age_rating=0,
     package_name="ru.itmo.print",
-    description_short="Send PDFs to campus print kiosks and scan lab handouts in seconds.",
+    description_short="Отправка PDF в кампусные принтеры и сканирование методичек за пару секунд.",
     description_full=(
-      "Skip the USB stick when printing thesis drafts or assignment sheets on campus.\n\n"
-      "Key features:\n"
-      "- Upload PDFs from your phone and release jobs via QR code at Kronverksky or Lomonosova kiosks.\n"
-      "- Automatic page-crop document scanner with whiteboard glare removal.\n"
-      "- Check real-time printer paper status and remaining page quota."
+      "Забудьте о флешках при печати черновиков диплома и лабораторных заданий в корпусах.\n\n"
+      "Ключевые возможности:\n"
+      "- Загрузка PDF со смартфона и выдача печати по QR-коду в киосках на Кронверкском и Ломоносова.\n"
+      "- Сканер документов с автоматической обрезкой страниц и удалением бликов с доски.\n"
+      "- Проверка наличия бумаги в принтерах и остатка персональной квоты печати."
     ),
     accent_rgb=(51, 65, 85),
     secondary_rgb=(99, 102, 241),
@@ -183,19 +255,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.2.1", 121, "arm64-v8a", 15_900_000),
     ),
   ),
-  AppSeed(
-    name="Kronbars Fit",
-    developer="Kronbars Sports Club",
+  FakeAppSeed(
+    name="Кронбарс Фит",
+    developer="Спортивный клуб «Кронбарс»",
     category_slug="campus",
     age_rating=6,
     package_name="ru.itmo.kronbars.fit",
-    description_short="Book ITMO PE sessions, log Kronbars club workouts, and join campus tournaments.",
+    description_short="Запись на занятия по физкультуре, тренировки секций Кронбарса и турниры кампуса.",
     description_full=(
-      "Train with the ITMO Kronbars community and keep track of every physical education credit.\n\n"
-      "Key features:\n"
-      "- Reserve slots for climbing, rowing, volleyball, swimming, and gym sessions.\n"
-      "- QR check-in attendance log synced with semester PE requirements.\n"
-      "- Campus running challenges along Petrogradsky embankment and Elagin Island."
+      "Тренируйтесь вместе с сообществом «Кронбарс» и удобно отслеживайте баллы за физкультуру.\n\n"
+      "Ключевые возможности:\n"
+      "- Бронирование слотов на скалолазание, греблю, волейбол, плавание и в тренажёрный зал.\n"
+      "- Отметка посещаемости по QR-коду с синхронизацией семестрового зачёта.\n"
+      "- Беговые челленджи по Петроградской набережной и Елагину острову."
     ),
     accent_rgb=(220, 38, 38),
     secondary_rgb=(251, 146, 60),
@@ -205,19 +277,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("2.3.1", 231, "arm64-v8a", 30_450_000),
     ),
   ),
-  AppSeed(
-    name="ITMO Canteen Live",
-    developer="ITMO Student Union",
+  FakeAppSeed(
+    name="Столовые ИТМО Онлайн",
+    developer="Студенческий совет ИТМО",
     category_slug="campus",
     age_rating=0,
     package_name="ru.itmo.canteen",
-    description_short="Live lunch queue estimates, daily menus, and allergen tags for ITMO dining halls.",
+    description_short="Очереди в реальном времени, дневное меню и фильтры аллергенов в столовых ИТМО.",
     description_full=(
-      "Make the most of your 15-minute break between lectures with live canteen info.\n\n"
-      "Key features:\n"
-      "- Crowdsourced wait times for Kronverksky, Lomonosova, and Birzhevaya coffee spots.\n"
-      "- Daily hot lunch menus with vegetarian, vegan, and allergen filters.\n"
-      "- Rate dishes of the day and save your favorite student meal combos."
+      "Успейте пообедать за 15-минутный перерыв между парами с актуальными данными по столовым.\n\n"
+      "Ключевые возможности:\n"
+      "- Живые оценки очередей в столовых и кофейнях на Кронверкском, Ломоносова и Биржевой.\n"
+      "- Ежедневное горячее меню с фильтрами для вегетарианцев, веганов и по аллергенам.\n"
+      "- Рейтинг блюд дня и сохранение любимых студенческих комбо-обедов."
     ),
     accent_rgb=(217, 119, 6),
     secondary_rgb=(253, 224, 71),
@@ -226,19 +298,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.5.0", 150, "arm64-v8a", 18_100_000),
     ),
   ),
-  AppSeed(
-    name="ITMO Stipend Wallet",
-    developer="ITMO Student FinTech",
+  FakeAppSeed(
+    name="Стипендия ИТМО",
+    developer="Студенческий ФинТех ИТМО",
     category_slug="finance",
     age_rating=12,
     package_name="ru.itmo.stipend",
-    description_short="Track academic scholarships, project grants, and Saint Petersburg student discounts.",
+    description_short="Учёт стипендий, проектных грантов и студенческих скидок в Санкт-Петербурге.",
     description_full=(
-      "Stay on top of your university budget from first semester to graduation.\n\n"
-      "Key features:\n"
-      "- Forecast monthly academic and enhanced research scholarship payouts.\n"
-      "- Organize hackathon prize grants and tuition payment reminders.\n"
-      "- Discover verified student discounts at cafes, bookstores, and museums near campus."
+      "Держите университетский бюджет под контролем с первого курса до выпуска.\n\n"
+      "Ключевые возможности:\n"
+      "- Прогноз ежемесячных выплат академической и повышенной стипендии ПГАС.\n"
+      "- Учёт призовых грантов с хакатонов и напоминания о сроках оплаты обучения.\n"
+      "- Подборка проверенных студенческих скидок в кафе, книжных магазинах и музеях рядом с вузом."
     ),
     accent_rgb=(21, 128, 61),
     secondary_rgb=(52, 211, 153),
@@ -247,19 +319,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("2.1.3", 213, "arm64-v8a", 23_980_000),
     ),
   ),
-  AppSeed(
-    name="DormSplit Vyazma",
-    developer="Vyazemsky Dev Collective",
+  FakeAppSeed(
+    name="Вязьма Сплит",
+    developer="Сообщество разработчиков Вяземского",
     category_slug="finance",
     age_rating=12,
     package_name="ru.itmo.dormsplit",
-    description_short="Split shared groceries, water deliveries, and dorm room expenses effortlessly.",
+    description_short="Совместный учёт покупок, доставки воды и расходов с соседями по общежитию.",
     description_full=(
-      "Designed by ITMO dormitory residents to keep roommate finances fair and transparent.\n\n"
-      "Key features:\n"
-      "- Scan supermarket receipts and assign items across roommates in seconds.\n"
-      "- Automatic debt simplification so fewer transfers are needed each month.\n"
-      "- Shared chore and drinking-water bottle rotation schedule."
+      "Создано жителями общежитий ИТМО, чтобы делить общие расходы честно и без путаницы.\n\n"
+      "Ключевые возможности:\n"
+      "- Сканирование чеков из супермаркетов и быстрое распределение позиций между соседями.\n"
+      "- Автоматическое упрощение взаиморасчётов с минимальным числом переводов в месяц.\n"
+      "- Общий график дежурств и очередность заказа бутилированной воды."
     ),
     accent_rgb=(5, 150, 105),
     secondary_rgb=(163, 230, 53),
@@ -269,19 +341,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.3.0", 130, "arm64-v8a", 14_900_000),
     ),
   ),
-  AppSeed(
-    name="ITMO Campus Navigator",
-    developer="ITMO GeoLab",
+  FakeAppSeed(
+    name="Навигатор по кампусам ИТМО",
+    developer="ГеоЛаборатория ИТМО",
     category_slug="transport",
     age_rating=0,
     package_name="ru.itmo.navigator",
-    description_short="Indoor floor maps and step-by-step room routing across all ITMO buildings.",
+    description_short="Поэтажные карты и пошаговые маршруты до нужной аудитории во всех корпусах ИТМО.",
     description_full=(
-      "Never get lost looking for an auditorium on the first week of semester again.\n\n"
-      "Key features:\n"
-      "- Detailed indoor floor plans for Kronverksky 49, Lomonosova 9, and Birzhevaya Line 14.\n"
-      "- Fast room number search with elevator and accessible route options.\n"
-      "- Walking directions between buildings, coworking hubs, and nearest metro exits."
+      "Больше не придётся искать нужный кабинет в лабиринте коридоров в первую неделю семестра.\n\n"
+      "Ключевые возможности:\n"
+      "- Подробные поэтажные планы корпусов на Кронверкском 49, Ломоносова 9 и Биржевой линии 14.\n"
+      "- Быстрый поиск по номеру аудитории с учётом лифтов и маршрутов без ступенек.\n"
+      "- Пешие переходы между корпусами, коворкингами и ближайшими выходами из метро."
     ),
     accent_rgb=(37, 99, 235),
     secondary_rgb=(96, 165, 250),
@@ -291,19 +363,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("2.9.1", 291, "arm64-v8a", 45_100_000),
     ),
   ),
-  AppSeed(
-    name="Neva Shuttle & Metro",
-    developer="ITMO Campus Mobility",
+  FakeAppSeed(
+    name="Невский Транзит ИТМО",
+    developer="Кампусная мобильность ИТМО",
     category_slug="transport",
     age_rating=0,
     package_name="ru.itmo.commute",
-    description_short="Transit planner timed to ITMO class bells, metro lines, and bridge openings.",
+    description_short="Маршруты к началу пар с учётом метро, пересадок и графика развода мостов.",
     description_full=(
-      "Plan reliable routes between dormitories, ITMO campuses, and downtown Saint Petersburg.\n\n"
-      "Key features:\n"
-      "- Departure alerts synced with your first morning lecture.\n"
-      "- Live metro transfer tips for Gorkovskaya, Sportivnaya, and Vladimirskaya stations.\n"
-      "- Seasonal Neva drawbridge opening timetable for late-night hackathon returns."
+      "Стройте надёжные маршруты между общежитиями, корпусами ИТМО и центром Санкт-Петербурга.\n\n"
+      "Ключевые возможности:\n"
+      "- Уведомления о времени выхода, синхронизированные с вашей первой утренней парой.\n"
+      "- Подсказки быстрых пересадок на станциях «Горьковская», «Спортивная» и «Владимирская».\n"
+      "- Сезонное расписание развода мостов через Неву для возвращения с ночных хакатонов."
     ),
     accent_rgb=(14, 116, 144),
     secondary_rgb=(125, 211, 252),
@@ -312,19 +384,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.8.9", 189, "arm64-v8a", 25_600_000),
     ),
   ),
-  AppSeed(
-    name="Bars Runner: Session Survival",
-    developer="Kronbars Interactive",
+  FakeAppSeed(
+    name="Барс Раннер: Выживание в сессию",
+    developer="Кронбарс Интерактив",
     category_slug="games",
     age_rating=6,
     package_name="ru.itmo.games.barsrunner",
-    description_short="Arcade endless runner where you sprint through corridors to earn 60 BARS points.",
+    description_short="Аркадный раннер по коридорам университета: собери 60 баллов БАРС до дедлайна.",
     description_full=(
-      "Play as the energetic ITMO snow leopard racing across campus before the finals deadline!\n\n"
-      "Key features:\n"
-      "- Dodge flying bug reports, collect coffee boosts, and grab bonus lab points.\n"
-      "- Unlock pixel-art stages inspired by Kronverksky courtyard and Vyazma dorms.\n"
-      "- Weekly university-wide high score leaderboard and offline play."
+      "Играйте за энергичного снежного барса ИТМО и успейте закрыть сессию до полуночи!\n\n"
+      "Ключевые возможности:\n"
+      "- Уворачивайтесь от летящих баг-репортов, подбирайте кофе и бонусные баллы за лабораторные.\n"
+      "- Открывайте пиксельные локации Кронверкского дворика и общежития на Вяземском.\n"
+      "- Еженедельная университетская таблица рекордов и полноценная игра без интернета."
     ),
     accent_rgb=(192, 38, 211),
     secondary_rgb=(250, 204, 21),
@@ -334,19 +406,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.6.2", 162, "arm64-v8a", 62_100_000),
     ),
   ),
-  AppSeed(
-    name="Kronverk Tower Defense",
-    developer="ITMO GameDev Club",
+  FakeAppSeed(
+    name="Оборона Кронверка",
+    developer="Клуб разработки игр ИТМО",
     category_slug="games",
     age_rating=12,
     package_name="ru.itmo.games.kronverktd",
-    description_short="Tactical tower defense on Petrogradsky Island using laser photonics turrets.",
+    description_short="Тактическая защита башнями на Петроградской стороне с лазерными турелями фотоники.",
     description_full=(
-      "Defend the digital campus against waves of rogue bots and syntax gremlins.\n\n"
-      "Key features:\n"
-      "- Upgrade quantum photonics beams, neural-net slow fields, and autonomous rover drones.\n"
-      "- 24 handcrafted maps modeled after Saint Petersburg bridges and university courtyards.\n"
-      "- Sandbox wave editor to challenge your classmates."
+      "Защитите цифровой кампус от волн сбойных ботов и синтаксических гремлинов.\n\n"
+      "Ключевые возможности:\n"
+      "- Улучшайте квантовые фотонные лазеры, поля замедления на нейросетях и автономных дронов.\n"
+      "- 24 проработанные карты по мотивам мостов Петербурга и университетских двориков.\n"
+      "- Редактор собственных волн, чтобы бросить вызов одногруппникам."
     ),
     accent_rgb=(79, 70, 229),
     secondary_rgb=(244, 63, 94),
@@ -355,19 +427,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("1.1.0", 110, "arm64-v8a", 79_850_000),
     ),
   ),
-  AppSeed(
-    name="ITMO Student Docs & Pass",
-    developer="ITMO Administrative Services",
+  FakeAppSeed(
+    name="ИТМО Справки и Пропуск",
+    developer="Административные сервисы ИТМО",
     category_slug="government",
     age_rating=12,
     package_name="ru.itmo.studentpass",
-    description_short="Request enrollment certificates, track digital campus passes, and book office visits.",
+    description_short="Заказ справок об обучении, статус электронного пропуска и запись в деканат.",
     description_full=(
-      "Handle university paperwork without standing in hallway queues.\n\n"
-      "Key features:\n"
-      "- Request official student status certificates and transcript extracts online.\n"
-      "- Digital campus turnstile pass status and replacement requests.\n"
-      "- Step-by-step reminders for international student registration and renewal dates."
+      "Решайте университетские формальности онлайн без очередей в коридорах.\n\n"
+      "Ключевые возможности:\n"
+      "- Заказ официальных справок о статусе студента и выписок из зачётной книжки.\n"
+      "- Проверка статуса кампусного пропуска и быстрая заявка на перевыпуск.\n"
+      "- Пошаговые напоминания о сроках регистрации и продлении документов для иностранных студентов."
     ),
     accent_rgb=(30, 58, 138),
     secondary_rgb=(147, 197, 253),
@@ -376,19 +448,19 @@ APPS: tuple[AppSeed, ...] = (
       BuildSeed("2.4.2", 242, "arm64-v8a", 20_920_000),
     ),
   ),
-  AppSeed(
-    name="Saint-P Student Services",
-    developer="ITMO Student Union",
+  FakeAppSeed(
+    name="Сервисы студента СПб",
+    developer="Студенческий совет ИТМО",
     category_slug="government",
     age_rating=12,
     package_name="ru.itmo.spbservices",
-    description_short="Guides for student transit cards, clinic registration, and city scholarship portals.",
+    description_short="Гиды по БСК «Подорожник», прикреплению к поликлинике и городским стипендиям.",
     description_full=(
-      "Everything a new student in Saint Petersburg needs to navigate municipal services.\n\n"
-      "Key features:\n"
-      "- Clear English checklists for Podorozhnik student transit cards and library passes.\n"
-      "- Interactive map of student clinics, MFC offices, and university support desks.\n"
-      "- Deadline tracker for city-level academic competitions and municipal grants."
+      "Всё, что нужно студенту в Санкт-Петербурге для оформления городских сервисов.\n\n"
+      "Ключевые возможности:\n"
+      "- Понятные чек-листы по оформлению студенческого «Подорожника» и читательских билетов.\n"
+      "- Интерактивная карта студенческих поликлиник, отделений МФЦ и центров поддержки.\n"
+      "- Календарь дедлайнов городских олимпиад, конкурсов и муниципальных грантов."
     ),
     accent_rgb=(185, 28, 28),
     secondary_rgb=(96, 165, 250),
@@ -501,11 +573,24 @@ def generate_screenshot_png(
 
 def make_placeholder_apk(package_name: str, version_name: str, architecture: str) -> bytes:
   return (
-    f"ITMO.Market placeholder APK (not an installable package)\n"
+    f"Заглушка APK для ITMO.Market (не является установочным пакетом)\n"
     f"package={package_name}\n"
     f"version={version_name}\n"
     f"arch={architecture}\n"
   ).encode()
+
+
+def _sorted_screenshots(directory: Path) -> list[Path]:
+  if not directory.is_dir():
+    return []
+  return sorted(
+    (p for p in directory.glob("*.png") if p.stem.isdigit()),
+    key=lambda p: int(p.stem),
+  )
+
+
+def _sha256_bytes(data: bytes) -> str:
+  return hashlib.sha256(data).hexdigest()
 
 
 def seed_database() -> dict[str, UUID]:
@@ -526,25 +611,25 @@ def seed_database() -> dict[str, UUID]:
       category_by_slug[slug] = category
     db.flush()
 
-    base_time = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
-    for index, seed in enumerate(APPS):
-      category = category_by_slug[seed.category_slug]
+    # Seed fake apps (staggered earlier dates so real apps appear first).
+    base_time = datetime(2026, 12, 2, 9, 0, tzinfo=UTC)
+    for index, fake_seed in enumerate(FAKE_APPS):
+      category = category_by_slug[fake_seed.category_slug]
       created_at = base_time + timedelta(days=index)
 
-      existing = db.scalar(select(App).where(App.package_name == seed.package_name))
+      existing = db.scalar(select(App).where(App.package_name == fake_seed.package_name))
       if existing is not None:
-        old_dir = APPS_DIR / str(existing.id)
-        shutil.rmtree(old_dir, ignore_errors=True)
+        shutil.rmtree(APPS_DIR / str(existing.id), ignore_errors=True)
         db.delete(existing)
         db.flush()
 
       app_row = App(
-        name=seed.name,
-        developer=seed.developer,
-        description_short=seed.description_short,
-        description_full=seed.description_full,
-        age_rating=seed.age_rating,
-        package_name=seed.package_name,
+        name=fake_seed.name,
+        developer=fake_seed.developer,
+        description_short=fake_seed.description_short,
+        description_full=fake_seed.description_full,
+        age_rating=fake_seed.age_rating,
+        package_name=fake_seed.package_name,
         category_id=category.id,
         created_at=created_at,
       )
@@ -558,18 +643,22 @@ def seed_database() -> dict[str, UUID]:
       screenshots_dir.mkdir(parents=True, exist_ok=True)
 
       (app_dir / "icon.png").write_bytes(
-        generate_icon_png(seed.accent_rgb, seed.secondary_rgb, variant=index)
+        generate_icon_png(fake_seed.accent_rgb, fake_seed.secondary_rgb, variant=index + 1)
       )
 
       for shot_idx in range(3):
         (screenshots_dir / f"{shot_idx}.png").write_bytes(
-          generate_screenshot_png(seed.accent_rgb, seed.secondary_rgb, screen_index=shot_idx)
+          generate_screenshot_png(
+            fake_seed.accent_rgb, fake_seed.secondary_rgb, screen_index=shot_idx
+          )
         )
 
-      for build_offset, build_seed in enumerate(seed.builds):
+      for build_offset, build_seed in enumerate(fake_seed.builds):
         filename = f"{build_seed.version_name}-{build_seed.architecture}.apk"
         (apks_dir / filename).write_bytes(
-          make_placeholder_apk(seed.package_name, build_seed.version_name, build_seed.architecture)
+          make_placeholder_apk(
+            fake_seed.package_name, build_seed.version_name, build_seed.architecture
+          )
         )
         db.add(
           AppBuild(
@@ -583,17 +672,98 @@ def seed_database() -> dict[str, UUID]:
           )
         )
 
-      seeded_app_ids[seed.package_name] = app_row.id
+      seeded_app_ids[fake_seed.package_name] = app_row.id
+
+    # Replicate real apps with exact metadata, UUIDs, timestamps, builds, and assets.
+    for real_seed in REAL_APPS:
+      source_dir = ASSETS_DIR / real_seed.assets_subdir
+      if not source_dir.is_dir():
+        raise FileNotFoundError(f"Missing real app asset directory: {source_dir}")
+
+      category = category_by_slug[real_seed.category_slug]
+
+      existing_rows = db.scalars(
+        select(App).where(or_(App.id == real_seed.id, App.package_name == real_seed.package_name))
+      ).all()
+      for existing in existing_rows:
+        shutil.rmtree(APPS_DIR / str(existing.id), ignore_errors=True)
+        db.delete(existing)
+      if existing_rows:
+        db.flush()
+
+      app_row = App(
+        id=real_seed.id,
+        name=real_seed.name,
+        developer=real_seed.developer,
+        description_short=real_seed.description_short,
+        description_full=real_seed.description_full,
+        age_rating=real_seed.age_rating,
+        package_name=real_seed.package_name,
+        category_id=category.id,
+        created_at=real_seed.created_at,
+      )
+      db.add(app_row)
+      db.flush()
+
+      app_dir = APPS_DIR / str(app_row.id)
+      shutil.rmtree(app_dir, ignore_errors=True)
+      app_dir.mkdir(parents=True, exist_ok=True)
+
+      icon_src = source_dir / "icon.png"
+      if icon_src.is_file():
+        shutil.copy2(icon_src, app_dir / "icon.png")
+
+      src_screenshots = _sorted_screenshots(source_dir / "screenshots")
+      if src_screenshots:
+        screenshots_dir = app_dir / "screenshots"
+        screenshots_dir.mkdir(parents=True, exist_ok=True)
+        for shot_src in src_screenshots:
+          shutil.copy2(shot_src, screenshots_dir / shot_src.name)
+
+      if real_seed.builds:
+        apks_dir = app_dir / "apks"
+        apks_dir.mkdir(parents=True, exist_ok=True)
+        for build_seed in real_seed.builds:
+          apk_src = source_dir / "apks" / build_seed.filename
+          if not apk_src.is_file():
+            raise FileNotFoundError(f"Missing real APK asset: {apk_src}")
+          actual_size = apk_src.stat().st_size
+          if actual_size != build_seed.size:
+            raise ValueError(
+              f"APK size mismatch for {apk_src}: expected {build_seed.size}, got {actual_size}"
+            )
+          shutil.copy2(apk_src, apks_dir / build_seed.filename)
+          db.add(
+            AppBuild(
+              id=build_seed.id,
+              app_id=app_row.id,
+              version_name=build_seed.version_name,
+              version_code=build_seed.version_code,
+              architecture=build_seed.architecture,
+              filename=build_seed.filename,
+              size=build_seed.size,
+              created_at=build_seed.created_at,
+            )
+          )
+
+      seeded_app_ids[real_seed.package_name] = app_row.id
 
     db.commit()
 
-  logger.info("Seeded %d categories and %d ITMO apps.", len(CATEGORIES), len(APPS))
+  logger.info(
+    "Seeded %d categories, %d real apps, and %d fake ITMO apps.",
+    len(CATEGORIES),
+    len(REAL_APPS),
+    len(FAKE_APPS),
+  )
   return seeded_app_ids
 
 
 def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
-  expected_app_count = len(APPS)
-  expected_build_count = sum(len(seed.builds) for seed in APPS)
+  expected_app_count = len(REAL_APPS) + len(FAKE_APPS)
+  expected_build_count = sum(len(seed.builds) for seed in REAL_APPS) + sum(
+    len(seed.builds) for seed in FAKE_APPS
+  )
 
   with SessionLocal() as db:
     cat_count = db.scalar(select(func.count(Category.id)))
@@ -606,8 +776,9 @@ def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
       f"Expected {expected_build_count} builds, got {build_count}"
     )
 
-    for cat in db.scalars(select(Category)).all():
-      assert cat.id.version == 4
+    category_ids_by_slug = {cat.slug: cat.id for cat in db.scalars(select(Category)).all()}
+    for cat_id in category_ids_by_slug.values():
+      assert cat_id.version == 4
 
     for app_row in db.scalars(select(App)).all():
       assert app_row.id.version == 4
@@ -630,7 +801,7 @@ def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
     assert sum(cat["apps_count"] for cat in categories_data) == expected_app_count
     assert all(cat["apps_count"] >= 2 for cat in categories_data)
 
-    # Verify paginated listing returns every app without duplicates.
+    # Verify paginated listing returns every app without duplicates, newest first.
     seen_ids: list[str] = []
     offset = 0
     while True:
@@ -644,22 +815,27 @@ def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
       offset += 5
     assert len(seen_ids) == expected_app_count
     assert len(set(seen_ids)) == expected_app_count
-    assert seen_ids[0] == str(seeded_app_ids[APPS[-1].package_name])
+    assert seen_ids[:2] == [str(REAL_APPS[1].id), str(REAL_APPS[0].id)]
 
-    # Verify category filtering.
+    # Verify category filtering across both real and fake apps.
     for slug, _ in CATEGORIES:
-      expected_for_cat = sum(1 for seed in APPS if seed.category_slug == slug)
+      expected_for_cat = sum(1 for seed in REAL_APPS if seed.category_slug == slug) + sum(
+        1 for seed in FAKE_APPS if seed.category_slug == slug
+      )
       cat_apps = client.get("/api/v1/apps/", params={"category": slug}).json()
       assert cat_apps["total"] == expected_for_cat
 
-    # Verify FTS5 full-text search across English ITMO metadata.
+    # Verify FTS5 full-text search across real and fake Russian ITMO metadata.
     search_checks = {
+      "зачётка": "ru.ifmo.itmostudents",
+      "студофис": "ru.itmo.campus",
       "ICPC": "ru.itmo.icpc.arena",
-      "photonics": "ru.itmo.lectures",
+      "фотонике": "ru.itmo.lectures",
       "Eduroam": "ru.itmo.nethelper",
-      "Kronbars": "ru.itmo.kronbars.fit",
-      "dormitory": "ru.itmo.dormsplit",
-      "Podorozhnik": "ru.itmo.spbservices",
+      "Кронбарс": "ru.itmo.kronbars.fit",
+      "общежитию": "ru.itmo.dormsplit",
+      "Подорожник": "ru.itmo.spbservices",
+      "стипендий": "ru.itmo.stipend",
     }
     for term, expected_pkg in search_checks.items():
       res = client.get("/api/v1/apps/", params={"search": term})
@@ -667,13 +843,65 @@ def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
       packages = {item["package_name"] for item in res.json()["items"]}
       assert expected_pkg in packages, f"Expected {expected_pkg} when searching '{term}'"
 
-    # Verify detail, icon, screenshots, and builds endpoints for every seeded app.
-    for seed in APPS:
-      app_id = seeded_app_ids[seed.package_name]
+    # Verify real apps match exact metadata, UUIDs, builds, icons, screenshots, and real APKs.
+    for real_seed in REAL_APPS:
+      source_dir = ASSETS_DIR / real_seed.assets_subdir
+
+      detail = client.get(f"/api/v1/apps/{real_seed.id}")
+      assert detail.status_code == 200
+      assert detail.json() == {
+        "id": str(real_seed.id),
+        "name": real_seed.name,
+        "developer": real_seed.developer,
+        "description_short": real_seed.description_short,
+        "description_full": real_seed.description_full,
+        "age_rating": real_seed.age_rating,
+        "category_id": str(category_ids_by_slug[real_seed.category_slug]),
+        "package_name": real_seed.package_name,
+      }
+
+      icon = client.get(f"/api/v1/apps/{real_seed.id}/icon/")
+      assert icon.status_code == 200
+      assert icon.headers["content-type"] == "image/png"
+      assert _sha256_bytes(icon.content) == _sha256_bytes((source_dir / "icon.png").read_bytes())
+
+      expected_shots = _sorted_screenshots(source_dir / "screenshots")
+      shots_resp = client.get(f"/api/v1/apps/{real_seed.id}/screenshots/")
+      assert shots_resp.status_code == 200
+      shots = shots_resp.json()
+      assert len(shots) == len(expected_shots)
+      for shot_url, expected_shot in zip(shots, expected_shots, strict=True):
+        shot = client.get(f"/{shot_url}")
+        assert shot.status_code == 200
+        assert shot.headers["content-type"] == "image/png"
+        assert _sha256_bytes(shot.content) == _sha256_bytes(expected_shot.read_bytes())
+
+      builds_resp = client.get(f"/api/v1/builds/apps/{real_seed.id}")
+      assert builds_resp.status_code == 200
+      builds_data = builds_resp.json()
+      assert builds_data["total"] == len(real_seed.builds)
+      for build_seed, returned in zip(real_seed.builds, builds_data["items"], strict=True):
+        assert returned["id"] == str(build_seed.id)
+        assert returned["app_id"] == str(real_seed.id)
+        assert returned["version_name"] == build_seed.version_name
+        assert returned["version_code"] == build_seed.version_code
+        assert returned["architecture"] == build_seed.architecture
+        assert returned["filename"] == build_seed.filename
+        assert returned["size"] == build_seed.size
+
+        dl = client.get(f"/api/v1/builds/{build_seed.id}/download")
+        assert dl.status_code == 200
+        assert dl.headers["content-type"] == "application/vnd.android.package-archive"
+        expected_apk = (source_dir / "apks" / build_seed.filename).read_bytes()
+        assert _sha256_bytes(dl.content) == _sha256_bytes(expected_apk)
+
+    # Verify detail, icon, screenshots, and builds endpoints for every fake app.
+    for fake_seed in FAKE_APPS:
+      app_id = seeded_app_ids[fake_seed.package_name]
 
       detail = client.get(f"/api/v1/apps/{app_id}")
       assert detail.status_code == 200
-      assert detail.json()["name"] == seed.name
+      assert detail.json()["name"] == fake_seed.name
 
       icon = client.get(f"/api/v1/apps/{app_id}/icon/")
       assert icon.status_code == 200
@@ -693,23 +921,24 @@ def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
       builds_resp = client.get(f"/api/v1/builds/apps/{app_id}")
       assert builds_resp.status_code == 200
       builds = builds_resp.json()
-      assert builds["total"] == len(seed.builds)
+      assert builds["total"] == len(fake_seed.builds)
 
       latest_resp = client.get(f"/api/v1/builds/apps/{app_id}", params={"only_latest": "true"})
       assert latest_resp.status_code == 200
-      expected_arches = {b.architecture for b in seed.builds}
+      expected_arches = {b.architecture for b in fake_seed.builds}
       assert latest_resp.json()["total"] == len(expected_arches)
 
       first_build_id = builds["items"][0]["id"]
       dl = client.get(f"/api/v1/builds/{first_build_id}/download")
       assert dl.status_code == 200
       assert dl.headers["content-type"] == "application/vnd.android.package-archive"
-      assert seed.package_name.encode() in dl.content
+      assert fake_seed.package_name.encode() in dl.content
 
   logger.info(
-    "Verification passed: %d categories, %d apps, %d builds, icons, screenshots, and FTS5 OK.",
+    "Verification passed: %d categories, %d real apps, %d fake apps, %d builds, icons, screenshots, APKs, and FTS5 OK.",
     len(CATEGORIES),
-    expected_app_count,
+    len(REAL_APPS),
+    len(FAKE_APPS),
     expected_build_count,
   )
 
