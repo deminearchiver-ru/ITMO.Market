@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy import func, select
 
+from . import configs
 from .auth import router as auth_router
-from .configs import BASE_DIR
+from .configs import BASE_DIR, CORS_ORIGINS
 from .database import SessionLocal, init_db
 from .models import Category
 from .routers.apps import router as apps_router
@@ -45,6 +48,14 @@ app = FastAPI(
   lifespan=lifespan,
 )
 
+app.add_middleware(
+  CORSMiddleware,
+  allow_origins=CORS_ORIGINS,
+  allow_credentials=False,
+  allow_methods=["*"],
+  allow_headers=["*"],
+)
+
 
 app.include_router(apps_router, prefix="/api/v1")
 app.include_router(builds_router, prefix="/api/v1")
@@ -57,3 +68,26 @@ app.include_router(auth_router, prefix="/api/v1")
 @app.get("/api/v1/health")
 def health():
   return {"status": "ok"}
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+@app.head("/{full_path:path}", include_in_schema=False)
+def serve_web_dashboard(full_path: str) -> FileResponse:
+  if full_path == "api" or full_path.startswith("api/"):
+    raise HTTPException(status_code=404, detail="Not Found")
+
+  dist_dir = configs.WEB_DIST_DIR.resolve()
+  index_file = dist_dir / "index.html"
+  if not index_file.is_file():
+    raise HTTPException(status_code=404, detail="Not Found")
+
+  if full_path:
+    candidate = (dist_dir / full_path).resolve()
+    if not candidate.is_relative_to(dist_dir):
+      raise HTTPException(status_code=404, detail="Not Found")
+    if candidate.is_file():
+      return FileResponse(candidate)
+    if full_path.startswith("assets/"):
+      raise HTTPException(status_code=404, detail="Not Found")
+
+  return FileResponse(index_file)

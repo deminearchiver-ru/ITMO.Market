@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Table,
@@ -19,49 +19,91 @@ import {
   SearchOutlined,
 } from "@ant-design/icons";
 
-import { storeApi } from "../api/client";
+import { formatApiError, storeApi } from "../api/client";
 
 const { Title } = Typography;
 
+const DEFAULT_PAGE_SIZE = 10;
+
 export default function AppsListPage() {
   const [apps, setApps] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState(null);
+  const [mediaVersion, setMediaVersion] = useState(() => Date.now());
   const navigate = useNavigate();
 
-  const fetchCategories = useCallback(async () => {
-    try {
-      const response = await storeApi.getCategories();
-      setCategories(response.data);
-    } catch {
-      message.error("Не удалось загрузить категории");
-    }
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCategories = async () => {
+      try {
+        const response = await storeApi.getCategories();
+        if (!cancelled) {
+          setCategories(response.data);
+        }
+      } catch {
+        if (!cancelled) {
+          message.error("Не удалось загрузить категории");
+        }
+      }
+    };
+
+    loadCategories();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const fetchApps = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = {};
-      if (search) params.search = search;
-      if (selectedCategory) params.category = selectedCategory;
-      const response = await storeApi.getApps(params);
-      setApps(response.data.items);
-    } catch {
-      message.error("Не удалось загрузить список приложений");
-    } finally {
-      setLoading(false);
-    }
-  }, [search, selectedCategory]);
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadApps = async () => {
+      setLoading(true);
+      try {
+        const params = {
+          limit: pageSize,
+          offset: (page - 1) * pageSize,
+        };
+        if (search.trim()) params.search = search.trim();
+        if (selectedCategory) params.category = selectedCategory;
+        const response = await storeApi.getApps(params);
+        if (!cancelled) {
+          setApps(response.data.items);
+          setTotal(response.data.total);
+          setMediaVersion(Date.now());
+        }
+      } catch (error) {
+        if (!cancelled) {
+          message.error(
+            formatApiError(error, "Не удалось загрузить список приложений"),
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadApps();
+    return () => {
+      cancelled = true;
+    };
+  }, [search, selectedCategory, page, pageSize]);
 
   const handleDelete = useCallback(async (id) => {
     try {
       await storeApi.deleteApp(id);
       message.success("Приложение удалено");
       setApps((prev) => prev.filter((item) => item.id !== id));
-    } catch {
-      message.error("Ошибка при удалении");
+      setTotal((prev) => Math.max(0, prev - 1));
+    } catch (error) {
+      message.error(formatApiError(error, "Ошибка при удалении"));
     }
   }, []);
 
@@ -73,14 +115,6 @@ export default function AppsListPage() {
     [categories],
   );
 
-  useEffect(() => {
-    fetchCategories();
-  }, [fetchCategories]);
-
-  useEffect(() => {
-    fetchApps();
-  }, [fetchApps]);
-
   const columns = [
     {
       title: "Иконка",
@@ -91,7 +125,7 @@ export default function AppsListPage() {
         <Avatar
           shape="square"
           size={48}
-          src={`${storeApi.getIconUrl(id)}?t=${Date.now()}`}
+          src={`${storeApi.getIconUrl(id)}?t=${mediaVersion}`}
         >
           {record.name[0]}
         </Avatar>
@@ -182,14 +216,20 @@ export default function AppsListPage() {
           allowClear
           style={{ width: 260 }}
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
         />
         <Select
           placeholder="Все категории"
           allowClear
           style={{ width: 200 }}
           value={selectedCategory}
-          onChange={(value) => setSelectedCategory(value)}
+          onChange={(value) => {
+            setSelectedCategory(value);
+            setPage(1);
+          }}
           options={categories.map((cat) => ({
             label: cat.name,
             value: cat.slug,
@@ -202,7 +242,16 @@ export default function AppsListPage() {
         columns={columns}
         dataSource={apps}
         loading={loading}
-        pagination={{ pageSize: 10 }}
+        pagination={{
+          current: page,
+          pageSize,
+          total,
+          showSizeChanger: true,
+          onChange: (nextPage, nextPageSize) => {
+            setPage(nextPageSize !== pageSize ? 1 : nextPage);
+            setPageSize(nextPageSize);
+          },
+        }}
       />
     </div>
   );

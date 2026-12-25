@@ -32,6 +32,8 @@ export default function App() {
           <Route path="apps/new" element={<AppFormPage />} />
           <Route path="apps/:id/edit" element={<AppFormPage />} />
         </Route>
+
+        <Route path="*" element={<Navigate to="/apps" replace />} />
       </Routes>
     </BrowserRouter>
   );

@@ -20,7 +20,7 @@ import {
   UploadOutlined,
   DeleteOutlined,
 } from "@ant-design/icons";
-import { storeApi } from "../api/client";
+import { formatApiError, storeApi } from "../api/client";
 
 const { Title } = Typography;
 const { TextArea } = Input;
@@ -61,6 +61,7 @@ export default function AppFormPage() {
   const [iconFile, setIconFile] = useState([]);
   const [screenshotFiles, setScreenshotFiles] = useState([]);
   const [existingScreenshots, setExistingScreenshots] = useState([]);
+  const [mediaVersion, setMediaVersion] = useState(() => Date.now());
 
   const [builds, setBuilds] = useState([]);
   const [apkFile, setApkFile] = useState([]);
@@ -76,6 +77,7 @@ export default function AppFormPage() {
       ]);
       setExistingScreenshots(screensRes.data);
       setBuilds(buildsRes.data.items);
+      setMediaVersion(Date.now());
     } catch {
       message.error("Не удалось загрузить медиафайлы и сборки");
     }
@@ -106,12 +108,18 @@ export default function AppFormPage() {
 
   const onFinish = useCallback(
     async (values) => {
+      if (apkFile.length > 0 && (!versionName.trim() || versionCode == null)) {
+        message.error("Укажите версию и код сборки для APK");
+        return;
+      }
+
       setSubmitting(true);
       try {
         let targetAppId = id;
 
         if (isEdit) {
-          const { package_name, ...updatePayload } = values;
+          const updatePayload = { ...values };
+          delete updatePayload.package_name;
           await storeApi.updateApp(id, updatePayload);
         } else {
           const res = await storeApi.createApp(values);
@@ -128,7 +136,7 @@ export default function AppFormPage() {
 
         if (apkFile.length > 0) {
           await storeApi.uploadBuild(targetAppId, {
-            version_name: versionName,
+            version_name: versionName.trim(),
             version_code: versionCode,
             architecture,
             file: apkFile[0],
@@ -140,7 +148,7 @@ export default function AppFormPage() {
         );
         navigate("/apps");
       } catch (error) {
-        message.error(error.response?.data?.detail || "Ошибка при сохранении");
+        message.error(formatApiError(error, "Ошибка при сохранении"));
       } finally {
         setSubmitting(false);
       }
@@ -320,7 +328,7 @@ export default function AppFormPage() {
                   }}
                 >
                   <img
-                    src={`/${url}?t=${Date.now()}`}
+                    src={`${storeApi.resolveAssetUrl(url)}?t=${mediaVersion}`}
                     alt=""
                     style={{ height: 100, display: "block" }}
                   />
