@@ -729,13 +729,16 @@ class StreamingApkDownloader implements ApkDownloadEngine {
 
   Future<void> _run(_StreamingTask task) async {
     final request = task.request;
+    IOSink? sink;
+    File? partFile;
+    StreamSubscription<List<int>>? subscription;
+    var completed = false;
     try {
       final dir = await _resolveDirectory();
       if (_isStale(task)) return;
 
       final targetFile = File("${dir.path}/${request.fileName}");
-      final partFile = File("${targetFile.path}.part");
-      task.partFile = partFile;
+      partFile = File("${targetFile.path}.part");
       await _deleteQuietly(partFile);
       if (_isStale(task)) return;
 
@@ -747,8 +750,7 @@ class StreamingApkDownloader implements ApkDownloadEngine {
         return;
       }
 
-      final sink = partFile.openWrite();
-      task.sink = sink;
+      sink = partFile.openWrite();
 
       final totalBytes =
           buildDownload.contentLength ??
@@ -758,10 +760,11 @@ class StreamingApkDownloader implements ApkDownloadEngine {
       var lastEmitTime = _clock();
 
       final completer = Completer<void>();
-      final subscription = buildDownload.bytes.listen(
+      task.completion = completer;
+      subscription = buildDownload.bytes.listen(
         (chunk) {
           if (task.cancelled || _disposed) return;
-          sink.add(chunk);
+          sink?.add(chunk);
           receivedBytes += chunk.length;
 
           final progress = totalBytes != null && totalBytes > 0
@@ -798,30 +801,28 @@ class StreamingApkDownloader implements ApkDownloadEngine {
         },
         cancelOnError: true,
       );
-      task
-        ..subscription = subscription
-        ..completion = completer;
+      task.subscription = subscription;
+
+      if (_isStale(task)) return;
 
       await completer.future;
-      if (_isStale(task)) {
-        await _cleanup(task);
-        return;
-      }
+      if (_isStale(task)) return;
 
       await sink.flush();
       await sink.close();
-      task.sink = null;
+      sink = null;
 
-      if (_isStale(task)) {
-        await _deleteQuietly(partFile);
-        return;
-      }
+      if (_isStale(task)) return;
 
       await _deleteQuietly(targetFile);
       final finalFile = await partFile.rename(targetFile.path);
-      task.partFile = null;
+      partFile = null;
+      completed = true;
 
-      if (_isStale(task)) return;
+      if (_isStale(task)) {
+        await _deleteQuietly(finalFile);
+        return;
+      }
 
       _activeTasks.remove(request.taskId);
       _controller.add(
@@ -833,7 +834,6 @@ class StreamingApkDownloader implements ApkDownloadEngine {
         ),
       );
     } on Object catch (error) {
-      await _cleanup(task);
       if (_isStale(task)) return;
       _activeTasks.remove(request.taskId);
       final message = switch (error) {
@@ -850,6 +850,32 @@ class StreamingApkDownloader implements ApkDownloadEngine {
           message: message,
         ),
       );
+    } finally {
+      task
+        ..subscription = null
+        ..completion = null;
+      if (subscription != null) {
+        try {
+          await subscription.cancel();
+        } on Object {
+          // Ignore cleanup errors.
+        }
+      }
+      if (sink != null) {
+        try {
+          await sink.close();
+        } on Object {
+          // Ignore cleanup errors.
+        }
+      }
+      // Guarantee `.part` is deleted ONLY after `sink.close()` completes so an
+      // in-flight open/flush can never recreate or lock the file after deletion.
+      if (!completed && partFile != null) {
+        await _deleteQuietly(partFile);
+      }
+      if (!task.finished.isCompleted) {
+        task.finished.complete();
+      }
     }
   }
 
@@ -857,12 +883,8 @@ class StreamingApkDownloader implements ApkDownloadEngine {
     final active = _activeTasks.remove(taskId);
     if (active == null) return;
     active.cancelled = true;
-    await _cleanup(active);
-  }
-
-  Future<void> _cleanup(_StreamingTask task) async {
-    final subscription = task.subscription;
-    task.subscription = null;
+    final subscription = active.subscription;
+    active.subscription = null;
     if (subscription != null) {
       try {
         await subscription.cancel();
@@ -870,24 +892,13 @@ class StreamingApkDownloader implements ApkDownloadEngine {
         // Ignore cleanup errors.
       }
     }
-    final completion = task.completion;
+    final completion = active.completion;
     if (completion != null && !completion.isCompleted) {
       completion.complete();
     }
-    final sink = task.sink;
-    task.sink = null;
-    if (sink != null) {
-      try {
-        await sink.close();
-      } on Object {
-        // Ignore cleanup errors.
-      }
-    }
-    final partFile = task.partFile;
-    task.partFile = null;
-    if (partFile != null) {
-      await _deleteQuietly(partFile);
-    }
+    // Wait until `_run`'s `finally` block has closed the IOSink and removed the
+    // `.part` file from disk.
+    await active.finished.future;
   }
 
   static Future<void> _deleteQuietly(File file) async {
@@ -905,9 +916,8 @@ final class _StreamingTask {
   new(this.request);
 
   final ApkDownloadRequest request;
+  final Completer<void> finished = Completer<void>();
   bool cancelled = false;
   StreamSubscription<List<int>>? subscription;
-  IOSink? sink;
-  File? partFile;
   Completer<void>? completion;
 }

@@ -54,6 +54,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
   final Map<String, AppInstallStatus> _localOverrides = {};
   final Map<String, ({AppInfo app, AppBuild build})> _autoInstallTargets = {};
   final Map<String, AppInstalled> _previousInstalled = {};
+  final Map<String, int> _downloadRequestGenerations = {};
   final Set<String> _startingDownloads = {};
 
   Future<void> _onSubscriptionRequested(
@@ -127,6 +128,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
       _previousInstalled[packageName] = installed;
     }
 
+    final requestGeneration = _nextDownloadRequestGeneration(packageName);
     _startingDownloads.add(packageName);
     _clearOverride(packageName, emit);
 
@@ -140,7 +142,9 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
         reuseCachedBuild: false,
         emit: emit,
       );
-      if (build == null || emit.isDone) {
+      if (build == null ||
+          emit.isDone ||
+          _downloadRequestGenerations[packageName] != requestGeneration) {
         _autoInstallTargets.remove(packageName);
         return;
       }
@@ -165,6 +169,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     Emitter<AppInstallState> emit,
   ) async {
     final packageName = event.packageName;
+    _nextDownloadRequestGeneration(packageName);
     _autoInstallTargets.remove(packageName);
     final previousChanged = _previousInstalled.remove(packageName) != null;
     _clearOverride(packageName, emit, forceEmit: previousChanged);
@@ -198,6 +203,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     Emitter<AppInstallState> emit,
   ) async {
     final packageName = event.packageName;
+    _nextDownloadRequestGeneration(packageName);
     _autoInstallTargets.remove(packageName);
     final previousChanged = _previousInstalled.remove(packageName) != null;
     _clearOverride(packageName, emit, forceEmit: previousChanged);
@@ -231,6 +237,12 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
   ) {
     if (state.notice == null) return;
     emit(state.copyWith(notice: null));
+  }
+
+  int _nextDownloadRequestGeneration(String packageName) {
+    final next = (_downloadRequestGenerations[packageName] ?? 0) + 1;
+    _downloadRequestGenerations[packageName] = next;
+    return next;
   }
 
   List<String> _effectiveArchitectures(List<String> requested) {

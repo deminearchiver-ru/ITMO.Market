@@ -18,6 +18,7 @@ class _FakeApkDownloadEngine implements ApkDownloadEngine {
   final List<String> removedRecordIds = [];
   final Map<String, File> resolvedFiles = {};
   bool enqueueResult = true;
+  Future<bool> Function(ApkDownloadRequest request)? onEnqueue;
   bool notificationPermissionGranted = false;
   int initializeCalls = 0;
   int requestNotificationCalls = 0;
@@ -35,6 +36,9 @@ class _FakeApkDownloadEngine implements ApkDownloadEngine {
   @override
   Future<bool> enqueue(ApkDownloadRequest request) async {
     enqueuedRequests.add(request);
+    if (onEnqueue case final handler?) {
+      return await handler(request);
+    }
     return enqueueResult;
   }
 
@@ -452,11 +456,93 @@ void main() {
       );
 
       final apksDir = Directory("${tempDir.path}/apks");
+      // Let any asynchronous file-handle teardown finish and confirm zero
+      // `.apk.part` files remain on disk.
+      await Future<void>.delayed(const Duration(milliseconds: 25));
       final leftoverParts = apksDir.existsSync()
           ? apksDir.listSync().where((e) => e.path.endsWith(".part")).toList()
           : const <FileSystemEntity>[];
       expect(leftoverParts, isEmpty);
     });
+
+    test(
+      "repeated rapid update start/cancel cycles leave zero .apk.part files on disk",
+      () async {
+        fakePlatform.installedPackages[app.packageName] = const PackageInfo(
+          packageName: "ru.itmo.supercalc",
+          versionName: "1.0.0",
+          versionCode: 1,
+          longVersionCode: 1,
+          installLocation: .auto,
+        );
+
+        final controllers = <StreamController<List<int>>>[];
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient.streaming((request, _) async {
+            final controller = StreamController<List<int>>();
+            controllers.add(controller);
+            scheduleMicrotask(() {
+              if (!controller.isClosed) {
+                controller.add(const [1, 2, 3, 4]);
+              }
+            });
+            return http.StreamedResponse(
+              controller.stream,
+              200,
+              contentLength: 1024,
+            );
+          }),
+        );
+        addTearDown(() async {
+          for (final controller in controllers) {
+            if (!controller.isClosed) {
+              await controller.close();
+            }
+          }
+          apiClient.close();
+        });
+
+        final pmRepo = AndroidPackageManagerRepository(isAndroidPlatform: true);
+        final buildRepo = BuildRepository(apiClient: apiClient);
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: buildRepo,
+          packageManagerRepository: pmRepo,
+          downloadEngine: StreamingApkDownloader(
+            buildRepository: buildRepo,
+            downloadsDirectoryProvider: () => Directory("${tempDir.path}/apks"),
+            progressThrottleInterval: Duration.zero,
+          ),
+        );
+        addTearDown(repo.dispose);
+
+        await repo.syncInstalledPackages([app.packageName]);
+        for (var i = 0; i < 8; i++) {
+          await repo.startDownload(app: app, build: buildV2);
+          await repo.watchStatuses().firstWhere(
+            (map) => switch (map[app.packageName]) {
+              AppDownloading(:final progress?) when progress > 0.0 => true,
+              _ => false,
+            },
+          );
+          await repo.cancelDownload(packageName: app.packageName);
+          expect(
+            repo.statusOf(app.packageName),
+            const AppInstalled(
+              installedVersionName: "1.0.0",
+              installedVersionCode: 1,
+            ),
+          );
+        }
+
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        final apksDir = Directory("${tempDir.path}/apks");
+        final leftoverFiles = apksDir.existsSync()
+            ? apksDir.listSync().toList()
+            : const <FileSystemEntity>[];
+        expect(leftoverFiles, isEmpty);
+      },
+    );
 
     test("restores previous installed status on install abort and maps blocked permission error", () async {
       fakePlatform.installedPackages[app.packageName] = const PackageInfo(
@@ -768,6 +854,92 @@ void main() {
         expect(await repo.requestNotificationPermission(), isTrue);
         expect(await repo.hasNotificationPermission(), isTrue);
         expect(fakeEngine.requestNotificationCalls, 1);
+      },
+    );
+
+    test(
+      "canceling during in-flight enqueue cancels once enqueue completes and deletes any late completed APK",
+      () async {
+        fakePlatform.installedPackages[app.packageName] = const PackageInfo(
+          packageName: "ru.itmo.supercalc",
+          versionName: "1.0.0",
+          versionCode: 1,
+          longVersionCode: 1,
+          installLocation: .auto,
+        );
+
+        final enqueueCompleter = Completer<bool>();
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..onEnqueue = (_) => enqueueCompleter.future;
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.syncInstalledPackages([app.packageName]);
+        final startFuture = repo.startDownload(app: app, build: buildV2);
+        await Future<void>.delayed(Duration.zero);
+
+        // Cancel before `enqueue()` resolves.
+        await repo.cancelDownload(packageName: app.packageName);
+        expect(
+          repo.statusOf(app.packageName),
+          const AppInstalled(
+            installedVersionName: "1.0.0",
+            installedVersionCode: 1,
+          ),
+        );
+
+        // Once enqueue finishes, repository immediately cancels the task.
+        enqueueCompleter.complete(true);
+        await startFuture;
+        final expectedTaskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV2.id,
+        );
+        expect(fakeEngine.canceledTaskIds, contains(expectedTaskId));
+
+        // Late progress and completion events for the canceled task are ignored
+        // and any late file is deleted from disk.
+        fakeEngine.controller.add(
+          ApkDownloadProgress(
+            taskId: expectedTaskId,
+            packageName: app.packageName,
+            buildId: buildV2.id,
+            progress: 0.5,
+          ),
+        );
+        final lateApk = File("${tempDir.path}/late_canceled.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4]);
+        fakeEngine.controller.add(
+          ApkDownloadCompleted(
+            taskId: expectedTaskId,
+            packageName: app.packageName,
+            buildId: buildV2.id,
+            file: lateApk,
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(
+          repo.statusOf(app.packageName),
+          const AppInstalled(
+            installedVersionName: "1.0.0",
+            installedVersionCode: 1,
+          ),
+        );
+        expect(lateApk.existsSync(), isFalse);
+        expect(fakeEngine.removedRecordIds, contains(expectedTaskId));
       },
     );
   });

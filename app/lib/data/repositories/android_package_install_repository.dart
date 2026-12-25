@@ -32,6 +32,8 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
   final Map<String, ({String taskId, String buildId, File file})>
   _downloadedApks = {};
   final Map<String, ({String taskId, String buildId})> _activeDownloads = {};
+  final Map<String, int> _downloadGenerations = {};
+  final Set<String> _canceledTaskIds = {};
   final Set<String> _activeInstallOrUninstall = {};
 
   final StreamController<Map<String, AppInstallStatus>> _controller =
@@ -145,11 +147,6 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     final packageName = app.packageName;
     if (_activeInstallOrUninstall.contains(packageName)) return;
 
-    await initialize();
-    if (_disposed || _activeInstallOrUninstall.contains(packageName)) return;
-
-    _rememberInstalledState(packageName);
-
     final taskId = taskIdFor(packageName, build.id);
     final fileName = apkFileNameFor(packageName, build.id);
 
@@ -159,11 +156,21 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       return;
     }
 
+    final generation = _nextDownloadGeneration(packageName);
+    _canceledTaskIds.remove(taskId);
+
+    await initialize();
+    if (_isDownloadStale(packageName, generation)) return;
+
+    _rememberInstalledState(packageName);
+
     // Cancel any previous download for a different build of the same package.
-    if (currentActive != null) {
+    final previousActive = _activeDownloads[packageName];
+    if (previousActive != null) {
       _activeDownloads.remove(packageName);
-      await _downloadEngine.cancel(currentActive.taskId);
-      if (_disposed) return;
+      _canceledTaskIds.add(previousActive.taskId);
+      await _downloadEngine.cancel(previousActive.taskId);
+      if (_isDownloadStale(packageName, generation)) return;
     }
 
     // Reuse an already-downloaded valid APK file on disk if present.
@@ -172,7 +179,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       build: build,
       fileName: fileName,
     );
-    if (_disposed) return;
+    if (_isDownloadStale(packageName, generation)) return;
     if (existingFile != null) {
       _downloadedApks[packageName] = (
         taskId: taskId,
@@ -203,7 +210,13 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
         expectedSizeBytes: build.sizeInBytes,
       ),
     );
-    if (_disposed) return;
+    if (_isDownloadStale(packageName, generation)) {
+      if (enqueued) {
+        _canceledTaskIds.add(taskId);
+        await _downloadEngine.cancel(taskId);
+      }
+      return;
+    }
 
     if (!enqueued) {
       if (_activeDownloads[packageName]?.taskId == taskId) {
@@ -221,8 +234,10 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
   @override
   Future<void> cancelDownload({required String packageName}) async {
     if (_disposed) return;
+    _nextDownloadGeneration(packageName);
     final active = _activeDownloads.remove(packageName);
     if (active != null) {
+      _canceledTaskIds.add(active.taskId);
       await _downloadEngine.cancel(active.taskId);
     }
     if (_disposed || _activeInstallOrUninstall.contains(packageName)) return;
@@ -326,8 +341,10 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     }
 
     _rememberInstalledState(packageName);
+    _nextDownloadGeneration(packageName);
     final active = _activeDownloads.remove(packageName);
     if (active != null) {
+      _canceledTaskIds.add(active.taskId);
       await _downloadEngine.cancel(active.taskId);
     }
     if (_disposed) return;
@@ -413,6 +430,22 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     if (_disposed) return;
     final packageName = update.packageName;
     if (_activeInstallOrUninstall.contains(packageName)) return;
+
+    // Ignore late updates for downloads that were already canceled.
+    if (_canceledTaskIds.contains(update.taskId)) {
+      switch (update) {
+        case ApkDownloadCompleted(:final taskId, :final file):
+          unawaited(_deleteFileQuietly(file));
+          unawaited(_downloadEngine.removeRecord(taskId));
+          _canceledTaskIds.remove(taskId);
+        case ApkDownloadCanceled(:final taskId) ||
+            ApkDownloadFailed(:final taskId):
+          _canceledTaskIds.remove(taskId);
+        case ApkDownloadProgress():
+          break;
+      }
+      return;
+    }
 
     // Ignore stale updates from a superseded download task for the same package.
     final active = _activeDownloads[packageName];
@@ -610,6 +643,17 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       // Ignore cleanup failures for temporary files.
     }
   }
+
+  int _nextDownloadGeneration(String packageName) {
+    final next = (_downloadGenerations[packageName] ?? 0) + 1;
+    _downloadGenerations[packageName] = next;
+    return next;
+  }
+
+  bool _isDownloadStale(String packageName, int generation) =>
+      _disposed ||
+      _activeInstallOrUninstall.contains(packageName) ||
+      _downloadGenerations[packageName] != generation;
 
   void _setStatus(String packageName, AppInstallStatus status) {
     if (_disposed) return;
