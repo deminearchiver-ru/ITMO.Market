@@ -200,13 +200,22 @@ class _AppDetailViewState extends State<_AppDetailView>
         recommendedBuild: detailState.recommendedBuild,
         isMetadataLoading: isInitialLoading,
         onInstall: activeBuild != null
-            ? () => installBloc.add(
-                AppInstallDownloadRequested(
-                  app: app,
-                  build: activeBuild,
-                  autoInstall: true,
-                ),
-              )
+            ? () {
+                if (installSnapshot.status case AppDownloaded(:final buildId)
+                    when buildId == activeBuild.id) {
+                  installBloc.add(
+                    AppInstallInstallRequested(app: app, build: activeBuild),
+                  );
+                } else {
+                  installBloc.add(
+                    AppInstallDownloadRequested(
+                      app: app,
+                      build: activeBuild,
+                      autoInstall: true,
+                    ),
+                  );
+                }
+              }
             : null,
         onCancel: () => installBloc.add(
           AppInstallDownloadCancelled(packageName: app.packageName),

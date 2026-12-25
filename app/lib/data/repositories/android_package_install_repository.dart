@@ -18,6 +18,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     required this._packageManagerRepository,
     this._packageInstaller = .instance,
     ApkDownloadEngine? downloadEngine,
+    this._installTimeout = const Duration(minutes: 3),
   }) : _downloadEngine = downloadEngine ?? BackgroundApkDownloader() {
     _downloadSubscription = _downloadEngine.updates.listen(_onDownloadUpdate);
   }
@@ -26,13 +27,18 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
   final PackageManagerRepository _packageManagerRepository;
   final AndroidPackageInstaller _packageInstaller;
   final ApkDownloadEngine _downloadEngine;
+  final Duration _installTimeout;
 
   final Map<String, AppInstallStatus> _statuses = {};
   final Map<String, AppInstalled> _lastKnownInstalled = {};
-  final Map<String, ({String taskId, String buildId, File file})>
+  final Map<String, ({String taskId, String buildId, File file, int? versionCode})>
   _downloadedApks = {};
-  final Map<String, ({String taskId, String buildId})> _activeDownloads = {};
+  final Map<String, ({String taskId, String buildId, int? versionCode})>
+  _activeDownloads = {};
+  final Map<String, ({String buildId, int versionCode, int generation})>
+  _activeInstalls = {};
   final Map<String, int> _downloadGenerations = {};
+  final Map<String, int> _installGenerations = {};
   final Set<String> _canceledTaskIds = {};
   final Set<String> _activeInstallOrUninstall = {};
 
@@ -68,20 +74,47 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       if (_activeInstallOrUninstall.contains(packageName)) continue;
 
       switch (snapshot) {
-        case ApkDownloadActiveSnapshot(:final taskId, :final buildId, :final progress):
-          _activeDownloads[packageName] = (taskId: taskId, buildId: buildId);
+        case ApkDownloadActiveSnapshot(
+          :final taskId,
+          :final buildId,
+          :final progress,
+        ):
+          _activeDownloads[packageName] = (
+            taskId: taskId,
+            buildId: buildId,
+            versionCode: null,
+          );
           _rememberInstalledState(packageName);
           final next = AppDownloading(buildId: buildId, progress: progress);
           if (_statuses[packageName] != next) {
             _statuses[packageName] = next;
             changed = true;
           }
-        case ApkDownloadCompletedSnapshot(:final taskId, :final buildId, :final file):
+        case ApkDownloadCompletedSnapshot(
+          :final taskId,
+          :final buildId,
+          :final file,
+          :final versionCode,
+        ):
           _activeDownloads.remove(packageName);
+          // If this version (or a newer one) is already installed on the
+          // device, discard the stale cached APK and DB record immediately.
+          if (_isVersionAlreadyInstalled(packageName, versionCode)) {
+            await _deleteFileQuietly(file);
+            await _downloadEngine.removeRecord(taskId);
+            final idle = _resolveIdleStatus(packageName);
+            if (_statuses[packageName] != idle) {
+              _statuses[packageName] = idle;
+              changed = true;
+            }
+            continue;
+          }
+          _rememberInstalledState(packageName);
           _downloadedApks[packageName] = (
             taskId: taskId,
             buildId: buildId,
             file: file,
+            versionCode: versionCode,
           );
           final next = AppDownloaded(buildId: buildId, apkUri: file.uri);
           if (_statuses[packageName] != next) {
@@ -111,9 +144,92 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       if (packageName.isEmpty || !seen.add(packageName)) continue;
 
       final current = statusOf(packageName);
-      if (current.isBusy || current is AppDownloaded) continue;
-
       final info = _packageManagerRepository.getPackageInfo(packageName);
+
+      // Reconcile an in-flight install if PackageManager already reports the
+      // target version installed (e.g. if Android's installer callback was
+      // missed when returning from the system install prompt).
+      if (current is AppInstalling) {
+        final activeInstall = _activeInstalls[packageName];
+        final installedCode = info?.effectiveVersionCode;
+        if (info != null &&
+            activeInstall != null &&
+            installedCode != null &&
+            installedCode >= activeInstall.versionCode) {
+          _nextInstallGeneration(packageName);
+          _activeInstalls.remove(packageName);
+          _activeInstallOrUninstall.remove(packageName);
+          final tracked = _downloadedApks.remove(packageName);
+          if (tracked != null) {
+            await _deleteFileQuietly(tracked.file);
+            await _downloadEngine.removeRecord(tracked.taskId);
+          }
+          final installed = AppInstalled(
+            installedVersionName: info.versionName,
+            installedVersionCode: info.effectiveVersionCode,
+          );
+          _lastKnownInstalled[packageName] = installed;
+          if (_statuses[packageName] != installed) {
+            _statuses[packageName] = installed;
+            changed = true;
+          }
+        }
+        continue;
+      }
+
+      // Reconcile an in-flight uninstall if the package is already removed.
+      if (current is AppUninstalling) {
+        if (info == null) {
+          _nextInstallGeneration(packageName);
+          _activeInstallOrUninstall.remove(packageName);
+          _lastKnownInstalled.remove(packageName);
+          final cached = _downloadedApks.remove(packageName);
+          if (cached != null) {
+            await _deleteFileQuietly(cached.file);
+            await _downloadEngine.removeRecord(cached.taskId);
+          }
+          if (_statuses.remove(packageName) != null) {
+            changed = true;
+          }
+        }
+        continue;
+      }
+
+      // Reconcile a cached downloaded APK if the file disappeared or the
+      // target version is already installed.
+      if (current is AppDownloaded) {
+        final tracked = _downloadedApks[packageName];
+        final installedCode = info?.effectiveVersionCode;
+        final targetCode = tracked?.versionCode;
+        final alreadyInstalled =
+            installedCode != null &&
+            targetCode != null &&
+            installedCode >= targetCode;
+        final missingFile = tracked != null
+            ? !tracked.file.existsSync()
+            : (current.apkUri.scheme == "file" &&
+                  !File.fromUri(current.apkUri).existsSync());
+        if (alreadyInstalled || missingFile) {
+          _downloadedApks.remove(packageName);
+          if (tracked != null) {
+            await _deleteFileQuietly(tracked.file);
+            await _downloadEngine.removeRecord(tracked.taskId);
+          }
+          final idle = _resolveIdleStatus(packageName);
+          if (idle is AppNotInstalled) {
+            if (_statuses.remove(packageName) != null) {
+              changed = true;
+            }
+          } else if (_statuses[packageName] != idle) {
+            _statuses[packageName] = idle;
+            changed = true;
+          }
+        }
+        continue;
+      }
+
+      if (current.isBusy) continue;
+
       if (info != null) {
         final next = AppInstalled(
           installedVersionName: info.versionName,
@@ -185,6 +301,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
         taskId: taskId,
         buildId: build.id,
         file: existingFile,
+        versionCode: build.versionCode,
       );
       _setStatus(
         packageName,
@@ -193,7 +310,11 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       return;
     }
 
-    _activeDownloads[packageName] = (taskId: taskId, buildId: build.id);
+    _activeDownloads[packageName] = (
+      taskId: taskId,
+      buildId: build.id,
+      versionCode: build.versionCode,
+    );
     _setStatus(packageName, .downloading(buildId: build.id, progress: 0.0));
 
     final enqueued = await _downloadEngine.enqueue(
@@ -240,6 +361,11 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       _canceledTaskIds.add(active.taskId);
       await _downloadEngine.cancel(active.taskId);
     }
+    final cached = _downloadedApks.remove(packageName);
+    if (cached != null) {
+      await _deleteFileQuietly(cached.file);
+      await _downloadEngine.removeRecord(cached.taskId);
+    }
     if (_disposed || _activeInstallOrUninstall.contains(packageName)) return;
 
     _setStatus(packageName, _resolveIdleStatus(packageName));
@@ -273,23 +399,41 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
       return;
     }
 
+    final installGeneration = _nextInstallGeneration(packageName);
     _activeInstallOrUninstall.add(packageName);
+    _activeInstalls[packageName] = (
+      buildId: build.id,
+      versionCode: build.versionCode,
+      generation: installGeneration,
+    );
     _setStatus(packageName, .installing(buildId: build.id, progress: null));
 
     try {
-      final status = await _packageInstaller.installApk(
-        apkFilePath: apkFile.path,
-        options: InstallOptions(appPackageName: packageName),
-      );
-      if (_disposed) return;
+      final status = await _packageInstaller
+          .installApk(
+            apkFilePath: apkFile.path,
+            options: InstallOptions(appPackageName: packageName),
+          )
+          .timeout(
+            _installTimeout,
+            onTimeout: () =>
+                _isVersionAlreadyInstalled(packageName, build.versionCode)
+                ? .success
+                : .failureTimeout,
+          );
+      if (_disposed || _installGenerations[packageName] != installGeneration) {
+        return;
+      }
+
+      final trackedTaskId =
+          _downloadedApks[packageName]?.taskId ??
+          taskIdFor(packageName, build.id);
 
       switch (status) {
         case .success:
-          final tracked = _downloadedApks.remove(packageName);
+          _downloadedApks.remove(packageName);
           await _deleteFileQuietly(apkFile);
-          await _downloadEngine.removeRecord(
-            tracked?.taskId ?? taskIdFor(packageName, build.id),
-          );
+          await _downloadEngine.removeRecord(trackedTaskId);
           final installed = _queryInstalledStatus(
             packageName,
             fallbackVersionName: build.versionName,
@@ -298,30 +442,48 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           _lastKnownInstalled[packageName] = installed;
           _setStatus(packageName, installed);
         case .failureAborted:
+          // Clear the persistent downloader record so relaunching the store
+          // never rehydrates a user-aborted install as a stuck state.
+          await _downloadEngine.removeRecord(trackedTaskId);
           _setStatus(packageName, _resolveIdleStatus(packageName));
+        case .failureInvalid:
+          _downloadedApks.remove(packageName);
+          await _deleteFileQuietly(apkFile);
+          await _downloadEngine.removeRecord(trackedTaskId);
+          _setStatus(
+            packageName,
+            .failed(message: _describeInstallFailure(status)),
+          );
         case .failure ||
             .failureBlocked ||
-            .failureInvalid ||
             .failureConflict ||
             .failureStorage ||
             .failureIncompatible ||
             .failureTimeout ||
             .unknown:
+          // Clear persistent downloader record so failed installs don't leave
+          // stale `AppDownloaded` records across app restarts.
+          await _downloadEngine.removeRecord(trackedTaskId);
           _setStatus(
             packageName,
             .failed(message: _describeInstallFailure(status)),
           );
       }
     } on AndroidPackageException catch (error) {
-      if (!_disposed) {
+      if (!_disposed && _installGenerations[packageName] == installGeneration) {
+        await _downloadEngine.removeRecord(taskIdFor(packageName, build.id));
         _setStatus(packageName, .failed(message: error.message));
       }
     } on Object catch (error) {
-      if (!_disposed) {
+      if (!_disposed && _installGenerations[packageName] == installGeneration) {
+        await _downloadEngine.removeRecord(taskIdFor(packageName, build.id));
         _setStatus(packageName, .failed(message: "Ошибка установки: $error"));
       }
     } finally {
-      _activeInstallOrUninstall.remove(packageName);
+      if (_installGenerations[packageName] == installGeneration) {
+        _activeInstalls.remove(packageName);
+        _activeInstallOrUninstall.remove(packageName);
+      }
     }
   }
 
@@ -349,14 +511,24 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     }
     if (_disposed) return;
 
+    final uninstallGeneration = _nextInstallGeneration(packageName);
     _activeInstallOrUninstall.add(packageName);
     _setStatus(packageName, const .uninstalling());
 
     try {
-      final status = await _packageInstaller.uninstallPackage(
-        packageName: packageName,
-      );
-      if (_disposed) return;
+      final status = await _packageInstaller
+          .uninstallPackage(packageName: packageName)
+          .timeout(
+            _installTimeout,
+            onTimeout: () =>
+                _packageManagerRepository.getPackageInfo(packageName) == null
+                ? .success
+                : .failureTimeout,
+          );
+      if (_disposed ||
+          _installGenerations[packageName] != uninstallGeneration) {
+        return;
+      }
 
       switch (status) {
         case .success:
@@ -391,15 +563,19 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           }
       }
     } on AndroidPackageException catch (error) {
-      if (!_disposed) {
+      if (!_disposed &&
+          _installGenerations[packageName] == uninstallGeneration) {
         _setStatus(packageName, .failed(message: error.message));
       }
     } on Object catch (error) {
-      if (!_disposed) {
+      if (!_disposed &&
+          _installGenerations[packageName] == uninstallGeneration) {
         _setStatus(packageName, .failed(message: "Ошибка удаления: $error"));
       }
     } finally {
-      _activeInstallOrUninstall.remove(packageName);
+      if (_installGenerations[packageName] == uninstallGeneration) {
+        _activeInstallOrUninstall.remove(packageName);
+      }
     }
   }
 
@@ -455,7 +631,11 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
 
     switch (update) {
       case ApkDownloadProgress(:final taskId, :final buildId, :final progress):
-        _activeDownloads[packageName] = (taskId: taskId, buildId: buildId);
+        _activeDownloads[packageName] = (
+          taskId: taskId,
+          buildId: buildId,
+          versionCode: active?.versionCode,
+        );
         final current = _statuses[packageName];
         final effectiveProgress =
             progress ??
@@ -467,7 +647,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           .downloading(buildId: buildId, progress: effectiveProgress),
         );
       case ApkDownloadCompleted(:final taskId, :final buildId, :final file):
-        _activeDownloads.remove(packageName);
+        final completedActive = _activeDownloads.remove(packageName);
         final previousCached = _downloadedApks[packageName];
         if (previousCached != null && previousCached.file.path != file.path) {
           unawaited(_deleteFileQuietly(previousCached.file));
@@ -477,6 +657,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           taskId: taskId,
           buildId: buildId,
           file: file,
+          versionCode: completedActive?.versionCode,
         );
         _setStatus(packageName, .downloaded(buildId: buildId, apkUri: file.uri));
       case ApkDownloadCanceled():
@@ -648,6 +829,22 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     final next = (_downloadGenerations[packageName] ?? 0) + 1;
     _downloadGenerations[packageName] = next;
     return next;
+  }
+
+  int _nextInstallGeneration(String packageName) {
+    final next = (_installGenerations[packageName] ?? 0) + 1;
+    _installGenerations[packageName] = next;
+    return next;
+  }
+
+  bool _isVersionAlreadyInstalled(String packageName, int? versionCode) {
+    if (!_packageManagerRepository.isSupported || versionCode == null) {
+      return false;
+    }
+    final installedCode = _packageManagerRepository
+        .getPackageInfo(packageName)
+        ?.effectiveVersionCode;
+    return installedCode != null && installedCode >= versionCode;
   }
 
   bool _isDownloadStale(String packageName, int generation) =>

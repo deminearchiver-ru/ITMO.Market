@@ -942,6 +942,345 @@ void main() {
         expect(fakeEngine.removedRecordIds, contains(expectedTaskId));
       },
     );
+
+    test(
+      "initialize discards rehydrated completed APK when version is already installed",
+      () async {
+        fakePlatform.installedPackages[app.packageName] = const PackageInfo(
+          packageName: "ru.itmo.supercalc",
+          versionName: "2.0.0",
+          versionCode: 2,
+          longVersionCode: 2,
+          installLocation: .auto,
+        );
+
+        final staleApk = File("${tempDir.path}/stale_v2.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        final taskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV2.id,
+        );
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..initialSnapshots = [
+            ApkDownloadCompletedSnapshot(
+              taskId: taskId,
+              packageName: app.packageName,
+              buildId: buildV2.id,
+              file: staleApk,
+              versionCode: buildV2.versionCode,
+            ),
+          ];
+
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.initialize();
+
+        expect(staleApk.existsSync(), isFalse);
+        expect(fakeEngine.removedRecordIds, contains(taskId));
+        expect(
+          repo.statusOf(app.packageName),
+          const AppInstalled(
+            installedVersionName: "2.0.0",
+            installedVersionCode: 2,
+          ),
+        );
+      },
+    );
+
+    test(
+      "install clears persistent DB record on failureAborted and deletes APK + record on failureInvalid",
+      () async {
+        final taskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV2.id,
+        );
+        final apkFile = File("${tempDir.path}/abort_and_invalid.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..initialSnapshots = [
+            ApkDownloadCompletedSnapshot(
+              taskId: taskId,
+              packageName: app.packageName,
+              buildId: buildV2.id,
+              file: apkFile,
+              versionCode: buildV2.versionCode,
+            ),
+          ];
+
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.initialize();
+        expect(repo.statusOf(app.packageName), isA<AppDownloaded>());
+
+        fakePlatform.onInstall = (_, _) async => .failureAborted;
+        await repo.install(app: app, build: buildV2);
+        expect(fakeEngine.removedRecordIds, [taskId]);
+        expect(repo.statusOf(app.packageName), const AppNotInstalled());
+        expect(apkFile.existsSync(), isTrue);
+
+        fakeEngine.removedRecordIds.clear();
+        fakePlatform.onInstall = (_, _) async => .failureInvalid;
+        await repo.install(app: app, build: buildV2);
+        expect(fakeEngine.removedRecordIds, [taskId]);
+        expect(apkFile.existsSync(), isFalse);
+        expect(repo.statusOf(app.packageName), isA<AppInstallFailed>());
+      },
+    );
+
+    test(
+      "cancelDownload deletes cached AppDownloaded APK and removes DB record",
+      () async {
+        fakePlatform.installedPackages[app.packageName] = const PackageInfo(
+          packageName: "ru.itmo.supercalc",
+          versionName: "1.0.0",
+          versionCode: 1,
+          longVersionCode: 1,
+          installLocation: .auto,
+        );
+
+        final taskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV2.id,
+        );
+        final cachedApk = File("${tempDir.path}/discard_me.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..initialSnapshots = [
+            ApkDownloadCompletedSnapshot(
+              taskId: taskId,
+              packageName: app.packageName,
+              buildId: buildV2.id,
+              file: cachedApk,
+              versionCode: buildV2.versionCode,
+            ),
+          ];
+
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.initialize();
+        expect(repo.statusOf(app.packageName), isA<AppDownloaded>());
+
+        await repo.cancelDownload(packageName: app.packageName);
+        expect(cachedApk.existsSync(), isFalse);
+        expect(fakeEngine.removedRecordIds, contains(taskId));
+        expect(
+          repo.statusOf(app.packageName),
+          const AppInstalled(
+            installedVersionName: "1.0.0",
+            installedVersionCode: 1,
+          ),
+        );
+      },
+    );
+
+    test(
+      "syncInstalledPackages reconciles stuck installing, uninstalling, and missing downloaded APK states",
+      () async {
+        final taskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV2.id,
+        );
+        final apkFile = File("${tempDir.path}/stuck_install.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..initialSnapshots = [
+            ApkDownloadCompletedSnapshot(
+              taskId: taskId,
+              packageName: app.packageName,
+              buildId: buildV2.id,
+              file: apkFile,
+              versionCode: buildV2.versionCode,
+            ),
+          ];
+
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.initialize();
+
+        // Simulate Android PackageInstaller never firing a broadcast after install.
+        final hangingInstall = Completer<PackageInstallerStatus>();
+        fakePlatform.onInstall = (_, _) => hangingInstall.future;
+        final installFuture = repo.install(app: app, build: buildV2);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          repo.statusOf(app.packageName),
+          AppInstalling(buildId: buildV2.id, progress: null),
+        );
+
+        // PackageManager already reports v2 installed -> sync reconciles immediately.
+        fakePlatform.installedPackages[app.packageName] = const PackageInfo(
+          packageName: "ru.itmo.supercalc",
+          versionName: "2.0.0",
+          versionCode: 2,
+          longVersionCode: 2,
+          installLocation: .auto,
+        );
+        await repo.syncInstalledPackages([app.packageName]);
+        expect(
+          repo.statusOf(app.packageName),
+          const AppInstalled(
+            installedVersionName: "2.0.0",
+            installedVersionCode: 2,
+          ),
+        );
+        expect(apkFile.existsSync(), isFalse);
+        expect(fakeEngine.removedRecordIds, contains(taskId));
+
+        // Late callback from the superseded session must not clobber AppInstalled.
+        hangingInstall.complete(.failureAborted);
+        await installFuture;
+        expect(
+          repo.statusOf(app.packageName),
+          const AppInstalled(
+            installedVersionName: "2.0.0",
+            installedVersionCode: 2,
+          ),
+        );
+
+        // Simulate hanging uninstall reconciled once package disappears.
+        final hangingUninstall = Completer<PackageInstallerStatus>();
+        fakePlatform.onUninstall = (_) => hangingUninstall.future;
+        final uninstallFuture = repo.uninstall(packageName: app.packageName);
+        await Future<void>.delayed(Duration.zero);
+        expect(repo.statusOf(app.packageName), const AppUninstalling());
+
+        fakePlatform.installedPackages.remove(app.packageName);
+        await repo.syncInstalledPackages([app.packageName]);
+        expect(repo.statusOf(app.packageName), const AppNotInstalled());
+
+        hangingUninstall.complete(.failureAborted);
+        await uninstallFuture;
+        expect(repo.statusOf(app.packageName), const AppNotInstalled());
+
+        // Simulate an externally deleted downloaded APK reconciled by sync.
+        final vanishedApk = File("${tempDir.path}/vanished.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4]);
+        final vanishTaskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV1.id,
+        );
+        fakeEngine.controller.add(
+          ApkDownloadCompleted(
+            taskId: vanishTaskId,
+            packageName: app.packageName,
+            buildId: buildV1.id,
+            file: vanishedApk,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+        expect(repo.statusOf(app.packageName), isA<AppDownloaded>());
+
+        vanishedApk.deleteSync();
+        await repo.syncInstalledPackages([app.packageName]);
+        expect(repo.statusOf(app.packageName), const AppNotInstalled());
+        expect(fakeEngine.removedRecordIds, contains(vanishTaskId));
+      },
+    );
+
+    test(
+      "install times out cleanly when PackageInstaller never returns a status",
+      () async {
+        final taskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV2.id,
+        );
+        final apkFile = File("${tempDir.path}/timeout.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..initialSnapshots = [
+            ApkDownloadCompletedSnapshot(
+              taskId: taskId,
+              packageName: app.packageName,
+              buildId: buildV2.id,
+              file: apkFile,
+              versionCode: buildV2.versionCode,
+            ),
+          ];
+
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+          installTimeout: const Duration(milliseconds: 25),
+        );
+        addTearDown(repo.dispose);
+
+        await repo.initialize();
+        fakePlatform.onInstall = (_, _) =>
+            Completer<PackageInstallerStatus>().future;
+
+        await repo.install(app: app, build: buildV2);
+        expect(
+          repo.statusOf(app.packageName),
+          isA<AppInstallFailed>().having(
+            (s) => s.message,
+            "message",
+            contains("Превышено время ожидания"),
+          ),
+        );
+        expect(fakeEngine.removedRecordIds, contains(taskId));
+      },
+    );
   });
 
   group("BackgroundApkDownloader", () {

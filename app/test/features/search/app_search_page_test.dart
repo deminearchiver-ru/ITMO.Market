@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:app/app.dart';
 import 'package:app/bootstrap.dart';
@@ -34,6 +36,41 @@ const _app = AppInfo(
   developer: "ITMO University",
   packageName: "ru.itmo.myitmo",
 );
+
+class _StaticCompletedEngine implements ApkDownloadEngine {
+  new({required this.snapshot});
+
+  final ApkDownloadCompletedSnapshot snapshot;
+  final StreamController<ApkDownloadUpdate> _controller =
+      StreamController<ApkDownloadUpdate>.broadcast();
+
+  @override
+  Stream<ApkDownloadUpdate> get updates => _controller.stream;
+
+  @override
+  Future<List<ApkDownloadSnapshot>> initialize() async => [snapshot];
+
+  @override
+  Future<bool> enqueue(ApkDownloadRequest request) async => true;
+
+  @override
+  Future<void> cancel(String taskId) async {}
+
+  @override
+  Future<void> removeRecord(String taskId) async {}
+
+  @override
+  Future<File?> resolveApkFile(String fileName) async => snapshot.file;
+
+  @override
+  Future<bool> hasNotificationPermission() async => true;
+
+  @override
+  Future<bool> requestNotificationPermission() async => true;
+
+  @override
+  Future<void> dispose() => _controller.close();
+}
 
 void main() {
   testWidgets(
@@ -127,6 +164,98 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text("Недавние запросы"), findsOneWidget);
       expect(find.text("itmo"), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    "AppSearchPage renders rehydrated AppDownloaded as ready to install instead of Installing",
+    (tester) async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        "app_search_page_test_",
+      );
+      addTearDown(() async {
+        if (tempDir.existsSync()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+      final apkFile = File("${tempDir.path}/ready.apk")
+        ..writeAsBytesSync(const [1, 2, 3, 4]);
+
+      final bootstrap = VendingBootstrap(
+        baseUri: Uri.parse("https://itmo.market"),
+        httpClient: MockClient((request) async {
+          if (request.url.path == "/api/v1/categories/") {
+            return _json([_eduCategory.toJson()]);
+          }
+          return _json({
+            "items": [_app.toJson()],
+            "total": 1,
+            "limit": 20,
+            "offset": 0,
+            "end": true,
+          });
+        }),
+        downloadEngineBuilder: (_) => _StaticCompletedEngine(
+          snapshot: ApkDownloadCompletedSnapshot(
+            taskId: AndroidPackageInstallRepository.taskIdFor(
+              _app.packageName,
+              "build-1",
+            ),
+            packageName: _app.packageName,
+            buildId: "build-1",
+            file: apkFile,
+            versionCode: 2,
+          ),
+        ),
+      );
+      addTearDown(bootstrap.dispose);
+      await bootstrap.initialize();
+
+      await tester.pumpWidget(
+        VendingTheme(
+          child: MultiRepositoryProvider(
+            providers: [
+              RepositoryProvider<AppRepository>.value(
+                value: bootstrap.appRepository,
+              ),
+              RepositoryProvider<CategoryRepository>.value(
+                value: bootstrap.categoryRepository,
+              ),
+              RepositoryProvider<BuildRepository>.value(
+                value: bootstrap.buildRepository,
+              ),
+              RepositoryProvider<PackageManagerRepository>.value(
+                value: bootstrap.packageManagerRepository,
+              ),
+              RepositoryProvider<PackageInstallRepository>.value(
+                value: bootstrap.packageInstallRepository,
+              ),
+            ],
+            child: BlocProvider<AppInstallBloc>(
+              create: (context) => AppInstallBloc(
+                packageInstallRepository: context
+                    .read<PackageInstallRepository>(),
+                packageManagerRepository: context
+                    .read<PackageManagerRepository>(),
+                buildRepository: context.read<BuildRepository>(),
+              )..add(const AppInstallSubscriptionRequested()),
+              child: const RawMaterialApp(
+                home: TouchGroup(child: AppSearchPage()),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), "itmo");
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await tester.pumpAndSettle();
+
+      expect(find.text("Установка..."), findsNothing);
+      expect(find.text("Готово к установке"), findsOneWidget);
+      expect(find.byType(ChevronForwardIcon), findsOneWidget);
     },
   );
 }

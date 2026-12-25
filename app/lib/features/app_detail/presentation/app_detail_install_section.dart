@@ -159,7 +159,28 @@ class const AppDetailInstallSection({
           ),
         ],
       ),
-      AppDownloaded() || AppInstalling() => Flex.vertical(
+      AppDownloaded() => Flex.vertical(
+        crossAxisAlignment: .stretch,
+        spacing: 8.0,
+        children: [
+          buildSplitActions(
+            secondaryLabel: "Отмена",
+            onSecondaryPressed: onCancel,
+            primaryLabel: isUpdating ? "Обновить" : "Установить",
+            onPrimaryPressed: onInstall,
+          ),
+          Text(
+            isUpdating
+                ? "Обновление скачано · Готово к установке"
+                : "Скачано · Готово к установке",
+            style: typescaleTheme.labelSmall.toTextStyle(
+              color: colorTheme.onSurfaceVariant,
+            ),
+            textAlign: .center,
+          ),
+        ],
+      ),
+      AppInstalling() => Flex.vertical(
         crossAxisAlignment: .stretch,
         spacing: 12.0,
         children: [

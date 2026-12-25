@@ -22,8 +22,12 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     required this._buildRepository,
     this._packageManagerRepository,
   }) : super(
-         AppInstallState(statuses: _packageInstallRepository.currentStatuses),
+         _initialState(
+           _packageInstallRepository.currentStatuses,
+           _packageManagerRepository,
+         ),
        ) {
+    _previousInstalled.addAll(state.previousInstalled);
     on<AppInstallSubscriptionRequested>(_onSubscriptionRequested);
     on<AppInstallPackagesSynced>(_onPackagesSynced, transformer: concurrent());
     on<AppInstallDownloadRequested>(
@@ -69,6 +73,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
         final packageName = entry.key;
         switch (entry.value) {
           case AppDownloaded(:final buildId):
+            _seedPreviousInstalledIfNeeded(packageName);
             final target = _autoInstallTargets[packageName];
             if (target != null && target.build.id == buildId) {
               _autoInstallTargets.remove(packageName);
@@ -83,8 +88,11 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
             _autoInstallTargets.remove(packageName);
             _previousInstalled.remove(packageName);
           case AppInstallFailed():
+            _seedPreviousInstalledIfNeeded(packageName);
             _autoInstallTargets.remove(packageName);
-          case AppDownloading() || AppInstalling() || AppUninstalling():
+          case AppDownloading() || AppInstalling():
+            _seedPreviousInstalledIfNeeded(packageName);
+          case AppUninstalling():
             break;
         }
       }
@@ -321,6 +329,49 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
         ),
       );
     }
+  }
+
+  static AppInstallState _initialState(
+    Map<String, AppInstallStatus> initialStatuses,
+    PackageManagerRepository? packageManagerRepository,
+  ) {
+    final previousInstalled = <String, AppInstalled>{};
+    if (packageManagerRepository != null &&
+        packageManagerRepository.isSupported) {
+      for (final entry in initialStatuses.entries) {
+        switch (entry.value) {
+          case AppDownloading() ||
+              AppDownloaded() ||
+              AppInstalling() ||
+              AppInstallFailed():
+            final info = packageManagerRepository.getPackageInfo(entry.key);
+            if (info != null) {
+              previousInstalled[entry.key] = AppInstalled(
+                installedVersionName: info.versionName,
+                installedVersionCode: info.effectiveVersionCode,
+              );
+            }
+          case AppNotInstalled() || AppInstalled() || AppUninstalling():
+            break;
+        }
+      }
+    }
+    return AppInstallState(
+      statuses: initialStatuses,
+      previousInstalled: Map.unmodifiable(previousInstalled),
+    );
+  }
+
+  void _seedPreviousInstalledIfNeeded(String packageName) {
+    if (_previousInstalled.containsKey(packageName)) return;
+    final pm = _packageManagerRepository;
+    if (pm == null || !pm.isSupported) return;
+    final info = pm.getPackageInfo(packageName);
+    if (info == null) return;
+    _previousInstalled[packageName] = AppInstalled(
+      installedVersionName: info.versionName,
+      installedVersionCode: info.effectiveVersionCode,
+    );
   }
 
   Map<String, AppInstallStatus> _mergeStatuses(

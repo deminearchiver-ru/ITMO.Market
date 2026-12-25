@@ -82,6 +82,7 @@ final class const ApkDownloadCompletedSnapshot({
   required super.packageName,
   required super.buildId,
   required final File file,
+  final int? versionCode,
 }) extends ApkDownloadSnapshot;
 
 /// Abstraction over the underlying APK download transport so production uses
@@ -251,7 +252,10 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
         );
       _callbacksRegistered = true;
 
-      await downloader.start(autoCleanDatabase: true);
+      await downloader.start(
+        autoCleanDatabase: true,
+        doRescheduleKilledTasks: false,
+      );
 
       return await _rehydrateRecords(downloader);
     } on MissingPluginException {
@@ -266,21 +270,46 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
     FileDownloader downloader,
   ) async {
     final records = await downloader.database.allRecords(group: group);
+    final activeTaskIds = (await downloader.allTaskIds(group: group)).toSet();
     final snapshots = <ApkDownloadSnapshot>[];
     for (final record in records) {
       final meta = parseMetadata(record.task.metaData);
-      if (meta == null) continue;
+      if (meta == null) {
+        await downloader.database.deleteRecordWithId(record.taskId);
+        continue;
+      }
 
       switch (record.status) {
-        case .enqueued || .running || .waitingToRetry || .paused:
-          snapshots.add(
-            ApkDownloadActiveSnapshot(
-              taskId: record.taskId,
-              packageName: meta.packageName,
-              buildId: meta.buildId,
-              progress: sanitizeProgress(record.progress),
-            ),
-          );
+        case .enqueued || .running || .waitingToRetry:
+          if (activeTaskIds.contains(record.taskId)) {
+            snapshots.add(
+              ApkDownloadActiveSnapshot(
+                taskId: record.taskId,
+                packageName: meta.packageName,
+                buildId: meta.buildId,
+                progress: sanitizeProgress(record.progress),
+              ),
+            );
+          } else {
+            // Prune stale DB rows whose native OS transfer is no longer alive.
+            await downloader.database.deleteRecordWithId(record.taskId);
+          }
+        case .paused:
+          // The app has no manual pause/resume UI, so attempt to resume a
+          // paused OS task or prune it if it can no longer resume.
+          final resumed = await downloader.resume(record.task);
+          if (resumed) {
+            snapshots.add(
+              ApkDownloadActiveSnapshot(
+                taskId: record.taskId,
+                packageName: meta.packageName,
+                buildId: meta.buildId,
+                progress: sanitizeProgress(record.progress),
+              ),
+            );
+          } else {
+            await downloader.database.deleteRecordWithId(record.taskId);
+          }
         case .complete:
           final filePath = await record.task.filePath();
           final file = File(filePath);
@@ -291,13 +320,14 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
                 packageName: meta.packageName,
                 buildId: meta.buildId,
                 file: file,
+                versionCode: meta.versionCode,
               ),
             );
           } else {
             await downloader.database.deleteRecordWithId(record.taskId);
           }
         case .failed || .canceled || .notFound:
-          break;
+          await downloader.database.deleteRecordWithId(record.taskId);
       }
     }
     return List.unmodifiable(snapshots);

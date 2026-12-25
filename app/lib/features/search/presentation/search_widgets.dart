@@ -362,7 +362,11 @@ class const SearchResultListItem({
             : (isUpdating ? "Обновление..." : "Скачивание..."),
         colorTheme.primary,
       ),
-      AppDownloaded() || AppInstalling() => (
+      AppDownloaded() => (
+        isUpdating ? "Обновление готово к установке" : "Готово к установке",
+        colorTheme.primary,
+      ),
+      AppInstalling() => (
         isUpdating ? "Обновление..." : "Установка...",
         colorTheme.primary,
       ),
@@ -454,7 +458,6 @@ class const SearchResultListItem({
           trailing: Skeleton.ignore(
             child: switch (status) {
               AppDownloading() ||
-              AppDownloaded() ||
               AppInstalling() ||
               AppUninstalling() => const _SearchItemLoadingIndicator(
                 size: 24.0,
@@ -482,8 +485,9 @@ class const SearchResultListItem({
                   icon: const Icon(MaterialSymbols.open_in_new_rounded),
                 ),
               ),
-              AppNotInstalled() || AppInstallFailed() =>
-                const ChevronForwardIcon(),
+              AppNotInstalled() ||
+              AppDownloaded() ||
+              AppInstallFailed() => const ChevronForwardIcon(),
             },
           ),
         ),

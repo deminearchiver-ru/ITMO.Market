@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -132,12 +133,56 @@ class _FakePackagePlatform extends AndroidPackageInstallerManagerPlatform {
   }
 }
 
+class _RehydratingApkDownloadEngine implements ApkDownloadEngine {
+  new({required this.initialSnapshots});
+
+  final List<ApkDownloadSnapshot> initialSnapshots;
+  final StreamController<ApkDownloadUpdate> _controller =
+      StreamController<ApkDownloadUpdate>.broadcast();
+  final List<ApkDownloadRequest> enqueuedRequests = [];
+  final List<String> removedRecordIds = [];
+
+  @override
+  Stream<ApkDownloadUpdate> get updates => _controller.stream;
+
+  @override
+  Future<List<ApkDownloadSnapshot>> initialize() async => initialSnapshots;
+
+  @override
+  Future<bool> enqueue(ApkDownloadRequest request) async {
+    enqueuedRequests.add(request);
+    return true;
+  }
+
+  @override
+  Future<void> cancel(String taskId) async {}
+
+  @override
+  Future<void> removeRecord(String taskId) async {
+    removedRecordIds.add(taskId);
+  }
+
+  @override
+  Future<File?> resolveApkFile(String fileName) async => null;
+
+  @override
+  Future<bool> hasNotificationPermission() async => true;
+
+  @override
+  Future<bool> requestNotificationPermission() async => true;
+
+  @override
+  Future<void> dispose() => _controller.close();
+}
+
 VendingBootstrap _createBootstrap({
   required List<String> requestedPaths,
   required String cacheDirPath,
   bool failPrimary = false,
   bool includeScreenshots = true,
   bool Function()? failPrimarySelector,
+  ApkDownloadEngine Function(BuildRepository buildRepository)?
+  downloadEngineBuilder,
 }) {
   final httpClient = MockClient.streaming((request, _) async {
     requestedPaths.add("${request.method} ${request.url.path}");
@@ -194,11 +239,13 @@ VendingBootstrap _createBootstrap({
     packageManagerRepository: AndroidPackageManagerRepository(
       isAndroidPlatform: true,
     ),
-    downloadEngineBuilder: (buildRepository) => StreamingApkDownloader(
-      buildRepository: buildRepository,
-      downloadsDirectoryProvider: () => Directory("$cacheDirPath/apks"),
-      progressThrottleInterval: Duration.zero,
-    ),
+    downloadEngineBuilder:
+        downloadEngineBuilder ??
+        (buildRepository) => StreamingApkDownloader(
+          buildRepository: buildRepository,
+          downloadsDirectoryProvider: () => Directory("$cacheDirPath/apks"),
+          progressThrottleInterval: Duration.zero,
+        ),
   );
 }
 
@@ -568,4 +615,131 @@ void main() {
     expect(find.text("Сведения и сборки"), findsOneWidget);
     expect(find.text("Похожие приложения"), findsNothing);
   });
+
+  testWidgets(
+    "AppDetailPage renders cold-rehydrated AppDownloaded as actionable instead of stuck Installing",
+    (tester) async {
+      final cachedUpdateApk = File("${tempDir.path}/rehydrated_update.apk")
+        ..writeAsBytesSync(const [1, 2, 3, 4]);
+      final taskId = AndroidPackageInstallRepository.taskIdFor(
+        _appInfo.packageName,
+        _buildArm64.id,
+      );
+
+      // Case 1: Older version installed + newer APK downloaded before relaunch.
+      fakePlatform.installedPackages[_appInfo.packageName] = const PackageInfo(
+        packageName: "ru.itmo.myitmo",
+        versionName: "1.0.0",
+        versionCode: 10,
+        longVersionCode: 10,
+        installLocation: .auto,
+      );
+      final updateEngine = _RehydratingApkDownloadEngine(
+        initialSnapshots: [
+          ApkDownloadCompletedSnapshot(
+            taskId: taskId,
+            packageName: _appInfo.packageName,
+            buildId: _buildArm64.id,
+            file: cachedUpdateApk,
+            versionCode: _buildArm64.versionCode,
+          ),
+        ],
+      );
+      final updateBootstrap = _createBootstrap(
+        requestedPaths: [],
+        cacheDirPath: tempDir.path,
+        includeScreenshots: false,
+        downloadEngineBuilder: (_) => updateEngine,
+      );
+      addTearDown(updateBootstrap.dispose);
+      await updateBootstrap.initialize();
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          bootstrap: updateBootstrap,
+          home: const AppDetailPage(appId: _appId, initialApp: _appInfo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Установка..."), findsNothing);
+      expect(find.text("Обновление..."), findsNothing);
+      expect(
+        find.text("Обновление скачано · Готово к установке"),
+        findsOneWidget,
+      );
+      expect(find.text("Обновить"), findsOneWidget);
+      expect(find.text("Отмена"), findsOneWidget);
+
+      // Tapping Cancel discards cached APK + DB record and restores Installed UI.
+      await tester.tap(find.text("Отмена"));
+      await _pumpUntil(
+        tester,
+        () =>
+            updateBootstrap.packageInstallRepository.statusOf(
+              _appInfo.packageName,
+            )
+            is AppInstalled,
+      );
+      await tester.pumpAndSettle();
+      expect(cachedUpdateApk.existsSync(), isFalse);
+      expect(updateEngine.removedRecordIds, contains(taskId));
+      expect(find.text("Удалить"), findsOneWidget);
+      expect(find.text("Обновить"), findsOneWidget);
+
+      // Case 2: Fresh install rehydrated as AppDownloaded installs without re-downloading.
+      fakePlatform.installedPackages.remove(_appInfo.packageName);
+      final cachedFreshApk = File("${tempDir.path}/rehydrated_fresh.apk")
+        ..writeAsBytesSync(const [1, 2, 3, 4]);
+      final freshEngine = _RehydratingApkDownloadEngine(
+        initialSnapshots: [
+          ApkDownloadCompletedSnapshot(
+            taskId: taskId,
+            packageName: _appInfo.packageName,
+            buildId: _buildArm64.id,
+            file: cachedFreshApk,
+            versionCode: _buildArm64.versionCode,
+          ),
+        ],
+      );
+      final freshBootstrap = _createBootstrap(
+        requestedPaths: [],
+        cacheDirPath: tempDir.path,
+        includeScreenshots: false,
+        downloadEngineBuilder: (_) => freshEngine,
+      );
+      addTearDown(freshBootstrap.dispose);
+      await freshBootstrap.initialize();
+
+      await tester.pumpWidget(
+        _buildTestApp(
+          bootstrap: freshBootstrap,
+          home: const AppDetailPage(appId: _appId, initialApp: _appInfo),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Установка..."), findsNothing);
+      expect(find.text("Скачано · Готово к установке"), findsOneWidget);
+      expect(find.text("Установить"), findsOneWidget);
+      expect(find.text("Отмена"), findsOneWidget);
+
+      await tester.tap(find.text("Установить"));
+      await _pumpUntil(
+        tester,
+        () =>
+            freshBootstrap.packageInstallRepository.statusOf(
+              _appInfo.packageName,
+            )
+            is AppInstalled,
+      );
+      await tester.pumpAndSettle();
+
+      expect(freshEngine.enqueuedRequests, isEmpty);
+      expect(cachedFreshApk.existsSync(), isFalse);
+      expect(freshEngine.removedRecordIds, contains(taskId));
+      expect(find.text("Открыть"), findsOneWidget);
+      expect(find.text("Удалить"), findsOneWidget);
+    },
+  );
 }
