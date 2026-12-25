@@ -113,7 +113,26 @@ REAL_APPS: tuple[RealAppSeed, ...] = (
     ),
     created_at=datetime(2026, 12, 25, 7, 18, 53, 195642, tzinfo=UTC),
     assets_subdir="ru.ifmo.itmostudents",
-    builds=(),
+    builds=(
+      RealBuildSeed(
+        id=UUID("d34a13f2-585f-4368-9bb4-d41b0471a12c"),
+        version_name="4.14.0",
+        version_code=1452,
+        architecture="arm64-v8a",
+        filename="4.14.0-arm64-v8a.apk",
+        size=62_823_892,
+        created_at=datetime(2026, 12, 25, 7, 18, 54, 0, tzinfo=UTC),
+      ),
+      RealBuildSeed(
+        id=UUID("56d4f9b5-366b-49a0-9e2f-88bf6245cf39"),
+        version_name="4.14.0",
+        version_code=1452,
+        architecture="x86_64",
+        filename="4.14.0-x86_64.apk",
+        size=64_040_377,
+        created_at=datetime(2026, 12, 25, 7, 18, 55, 0, tzinfo=UTC),
+      ),
+    ),
   ),
   RealAppSeed(
     id=UUID("6143ac74-a7d5-475d-b0a9-ecfdf5e03bc9"),
@@ -137,11 +156,20 @@ REAL_APPS: tuple[RealAppSeed, ...] = (
       RealBuildSeed(
         id=UUID("07ff4b32-9d7d-4b00-9346-a142b08205f4"),
         version_name="1.1.2",
-        version_code=1,
+        version_code=251,
         architecture="arm64-v8a",
         filename="1.1.2-arm64-v8a.apk",
-        size=27_596_705,
+        size=53_042_529,
         created_at=datetime(2026, 12, 25, 7, 30, 37, 141755, tzinfo=UTC),
+      ),
+      RealBuildSeed(
+        id=UUID("02be766c-9841-4ccf-8a71-17033aaf92ff"),
+        version_name="1.1.2",
+        version_code=251,
+        architecture="x86_64",
+        filename="1.1.2-x86_64.apk",
+        size=54_390_101,
+        created_at=datetime(2026, 12, 25, 7, 30, 38, 0, tzinfo=UTC),
       ),
     ),
   ),
@@ -894,6 +922,13 @@ def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
         assert dl.headers["content-type"] == "application/vnd.android.package-archive"
         expected_apk = (source_dir / "apks" / build_seed.filename).read_bytes()
         assert _sha256_bytes(dl.content) == _sha256_bytes(expected_apk)
+
+        arch_resp = client.get(
+          f"/api/v1/builds/apps/{real_seed.id}",
+          params={"architecture": build_seed.architecture, "only_latest": "true"},
+        )
+        assert arch_resp.status_code == 200
+        assert [item["id"] for item in arch_resp.json()["items"]] == [str(build_seed.id)]
 
     # Verify detail, icon, screenshots, and builds endpoints for every fake app.
     for fake_seed in FAKE_APPS:
