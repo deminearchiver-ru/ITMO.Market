@@ -54,3 +54,13 @@ final class const AppInstallOpenRequested({
 
 /// Clears the latest one-off UI [AppInstallNotice] after it has been handled.
 final class const AppInstallNoticeDismissed() extends AppInstallEvent;
+
+/// Updates whether the host application is currently in the foreground
+/// (`AppLifecycleState.resumed`).
+///
+/// Android 10+ silently blocks `PackageInstaller` confirmation activities
+/// launched from the background, leaving pending install sessions stalled with
+/// placeholder icons in the launcher. Auto-installs that finish downloading
+/// while backgrounded are deferred until [isForeground] becomes `true`.
+final class const AppInstallForegroundChanged({required final bool isForeground})
+    extends AppInstallEvent;

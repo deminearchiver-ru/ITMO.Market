@@ -92,8 +92,10 @@ object AndroidPackagePlugin {
     // --- PackageManager: Package & Application queries ---
 
     @JvmStatic
-    fun getPackageInfoJson(context: Context, packageName: String, flags: Long): String? =
-        PackageManagerFacade.getPackageInfoJson(context, packageName, flags)
+    fun getPackageInfoJson(context: Context, packageName: String, flags: Long): String? {
+        PackageInstallerCoordinator.ensureLifecycleRegistered(context)
+        return PackageManagerFacade.getPackageInfoJson(context, packageName, flags)
+    }
 
     @JvmStatic
     fun getPackageArchiveInfoJson(context: Context, archiveFilePath: String, flags: Long): String? =
@@ -174,8 +176,10 @@ object AndroidPackagePlugin {
     // --- PackageManager: Install source, permissions & signing ---
 
     @JvmStatic
-    fun canRequestPackageInstalls(context: Context): Boolean =
-        PackageManagerFacade.canRequestPackageInstalls(context)
+    fun canRequestPackageInstalls(context: Context): Boolean {
+        PackageInstallerCoordinator.ensureLifecycleRegistered(context)
+        return PackageManagerFacade.canRequestPackageInstalls(context)
+    }
 
     @JvmStatic
     fun canPackageQuery(

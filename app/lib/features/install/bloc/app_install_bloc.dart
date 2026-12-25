@@ -48,6 +48,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
     );
     on<AppInstallOpenRequested>(_onOpenRequested, transformer: concurrent());
     on<AppInstallNoticeDismissed>(_onNoticeDismissed);
+    on<AppInstallForegroundChanged>(_onForegroundChanged);
   }
 
   final PackageInstallRepository _packageInstallRepository;
@@ -60,6 +61,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
   final Map<String, AppInstalled> _previousInstalled = {};
   final Map<String, int> _downloadRequestGenerations = {};
   final Set<String> _startingDownloads = {};
+  bool _isAppForeground = true;
 
   Future<void> _onSubscriptionRequested(
     AppInstallSubscriptionRequested event,
@@ -72,18 +74,8 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
       for (final entry in repositoryStatuses.entries) {
         final packageName = entry.key;
         switch (entry.value) {
-          case AppDownloaded(:final buildId):
+          case AppDownloaded():
             _seedPreviousInstalledIfNeeded(packageName);
-            final target = _autoInstallTargets[packageName];
-            if (target != null && target.build.id == buildId) {
-              _autoInstallTargets.remove(packageName);
-              add(
-                AppInstallInstallRequested(
-                  app: target.app,
-                  build: target.build,
-                ),
-              );
-            }
           case AppInstalled() || AppNotInstalled():
             _autoInstallTargets.remove(packageName);
             _previousInstalled.remove(packageName);
@@ -107,6 +99,10 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
             !repositoryStatuses.containsKey(packageName) &&
             !_startingDownloads.contains(packageName),
       );
+
+      if (_isAppForeground) {
+        _dispatchNextPendingAutoInstall(repositoryStatuses);
+      }
 
       return state.copyWith(
         statuses: _mergeStatuses(repositoryStatuses),
@@ -244,6 +240,38 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
   ) {
     if (state.notice == null) return;
     emit(state.copyWith(notice: null));
+  }
+
+  void _onForegroundChanged(
+    AppInstallForegroundChanged event,
+    Emitter<AppInstallState> emit,
+  ) {
+    final wasForeground = _isAppForeground;
+    _isAppForeground = event.isForeground;
+    if (!wasForeground && _isAppForeground) {
+      _dispatchNextPendingAutoInstall(_packageInstallRepository.currentStatuses);
+    }
+  }
+
+  void _dispatchNextPendingAutoInstall(
+    Map<String, AppInstallStatus> repositoryStatuses,
+  ) {
+    if (_autoInstallTargets.isEmpty) return;
+    final hasActiveSession = repositoryStatuses.values.any(
+      (status) => status is AppInstalling || status is AppUninstalling,
+    );
+    if (hasActiveSession) return;
+
+    for (final entry in _autoInstallTargets.entries) {
+      final packageName = entry.key;
+      final target = entry.value;
+      if (repositoryStatuses[packageName] case AppDownloaded(:final buildId)
+          when buildId == target.build.id) {
+        _autoInstallTargets.remove(packageName);
+        add(AppInstallInstallRequested(app: target.app, build: target.build));
+        return;
+      }
+    }
   }
 
   int _nextDownloadRequestGeneration(String packageName) {

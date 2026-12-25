@@ -65,6 +65,7 @@ class _FakePackagePlatform extends AndroidPackageInstallerManagerPlatform {
   final Map<String, PackageInfo> installedPackages = {};
   final Set<String> launchablePackages = {};
   PackageInstallerStatus nextInstallStatus = .success;
+  int installCallCount = 0;
 
   @override
   String getCacheDirectoryPath() => cacheDirPath;
@@ -89,6 +90,7 @@ class _FakePackagePlatform extends AndroidPackageInstallerManagerPlatform {
     List<String> apkFilePaths, {
     InstallOptions options = .defaults,
   }) async {
+    installCallCount += 1;
     if (nextInstallStatus == .success && options.appPackageName != null) {
       final pkg = options.appPackageName!;
       installedPackages[pkg] = PackageInfo(
@@ -456,6 +458,53 @@ void main() {
         ),
       );
     });
+
+    test(
+      "defers autoInstall while backgrounded and triggers install when returning to foreground",
+      () async {
+        final bloc = buildInstallBloc();
+        addTearDown(() async {
+          await bloc.close();
+          await installRepository.dispose();
+          apiClient.close();
+        });
+
+        bloc
+          ..add(const AppInstallSubscriptionRequested())
+          ..add(const AppInstallForegroundChanged(isForeground: false))
+          ..add(
+            AppInstallDownloadRequested(
+              app: _appInfo,
+              build: _buildArm64,
+              autoInstall: true,
+            ),
+          );
+
+        await bloc.stream.firstWhere(
+          (s) => s.statusOf(_appInfo.packageName) is AppDownloaded,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        // While backgrounded, install MUST NOT start (avoids BAL drop and
+        // orphaned PackageInstaller session placeholder icons in launcher).
+        expect(bloc.state.statusOf(_appInfo.packageName), isA<AppDownloaded>());
+        expect(fakePlatform.installCallCount, 0);
+
+        // Returning to foreground immediately runs the deferred auto-install.
+        bloc.add(const AppInstallForegroundChanged(isForeground: true));
+        final installedState = await bloc.stream.firstWhere(
+          (s) => s.statusOf(_appInfo.packageName) is AppInstalled,
+        );
+        expect(fakePlatform.installCallCount, 1);
+        expect(
+          installedState.statusOf(_appInfo.packageName),
+          const AppInstalled(
+            installedVersionName: "2.0.0",
+            installedVersionCode: 20,
+          ),
+        );
+      },
+    );
   });
 
   group("App detail formatters", () {

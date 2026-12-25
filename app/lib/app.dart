@@ -188,30 +188,32 @@ class _VendingAppState extends State<VendingApp> {
         packageManagerRepository: context.read<PackageManagerRepository>(),
         buildRepository: context.read<BuildRepository>(),
       )..add(const AppInstallSubscriptionRequested()),
-      child: BlocListener<AppInstallBloc, AppInstallState>(
-        listenWhen: (previous, current) =>
-            current.notice != null && previous.notice != current.notice,
-        listener: _onInstallNotice,
-        child: RawMaterialApp(
-          // Debugging
-          debugShowCheckedModeBanner: false,
-          scrollBehavior: kDebugMode
-              ? const MaterialScrollBehavior().copyWith(
-                  dragDevices: PointerDeviceKind.values.toSet(),
-                )
-              : null,
+      child: _AppInstallLifecycleObserver(
+        child: BlocListener<AppInstallBloc, AppInstallState>(
+          listenWhen: (previous, current) =>
+              current.notice != null && previous.notice != current.notice,
+          listener: _onInstallNotice,
+          child: RawMaterialApp(
+            // Debugging
+            debugShowCheckedModeBanner: false,
+            scrollBehavior: kDebugMode
+                ? const MaterialScrollBehavior().copyWith(
+                    dragDevices: PointerDeviceKind.values.toSet(),
+                  )
+                : null,
 
-          // Localization
-          title: "ITMO.Market",
+            // Localization
+            title: "ITMO.Market",
 
-          // Navigation
-          builder: _buildNavigatorWrapper,
-          home: Builder(
-            builder:
-                (widget.showOnboarding ??
-                    _bootstrap.settingsRepository.currentSettings.isFirstRun)
-                ? _buildOnboarding
-                : _buildStoreHome,
+            // Navigation
+            builder: _buildNavigatorWrapper,
+            home: Builder(
+              builder:
+                  (widget.showOnboarding ??
+                      _bootstrap.settingsRepository.currentSettings.isFirstRun)
+                  ? _buildOnboarding
+                  : _buildStoreHome,
+            ),
           ),
         ),
       ),
@@ -238,6 +240,46 @@ class _VendingAppState extends State<VendingApp> {
           ),
         ),
       );
+}
+
+class const _AppInstallLifecycleObserver({required final Widget child})
+    extends StatefulWidget {
+  @override
+  State<_AppInstallLifecycleObserver> createState() =>
+      _AppInstallLifecycleObserverState();
+}
+
+class _AppInstallLifecycleObserverState
+    extends State<_AppInstallLifecycleObserver>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycleState = WidgetsBinding.instance.lifecycleState;
+    if (lifecycleState != null && lifecycleState != .resumed) {
+      context.read<AppInstallBloc>().add(
+        const AppInstallForegroundChanged(isForeground: false),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    context.read<AppInstallBloc>().add(
+      AppInstallForegroundChanged(isForeground: state == .resumed),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class const VendingTheme({

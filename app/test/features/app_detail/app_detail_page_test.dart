@@ -76,6 +76,7 @@ class _FakePackagePlatform extends AndroidPackageInstallerManagerPlatform {
   bool allowUnknownSources = true;
   int openedSettingsCount = 0;
   int openedAppCount = 0;
+  int installCallCount = 0;
   PackageInstallerStatus nextInstallStatus = .success;
 
   @override
@@ -111,6 +112,7 @@ class _FakePackagePlatform extends AndroidPackageInstallerManagerPlatform {
     List<String> apkFilePaths, {
     InstallOptions options = .defaults,
   }) async {
+    installCallCount += 1;
     if (nextInstallStatus == .success && options.appPackageName != null) {
       final pkg = options.appPackageName!;
       installedPackages[pkg] = PackageInfo(
@@ -748,4 +750,120 @@ void main() {
       expect(find.text("Удалить"), findsOneWidget);
     },
   );
+
+  testWidgets(
+    "VendingApp defers auto-install when download completes while app is paused and installs on resume",
+    (tester) async {
+      final downloadController = StreamController<ApkDownloadUpdate>.broadcast();
+      final downloadEnqueued = Completer<ApkDownloadRequest>();
+      final fakeEngine = _ControllableApkDownloadEngine(
+        controller: downloadController,
+        onEnqueue: (request) {
+          if (!downloadEnqueued.isCompleted) {
+            downloadEnqueued.complete(request);
+          }
+          return true;
+        },
+      );
+      addTearDown(downloadController.close);
+
+      final bootstrap = _createBootstrap(
+        requestedPaths: [],
+        cacheDirPath: tempDir.path,
+        includeScreenshots: false,
+        downloadEngineBuilder: (_) => fakeEngine,
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(
+        VendingApp(bootstrap: bootstrap, showOnboarding: false),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(AppListItem).first);
+      await tester.pumpAndSettle();
+      expect(find.byType(AppDetailPage), findsOneWidget);
+
+      await tester.tap(find.text("Установить"));
+      final request = await downloadEnqueued.future;
+      await tester.pump();
+
+      // Background the app before the download finishes.
+      tester.binding.handleAppLifecycleStateChanged(.paused);
+      await tester.pump();
+
+      final apkFile = File("${tempDir.path}/bg_completed.apk")
+        ..writeAsBytesSync(const [1, 2, 3, 4]);
+      downloadController.add(
+        ApkDownloadCompleted(
+          taskId: request.taskId,
+          packageName: request.packageName,
+          buildId: request.buildId,
+          file: apkFile,
+          versionCode: request.versionCode,
+        ),
+      );
+      await _pumpUntil(
+        tester,
+        () =>
+            bootstrap.packageInstallRepository.statusOf(_appInfo.packageName)
+                is AppDownloaded,
+      );
+      await tester.pump();
+
+      expect(fakePlatform.installCallCount, 0);
+      expect(
+        bootstrap.packageInstallRepository.statusOf(_appInfo.packageName),
+        isA<AppDownloaded>(),
+      );
+
+      // Resume app -> deferred auto-install now launches in foreground cleanly.
+      tester.binding.handleAppLifecycleStateChanged(.resumed);
+      await _pumpUntil(
+        tester,
+        () =>
+            bootstrap.packageInstallRepository.statusOf(_appInfo.packageName)
+                is AppInstalled,
+      );
+      await tester.pumpAndSettle();
+
+      expect(fakePlatform.installCallCount, 1);
+      expect(find.text("Открыть"), findsOneWidget);
+      expect(find.text("Удалить"), findsOneWidget);
+    },
+  );
+}
+
+class _ControllableApkDownloadEngine implements ApkDownloadEngine {
+  new({required this.controller, required this.onEnqueue});
+
+  final StreamController<ApkDownloadUpdate> controller;
+  final bool Function(ApkDownloadRequest request) onEnqueue;
+
+  @override
+  Stream<ApkDownloadUpdate> get updates => controller.stream;
+
+  @override
+  Future<List<ApkDownloadSnapshot>> initialize() async => const [];
+
+  @override
+  Future<bool> enqueue(ApkDownloadRequest request) async => onEnqueue(request);
+
+  @override
+  Future<void> cancel(String taskId) async {}
+
+  @override
+  Future<void> removeRecord(String taskId) async {}
+
+  @override
+  Future<File?> resolveApkFile(String fileName) async => null;
+
+  @override
+  Future<bool> hasNotificationPermission() async => true;
+
+  @override
+  Future<bool> requestNotificationPermission() async => true;
+
+  @override
+  Future<void> dispose() async {}
 }
