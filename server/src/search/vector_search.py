@@ -18,10 +18,12 @@ REV = "2fb4c8658700080477e2f5fcf864bbe83ed1ed26"
 MODEL_ID = REPO + "@" + REV + ":mean512-v2"
 
 INSTRUCTION = (
-  "Найди приложения, наиболее подходящие "
-  "для решения задачи пользователя, "
-  "учитывая их назначение и функциональность."
+  "Given a mobile app store search query, retrieve relevant applications "
+  "that match the user intent and functionality"
 )
+
+MAX_DISTANCE = 0.160
+MAX_RELATIVE_GAP = 0.025
 
 
 @lru_cache(maxsize=1)
@@ -117,27 +119,40 @@ def search_apps(
   limit: int,
   offset: int,
 ) -> AppList:
-  query = (
+  search_text = f"Instruct: {INSTRUCTION}\nQuery: {search.strip()}"
+  vector = get_embedding(search_text)
+  distance = func.vec_distance_cosine(AppEmbedding.embedding, vector)
+
+  base_query = (
     select(App)
+    .join(AppEmbedding, AppEmbedding.app_id == App.id)
+    .where(AppEmbedding.model_id == MODEL_ID)
+  )
+  best_query = (
+    select(func.min(distance))
+    .select_from(App)
     .join(AppEmbedding, AppEmbedding.app_id == App.id)
     .where(AppEmbedding.model_id == MODEL_ID)
   )
 
   if category:
-    query = query.join(App.category).where(Category.slug == category)
+    base_query = base_query.join(App.category).where(Category.slug == category)
+    best_query = best_query.join(App.category).where(Category.slug == category)
 
-  total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
+  best_distance = db.scalar(best_query)
+  if best_distance is None or best_distance > MAX_DISTANCE:
+    return AppList(items=[], total=0, limit=limit, offset=offset, end=True)
+
+  cutoff = min(MAX_DISTANCE, float(best_distance) + MAX_RELATIVE_GAP)
+  filtered_query = base_query.where(distance <= cutoff)
+
+  total = db.scalar(select(func.count()).select_from(filtered_query.subquery())) or 0
 
   items: list[App] = []
-
   if offset < total:
-    search_text = f"Instruct: {INSTRUCTION}\nQuery: {search.strip()}"
-
-    vector = get_embedding(search_text)
-
-    distance = func.vec_distance_cosine(AppEmbedding.embedding, vector)
-
-    items = list(db.scalars(query.order_by(distance.asc(), App.id).limit(limit).offset(offset)))
+    items = list(
+      db.scalars(filtered_query.order_by(distance.asc(), App.id).limit(limit).offset(offset))
+    )
 
   return AppList(
     items=[AppSchema.model_validate(item) for item in items],

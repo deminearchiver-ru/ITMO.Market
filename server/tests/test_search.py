@@ -149,7 +149,7 @@ def test_vector_search_ranks_by_cosine_distance_and_filters_category(
       assert len(row.embedding) == 1024 * 4
 
   # Query "кошелек и деньги" has no exact FTS5 match with fin_app ("бюджет/финанс/стипендия"),
-  # yet vector search ranks fin_app #1 via sqlite-vec cosine distance.
+  # yet vector search finds ONLY fin_app via sqlite-vec cosine distance + relevance cutoff.
   assert client.get("/api/v1/apps/", params={"search": "кошелек"}).json()["total"] == 0
 
   vec_resp = client.get(
@@ -158,8 +158,17 @@ def test_vector_search_ranks_by_cosine_distance_and_filters_category(
   )
   assert vec_resp.status_code == 200
   vec_data = vec_resp.json()
-  assert vec_data["total"] == 3
-  assert vec_data["items"][0]["id"] == fin_app["id"]
+  assert vec_data["total"] == 1
+  assert [item["id"] for item in vec_data["items"]] == [fin_app["id"]]
+
+  # Off-topic query exceeds MAX_DISTANCE cutoff and returns 0 results.
+  unrelated = client.get(
+    "/api/v1/apps/",
+    params={"search": "фотошоп", "vector": "true"},
+  )
+  assert unrelated.status_code == 200
+  assert unrelated.json()["total"] == 0
+  assert unrelated.json()["items"] == []
 
   # Category filtering + pagination with vector=true.
   cat_resp = client.get(
@@ -168,6 +177,14 @@ def test_vector_search_ranks_by_cosine_distance_and_filters_category(
   )
   assert cat_resp.status_code == 200
   assert [item["id"] for item in cat_resp.json()["items"]] == [nav_app["id"]]
+
+  # Mismatched category + vector query returns 0 results.
+  wrong_cat = client.get(
+    "/api/v1/apps/",
+    params={"search": "кошелек", "vector": "true", "category": "games"},
+  )
+  assert wrong_cat.status_code == 200
+  assert wrong_cat.json()["total"] == 0
 
   empty_page = client.get(
     "/api/v1/apps/",
@@ -245,18 +262,29 @@ def test_fts5_search_and_graceful_fallback_when_embedding_fails(
     client,
     headers,
     name="Офлайн Сервис",
-    short="Поиск через FTS5",
-    full="Проверка полнотекстового поиска",
+    short="Учёт зачётки и карт",
+    full="Поиск аудитории в корпусах через FTS5",
     category_id=cats["tools"],
     package_name="ru.itmo.offline.test",
   )
   with session_factory() as db:
     assert db.get(AppEmbedding, UUID(created["id"])) is None
 
-  # FTS5 search still finds the app immediately.
-  fts_resp = client.get("/api/v1/apps/", params={"search": "полнотекстового"})
-  assert fts_resp.status_code == 200
-  assert [item["id"] for item in fts_resp.json()["items"]] == [created["id"]]
+  # FTS5 supports Cyrillic ё->е folding, prefix matching, Russian stems, developer, and category.
+  for query in (
+    "зачетка",
+    "учет",
+    "карта",
+    "карт",
+    "аудитория",
+    "офлай",
+    "инструменты",
+    "университет",
+    "offline",
+  ):
+    fts_resp = client.get("/api/v1/apps/", params={"search": query})
+    assert fts_resp.status_code == 200
+    assert [item["id"] for item in fts_resp.json()["items"]] == [created["id"]], query
 
   # Punctuation-only FTS5 query and blank vector query both succeed safely.
   assert client.get("/api/v1/apps/", params={"search": "!!!"}).json()["total"] == 1
