@@ -32,13 +32,15 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
 
   Future<void> _onLoadEvent(AppsLoadEvent event, Emitter<AppsState> emit) =>
       switch (event) {
-        AppsStarted(:final categorySlug) => _loadFirstPage(
+        AppsStarted(:final categorySlug, :final forceRefresh) => _loadFirstPage(
           emit,
-          categorySlug: categorySlug != null
+          categorySlug: forceRefresh
               ? _normalizeSlug(categorySlug)
-              : state.categorySlug,
+              : (categorySlug != null
+                    ? _normalizeSlug(categorySlug)
+                    : state.categorySlug),
           preserveItems: false,
-          refreshCategories: false,
+          refreshCategories: forceRefresh,
         ),
         AppsRefreshed() => _loadFirstPage(
           emit,
@@ -154,6 +156,12 @@ class AppsBloc extends Bloc<AppsEvent, AppsState> {
         status: preserveItems ? .refreshing : .loading,
         categorySlug: categorySlug,
         apps: preserveItems ? state.apps : const [],
+        screenshotsByAppId: refreshCategories || !preserveItems
+            ? const {}
+            : state.screenshotsByAppId,
+        loadingScreenshotAppIds: refreshCategories || !preserveItems
+            ? const {}
+            : state.loadingScreenshotAppIds,
         isLoadingMore: false,
         error: null,
         paginationError: null,

@@ -4,6 +4,7 @@ import 'package:app/features/onboarding/presentation/onboarding_permissions_step
 import 'package:app/features/onboarding/presentation/onboarding_ready_step.dart';
 import 'package:app/features/onboarding/presentation/onboarding_welcome_step.dart';
 import 'package:app/flutter.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Multi-step onboarding host managing Welcome -> Permissions -> Ready.
@@ -36,6 +37,30 @@ class const _OnboardingFlow({
 
 class _OnboardingFlowState extends State<_OnboardingFlow> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  late final _OnboardingPopObserver _popObserver;
+  bool _canPopNested = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _popObserver = _OnboardingPopObserver(onStackChanged: _syncCanPopNested);
+  }
+
+  void _syncCanPopNested() {
+    final canPop = _navigatorKey.currentState?.canPop() ?? false;
+    if (canPop == _canPopNested || !mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase == .persistentCallbacks) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final latest = _navigatorKey.currentState?.canPop() ?? false;
+        if (latest != _canPopNested) {
+          setState(() => _canPopNested = latest);
+        }
+      });
+    } else {
+      setState(() => _canPopNested = canPop);
+    }
+  }
 
   void _openPermissions() {
     _navigatorKey.currentState?.push(
@@ -62,9 +87,11 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
 
   @override
   Widget build(BuildContext context) => NavigatorPopHandler(
+    enabled: _canPopNested,
     onPopWithResult: (_) => _navigatorKey.currentState?.maybePop(),
     child: Navigator(
       key: _navigatorKey,
+      observers: [_popObserver],
       onGenerateInitialRoutes: (navigator, initialRoute) => [
         MaterialPageRoute<void>(
           builder: (_) => OnboardingWelcomeStep(onNext: _openPermissions),
@@ -72,4 +99,26 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
       ],
     ),
   );
+}
+
+class _OnboardingPopObserver extends NavigatorObserver {
+  new({required this.onStackChanged});
+
+  final VoidCallback onStackChanged;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      onStackChanged();
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      onStackChanged();
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      onStackChanged();
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      onStackChanged();
 }

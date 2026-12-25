@@ -27,6 +27,7 @@ String _formatAppCount(int count) {
 
 /// Maps a category slug to a Material Symbol icon.
 IconData categoryIconForSlug(String slug) => switch (slug.trim().toLowerCase()) {
+  "campus" => MaterialSymbols.apartment_rounded,
   "education" => MaterialSymbols.school_rounded,
   "finance" => MaterialSymbols.account_balance_wallet_rounded,
   "games" => MaterialSymbols.sports_esports_rounded,

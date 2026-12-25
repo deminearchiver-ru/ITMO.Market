@@ -9,8 +9,10 @@ sealed class const AppsEvent();
 sealed class const AppsLoadEvent() extends AppsEvent;
 
 /// Loads the first page of applications (optionally scoped to [categorySlug]).
-final class const AppsStarted({final String? categorySlug})
-    extends AppsLoadEvent;
+final class const AppsStarted({
+  final String? categorySlug,
+  final bool forceRefresh = false,
+}) extends AppsLoadEvent;
 
 /// Reloads the current feed from `offset = 0`, keeping existing items visible
 /// during refresh.

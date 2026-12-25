@@ -56,6 +56,33 @@ class const _AppsView({
 
 class _AppsViewState extends State<_AppsView> {
   int _appBarRestartCount = 0;
+  StreamSubscription<AppSettings>? _settingsSubscription;
+  Uri? _lastCustomServerUri;
+
+  @override
+  void initState() {
+    super.initState();
+    try {
+      final settingsRepo = context.read<SettingsRepository>();
+      _lastCustomServerUri = settingsRepo.currentSettings.activeCustomServerUri;
+      _settingsSubscription = settingsRepo.watchSettings().listen((settings) {
+        final nextUri = settings.activeCustomServerUri;
+        if (nextUri == _lastCustomServerUri || !mounted) return;
+        _lastCustomServerUri = nextUri;
+        context.read<AppsBloc>().add(
+          AppsStarted(categorySlug: widget.category?.slug, forceRefresh: true),
+        );
+      });
+    } on ProviderNotFoundException {
+      // Standalone widget tests may mount AppsPage without SettingsRepository.
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_settingsSubscription?.cancel());
+    super.dispose();
+  }
 
   bool _onScrollNotification(ScrollNotification notification, AppsState state) {
     if (state.status == .success &&

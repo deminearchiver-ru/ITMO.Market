@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:app/bootstrap.dart';
 import 'package:app/data/data.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -265,6 +268,13 @@ void main() {
   });
 
   group("VendingBootstrap settings integration", () {
+    test("defaults API base URI to http://45.88.177.236:8000", () {
+      expect(
+        resolveDefaultApiBaseUri(),
+        Uri.parse("http://45.88.177.236:8000"),
+      );
+    });
+
     test(
       "applies persisted custom server URL on initialize and updates VendingApiClient live",
       () async {
@@ -305,6 +315,73 @@ void main() {
           bootstrap.apiClient.baseUri,
           Uri.parse("http://10.0.2.2:8000/"),
         );
+      },
+    );
+
+    test(
+      "invalidates cached and in-flight categories when switching server URL",
+      () async {
+        final serverACompleter = Completer<http.Response>();
+        var serverBCalls = 0;
+
+        final settingsRepo = InMemorySettingsRepository();
+        final bootstrap = VendingBootstrap(
+          baseUri: Uri.parse("http://10.0.2.2:8000"),
+          settingsRepository: settingsRepo,
+          httpClient: MockClient((request) async {
+            if (request.url.host == "demo.itmo.market") {
+              serverBCalls += 1;
+              return http.Response.bytes(
+                utf8.encode(
+                  jsonEncode([
+                    const AppCategory(
+                      id: "22222222-2222-4222-8222-222222222202",
+                      name: "Demo",
+                      slug: "demo",
+                      appsCount: 1,
+                    ).toJson(),
+                  ]),
+                ),
+                200,
+                headers: const {"content-type": "application/json"},
+              );
+            }
+            return await serverACompleter.future;
+          }),
+        );
+        addTearDown(bootstrap.dispose);
+
+        // Start category request on server A.
+        final pendingServerA = bootstrap.categoryRepository.getCategories();
+
+        // Switch to server B while server A is still in flight.
+        await settingsRepo.setCustomServerUrl("https://demo.itmo.market");
+        await settingsRepo.setUseCustomServerUrl(true);
+        await Future<void>.delayed(Duration.zero);
+
+        // Complete stale server A response after invalidation.
+        serverACompleter.complete(
+          http.Response.bytes(
+            utf8.encode(
+              jsonEncode([
+                const AppCategory(
+                  id: "22222222-2222-4222-8222-222222222201",
+                  name: "Stale",
+                  slug: "stale",
+                  appsCount: 1,
+                ).toJson(),
+              ]),
+            ),
+            200,
+            headers: const {"content-type": "application/json"},
+          ),
+        );
+        await pendingServerA;
+
+        // Next fetch must hit server B rather than returning stale server A cache.
+        final categories = await bootstrap.categoryRepository.getCategories();
+        expect(serverBCalls, 1);
+        expect(categories.single.slug, "demo");
       },
     );
   });

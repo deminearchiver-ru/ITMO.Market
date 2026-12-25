@@ -44,6 +44,7 @@ final class const ApkDownloadCompleted({
   required super.packageName,
   required super.buildId,
   required final File file,
+  final int? versionCode,
 }) extends ApkDownloadUpdate;
 
 /// Download was canceled by the user or superseded by a newer request.
@@ -74,6 +75,7 @@ final class const ApkDownloadActiveSnapshot({
   required super.packageName,
   required super.buildId,
   required final double? progress,
+  final int? versionCode,
 }) extends ApkDownloadSnapshot;
 
 /// Persisted download that completed while the app was suspended or closed.
@@ -288,6 +290,7 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
                 packageName: meta.packageName,
                 buildId: meta.buildId,
                 progress: sanitizeProgress(record.progress),
+                versionCode: meta.versionCode,
               ),
             );
           } else {
@@ -305,6 +308,7 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
                 packageName: meta.packageName,
                 buildId: meta.buildId,
                 progress: sanitizeProgress(record.progress),
+                versionCode: meta.versionCode,
               ),
             );
           } else {
@@ -555,6 +559,7 @@ class BackgroundApkDownloader implements ApkDownloadEngine {
           packageName: meta.packageName,
           buildId: meta.buildId,
           file: file,
+          versionCode: meta.versionCode,
         ),
       );
     } on Object catch (error) {
@@ -861,6 +866,7 @@ class StreamingApkDownloader implements ApkDownloadEngine {
           packageName: request.packageName,
           buildId: request.buildId,
           file: finalFile,
+          versionCode: request.versionCode,
         ),
       );
     } on Object catch (error) {

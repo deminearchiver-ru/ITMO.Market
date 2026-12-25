@@ -78,11 +78,12 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           :final taskId,
           :final buildId,
           :final progress,
+          :final versionCode,
         ):
           _activeDownloads[packageName] = (
             taskId: taskId,
             buildId: buildId,
-            versionCode: null,
+            versionCode: versionCode,
           );
           _rememberInstalledState(packageName);
           final next = AppDownloading(buildId: buildId, progress: progress);
@@ -646,7 +647,12 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           packageName,
           .downloading(buildId: buildId, progress: effectiveProgress),
         );
-      case ApkDownloadCompleted(:final taskId, :final buildId, :final file):
+      case ApkDownloadCompleted(
+        :final taskId,
+        :final buildId,
+        :final file,
+        :final versionCode,
+      ):
         final completedActive = _activeDownloads.remove(packageName);
         final previousCached = _downloadedApks[packageName];
         if (previousCached != null && previousCached.file.path != file.path) {
@@ -657,7 +663,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
           taskId: taskId,
           buildId: buildId,
           file: file,
-          versionCode: completedActive?.versionCode,
+          versionCode: versionCode ?? completedActive?.versionCode,
         );
         _setStatus(packageName, .downloaded(buildId: buildId, apkUri: file.uri));
       case ApkDownloadCanceled():

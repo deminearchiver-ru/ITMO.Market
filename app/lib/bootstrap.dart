@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:app/data/data.dart';
-import 'package:app/flutter.dart';
 import 'package:http/http.dart' as http;
 
+/// Default backend server URL used when `API_BASE_URL` is not provided via
+/// `--dart-define`.
+const String defaultApiBaseUrl = "http://45.88.177.236:8000";
+
 /// Resolves the backend base URI from the `API_BASE_URL` compile-time
-/// environment variable, falling back to the local development host.
+/// environment variable, falling back to [defaultApiBaseUrl].
 Uri resolveDefaultApiBaseUri() {
   const configured = String.fromEnvironment("API_BASE_URL");
   final trimmed = configured.trim();
@@ -18,10 +21,7 @@ Uri resolveDefaultApiBaseUri() {
       return uri;
     }
   }
-  if (!kIsWeb && defaultTargetPlatform == .android) {
-    return Uri.parse("http://10.0.2.2:8000");
-  }
-  return Uri.parse("http://127.0.0.1:8000");
+  return Uri.parse(defaultApiBaseUrl);
 }
 
 /// Composes and owns the application's data-layer dependencies.
@@ -83,8 +83,12 @@ class VendingBootstrap {
   }
 
   void _syncApiBaseUri(AppSettings settings) {
+    final previous = apiClient.baseUri;
     final target = settings.resolveEffectiveServerUri(defaultApiBaseUri);
     apiClient.setBaseUri(target);
+    if (apiClient.baseUri != previous) {
+      categoryRepository.invalidateCache();
+    }
   }
 
   Future<void> dispose() async {

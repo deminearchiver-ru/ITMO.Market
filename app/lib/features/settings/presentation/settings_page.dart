@@ -92,6 +92,37 @@ class _SettingsPageState extends State<SettingsPage>
     _hasEditedServerUrl = false;
   }
 
+  Future<void> _toggleCustomServerUrl(bool enabled) async {
+    final cubit = context.read<SettingsCubit>();
+    if (!enabled) {
+      if (_serverUrlError != null) {
+        setState(() => _serverUrlError = null);
+      }
+      await cubit.setUseCustomServerUrl(false);
+      return;
+    }
+
+    final currentSettings = cubit.state;
+    if (_hasEditedServerUrl || currentSettings.customServerUrl == null) {
+      final raw = _serverUrlController.text.trim();
+      final parsed = AppSettings.tryParseServerUri(raw);
+      if (parsed == null) {
+        setState(
+          () => _serverUrlError = "Введите корректный адрес http:// или https://",
+        );
+        return;
+      }
+      setState(() => _serverUrlError = null);
+      await cubit.setCustomServerUrl(parsed.toString());
+      await cubit.setUseCustomServerUrl(true);
+      if (!mounted) return;
+      _hasEditedServerUrl = false;
+      return;
+    }
+
+    await cubit.setUseCustomServerUrl(true);
+  }
+
   Future<void> _resetServerUrl() async {
     setState(() {
       _serverUrlError = null;
@@ -289,7 +320,7 @@ class _SettingsPageState extends State<SettingsPage>
     final debugEntries = <Widget>[
       ListItemInteraction(
         onTap: () => unawaited(
-          cubit.setUseCustomServerUrl(!settings.useCustomServerUrl),
+          _toggleCustomServerUrl(!settings.useCustomServerUrl),
         ),
         child: ListItemLayout(
           leading: const Icon(MaterialSymbols.dns_rounded),
@@ -302,7 +333,7 @@ class _SettingsPageState extends State<SettingsPage>
           trailing: Switch(
             checked: settings.useCustomServerUrl,
             onCheckedChanged: (value) =>
-                unawaited(cubit.setUseCustomServerUrl(value)),
+                unawaited(_toggleCustomServerUrl(value)),
           ),
         ),
       ),
@@ -340,7 +371,7 @@ class _SettingsPageState extends State<SettingsPage>
               },
               onSubmitted: (_) => unawaited(_saveServerUrl()),
               decoration: InputDecoration(
-                hintText: "http://10.0.2.2:8000",
+                hintText: defaultUri?.toString() ?? "http://45.88.177.236:8000",
                 errorText: _serverUrlError,
                 filled: true,
                 fillColor: colorTheme.surfaceContainerLow,

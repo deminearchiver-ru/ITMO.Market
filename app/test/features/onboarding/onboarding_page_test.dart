@@ -227,4 +227,57 @@ void main() {
       expect(find.byType(OnboardingPage), findsNothing);
     },
   );
+
+  testWidgets(
+    "OnboardingPage only enables NavigatorPopHandler when nested steps can pop",
+    (tester) async {
+      final bootstrap = VendingBootstrap(
+        baseUri: Uri.parse("https://itmo.market"),
+        packageManagerRepository: _FakePackageManagerRepository(
+          isSupported: false,
+        ),
+        httpClient: MockClient(
+          (_) async => _json({
+            "items": const <Object>[],
+            "total": 0,
+            "limit": 50,
+            "offset": 0,
+            "end": true,
+          }),
+        ),
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(
+        VendingApp(bootstrap: bootstrap, showOnboarding: true),
+      );
+      await tester.pumpAndSettle();
+
+      final popHandlerFinder = find.byWidgetPredicate(
+        (widget) => widget is NavigatorPopHandler,
+      );
+
+      // Step 1: nested navigator cannot pop -> system back must not be trapped.
+      expect(
+        tester.widget<NavigatorPopHandler>(popHandlerFinder).enabled,
+        isFalse,
+      );
+
+      // Step 2: nested navigator can pop -> system back pops to Step 1.
+      await tester.tap(find.byTooltip("Далее"));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigatorPopHandler>(popHandlerFinder).enabled,
+        isTrue,
+      );
+
+      // Back to Step 1 -> disabled again.
+      await tester.tap(find.byTooltip("Назад"));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<NavigatorPopHandler>(popHandlerFinder).enabled,
+        isFalse,
+      );
+    },
+  );
 }

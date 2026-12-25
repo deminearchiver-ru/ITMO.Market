@@ -14,6 +14,7 @@ class CategoryRepository({
   List<AppCategory>? _cachedCategories;
   DateTime? _cachedAt;
   Future<List<AppCategory>>? _inFlight;
+  int _generation = 0;
 
   bool get _isCacheValid {
     final cached = _cachedCategories;
@@ -35,7 +36,8 @@ class CategoryRepository({
       return _inFlight!;
     }
 
-    final future = _fetchAndCache();
+    final generation = ++_generation;
+    final future = _fetchAndCache(generation);
     _inFlight = future;
     return future;
   }
@@ -66,18 +68,24 @@ class CategoryRepository({
 
   /// Clears any cached categories so the next call fetches fresh data.
   void invalidateCache() {
+    _generation += 1;
     _cachedCategories = null;
     _cachedAt = null;
+    _inFlight = null;
   }
 
-  Future<List<AppCategory>> _fetchAndCache() async {
+  Future<List<AppCategory>> _fetchAndCache(int generation) async {
     try {
       final categories = await _apiClient.getCategories();
-      _cachedCategories = categories;
-      _cachedAt = _clock();
+      if (_generation == generation) {
+        _cachedCategories = categories;
+        _cachedAt = _clock();
+      }
       return categories;
     } finally {
-      _inFlight = null;
+      if (_generation == generation) {
+        _inFlight = null;
+      }
     }
   }
 }
