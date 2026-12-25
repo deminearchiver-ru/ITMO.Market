@@ -4,6 +4,7 @@ from pathlib import Path
 from uuid import UUID, uuid4
 
 import jwt
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, inspect, select, text
@@ -16,6 +17,7 @@ from src.routers import apps as apps_router
 from src.routers import builds as builds_router
 from src.routers import icon as icon_router
 from src.routers import screenshots as screenshots_router
+from src.search import vector_search
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
@@ -39,6 +41,11 @@ def test_env(
   monkeypatch.setattr(builds_router, "APPS_DIR", apps_dir)
   monkeypatch.setattr(icon_router, "APPS_DIR", apps_dir)
   monkeypatch.setattr(screenshots_router, "APPS_DIR", apps_dir)
+
+  unit_vec = np.zeros(1024, dtype="<f4")
+  unit_vec[0] = 1.0
+  unit_bytes = unit_vec.tobytes()
+  monkeypatch.setattr(vector_search, "get_embedding", lambda _text: unit_bytes)
 
   def override_get_db() -> Generator[Session]:
     db = test_session_local()
@@ -85,6 +92,7 @@ def test_all_table_id_columns_are_non_integer_uuid_columns(
       ("categories", ["id"]),
       ("apps", ["id", "category_id"]),
       ("app_builds", ["id", "app_id"]),
+      ("app_embeddings", ["app_id"]),
       ("admins", ["id"]),
     ]:
       columns = {col["name"]: col for col in inspector.get_columns(table_name)}

@@ -1,22 +1,32 @@
-import re
+import logging
 import shutil
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, literal_column, select, text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..auth import get_current_admin
 from ..configs import APPS_DIR
-from ..database import apps_fts, get_db
+from ..database import get_db
 from ..helpers import get_app
 from ..models import App, Category
 from ..schemas import AppCreate, AppList, AppSchema, AppUpdate
+from ..search import fts5_search, vector_search
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
   prefix="/apps",
   tags=["App Data"],
 )
+
+
+def _try_sync_embedding(db: Session, app: App) -> None:
+  try:
+    vector_search.sync_embedding(db, app)
+  except Exception:
+    logger.exception("Failed to sync vector embedding for app %s", app.id)
 
 
 @router.get("/", response_model=AppList)
@@ -26,33 +36,23 @@ def get_apps(
   offset: int = Query(0, ge=0),
   category: str | None = None,
   search: str | None = None,
+  vector: bool = False,
 ) -> AppList:
+  if search and search.strip():
+    if vector:
+      return vector_search.search_apps(db, search, category, limit, offset)
+    return fts5_search.search_apps(db, search, category, limit, offset)
 
-  query = select(App.id)
+  query = select(App)
 
   if category:
     query = query.join(App.category).where(Category.slug == category)
 
-  tokens = re.findall(r"\w+", search or "", flags=re.UNICODE)
+  total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
 
-  if tokens:
-    fts_query = " AND ".join(f'"{token}"' for token in tokens)
-    query = (
-      query.join(apps_fts, literal_column("apps.rowid") == apps_fts.c.rowid)
-      .where(text("apps_fts MATCH :fts_query"))
-      .params(fts_query=fts_query)
-    )
-    query = query.add_columns(apps_fts.c.rank.label("rank"))
-  filtered = query.subquery()
-
-  total = db.scalar(select(func.count()).select_from(filtered)) or 0
-
-  order_by = (filtered.c.rank, App.id.desc()) if tokens else (App.created_at.desc(), App.id.desc())
   items = db.scalars(
-    select(App)
-    .join(filtered, App.id == filtered.c.id)
-    .options(selectinload(App.category))
-    .order_by(*order_by)
+    query.options(selectinload(App.category))
+    .order_by(App.created_at.desc(), App.id.desc())
     .limit(limit)
     .offset(offset)
   ).all()
@@ -88,6 +88,8 @@ def create_app(data: AppCreate, db: Session = Depends(get_db)) -> AppSchema:
   app = App(**data.model_dump())
 
   db.add(app)
+  db.flush()
+  _try_sync_embedding(db, app)
   db.commit()
   db.refresh(app)
 
@@ -109,6 +111,7 @@ def update_app(
   for key, value in data.model_dump(exclude_unset=True, exclude_none=True).items():
     setattr(app, key, value)
 
+  _try_sync_embedding(db, app)
   db.commit()
   db.refresh(app)
 

@@ -1,7 +1,10 @@
-from sqlalchemy import Engine, Float, Integer, column, create_engine, event, table, text
+import sqlite_vec
+from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from .models import Base
+from .search.fts5_search import apps_fts
+from .search.fts5_search import init_fts as _init_fts
 
 DATABASE_URL = "sqlite:///./store.db"
 
@@ -13,6 +16,11 @@ def configure_sqlite(dbapi_connection, _connection_record):
   cursor = dbapi_connection.cursor()
   cursor.execute("PRAGMA foreign_keys=ON")
   cursor.close()
+  dbapi_connection.enable_load_extension(True)
+  try:
+    sqlite_vec.load(dbapi_connection)
+  finally:
+    dbapi_connection.enable_load_extension(False)
 
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
@@ -33,51 +41,16 @@ def init_db(bind_engine: Engine | None = None):
 
 
 def init_fts(bind_engine: Engine | None = None):
-  target_engine = bind_engine or engine
-  with target_engine.begin() as conn:
-    conn.execute(
-      text("""
-      CREATE VIRTUAL TABLE IF NOT EXISTS apps_fts
-      USING fts5(
-        name,
-        description_short,
-        description_full,
-        content='apps',
-        content_rowid='rowid',
-        tokenize='unicode61'
-      )
-    """)
-    )
-
-    conn.execute(
-      text("""
-      CREATE TRIGGER IF NOT EXISTS apps_ai AFTER INSERT ON apps BEGIN
-        INSERT INTO apps_fts(rowid,name,description_short,description_full)
-        VALUES (new.rowid,new.name,new.description_short,new.description_full);
-      END
-    """)
-    )
-
-    conn.execute(
-      text("""
-      CREATE TRIGGER IF NOT EXISTS apps_ad AFTER DELETE ON apps BEGIN
-        INSERT INTO apps_fts(apps_fts,rowid,name,description_short,description_full)
-        VALUES ('delete',old.rowid,old.name,old.description_short,old.description_full);
-      END
-    """)
-    )
-
-    conn.execute(
-      text("""
-      CREATE TRIGGER IF NOT EXISTS apps_au AFTER UPDATE ON apps BEGIN
-        INSERT INTO apps_fts(apps_fts,rowid,name,description_short,description_full)
-        VALUES ('delete',old.rowid,old.name,old.description_short,old.description_full);
-
-        INSERT INTO apps_fts(rowid,name,description_short,description_full)
-        VALUES (new.rowid,new.name,new.description_short,new.description_full);
-      END
-    """)
-    )
+  _init_fts(bind_engine or engine)
 
 
-apps_fts = table("apps_fts", column("rowid", Integer), column("rank", Float))
+__all__ = [
+  "DATABASE_URL",
+  "SessionLocal",
+  "apps_fts",
+  "configure_sqlite",
+  "engine",
+  "get_db",
+  "init_db",
+  "init_fts",
+]

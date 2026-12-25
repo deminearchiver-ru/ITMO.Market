@@ -1,7 +1,17 @@
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, Uuid
+from sqlalchemy import (
+  Boolean,
+  DateTime,
+  ForeignKey,
+  Index,
+  Integer,
+  LargeBinary,
+  String,
+  UniqueConstraint,
+  Uuid,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -37,6 +47,9 @@ class App(Base):
 
   category: Mapped[Category] = relationship(back_populates="apps")
   builds: Mapped[list[AppBuild]] = relationship(back_populates="app", cascade="all, delete-orphan")
+  embedding: Mapped[AppEmbedding | None] = relationship(
+    back_populates="app", cascade="all, delete-orphan", uselist=False
+  )
 
 
 class AppBuild(Base):
@@ -64,6 +77,19 @@ class AppBuild(Base):
     UniqueConstraint("app_id", "architecture", "version_code", name="uq_app_build_version"),
     Index("ix_app_build_lookup", "app_id", "architecture", "version_code"),
   )
+
+
+class AppEmbedding(Base):
+  __tablename__ = "app_embeddings"
+
+  app_id: Mapped[UUID] = mapped_column(
+    Uuid, ForeignKey("apps.id", ondelete="CASCADE"), primary_key=True
+  )
+  model_id: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+  fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+  embedding: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+
+  app: Mapped[App] = relationship(back_populates="embedding")
 
 
 class Admin(Base):
