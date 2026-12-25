@@ -234,18 +234,21 @@ class _SettingsPageState extends State<SettingsPage>
                 ),
               ],
             ),
-            Flex.horizontal(
-              spacing: 8.0,
-              children: [
-                for (final mode in AppThemeMode.values)
-                  Flexible.tight(
-                    child: _ThemeModeButton(
-                      mode: mode,
-                      selected: settings.themeMode == mode,
-                      onPressed: () => unawaited(cubit.setThemeMode(mode)),
+            IntrinsicHeight(
+              child: Flex.horizontal(
+                crossAxisAlignment: .stretch,
+                spacing: 8.0,
+                children: [
+                  for (final mode in AppThemeMode.values)
+                    Flexible.tight(
+                      child: _ThemeModeButton(
+                        mode: mode,
+                        selected: settings.themeMode == mode,
+                        onPressed: () => unawaited(cubit.setThemeMode(mode)),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -526,21 +529,17 @@ class const _ThemeModeButton({
     return SizedTouchTarget(
       minimumSize: const .square(48.0),
       child: FilledButton(
-        style:
-            LegacyThemeFactory.createButtonStyle(
-              colorTheme: colorTheme,
-              elevationTheme: elevationTheme,
-              shapeTheme: shapeTheme,
-              stateTheme: stateTheme,
-              typescaleTheme: typescaleTheme,
-              size: .extraSmall,
-              color: selected ? .filled : .tonal,
-              tapTargetSize: .shrinkWrap,
-            ).copyWith(
-              padding: const WidgetStatePropertyAll(
-                .symmetric(horizontal: 8.0),
-              ),
-            ),
+        style: LegacyThemeFactory.createButtonStyle(
+          colorTheme: colorTheme,
+          elevationTheme: elevationTheme,
+          shapeTheme: shapeTheme,
+          stateTheme: stateTheme,
+          typescaleTheme: typescaleTheme,
+          size: .extraSmall,
+          color: selected ? .filled : .tonal,
+          tapTargetSize: .shrinkWrap,
+          padding: const .symmetric(horizontal: 8.0, vertical: 6.0),
+        ),
         onPressed: onPressed,
         child: Flex.horizontal(
           mainAxisSize: .min,
@@ -550,8 +549,7 @@ class const _ThemeModeButton({
             Flexible.loose(
               child: Text(
                 label,
-                maxLines: 1,
-                softWrap: false,
+                maxLines: 2,
                 overflow: .ellipsis,
               ),
             ),

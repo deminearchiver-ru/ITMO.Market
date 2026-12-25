@@ -309,6 +309,31 @@ void main() {
       expect(find.text("Светлая"), findsOneWidget);
       expect(find.text("Тёмная"), findsOneWidget);
       expect(tester.takeException(), isNull);
+
+      final systemBtn = find.widgetWithText(FilledButton, "Системная");
+      final lightBtn = find.widgetWithText(FilledButton, "Светлая");
+      final darkBtn = find.widgetWithText(FilledButton, "Тёмная");
+      final singleLineHeight = tester.getSize(systemBtn).height;
+      expect(tester.getSize(lightBtn).height, singleLineHeight);
+      expect(tester.getSize(darkBtn).height, singleLineHeight);
+
+      // Force text wrapping via accessibility text scaling and confirm all
+      // three segmented buttons grow together to the exact same height.
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final wrappedSystemHeight = tester.getSize(systemBtn).height;
+      expect(wrappedSystemHeight, greaterThan(singleLineHeight));
+      expect(tester.getSize(lightBtn).height, wrappedSystemHeight);
+      expect(tester.getSize(darkBtn).height, wrappedSystemHeight);
+
+      for (final label in ["Системная", "Светлая", "Тёмная"]) {
+        final text = tester.widget<Text>(find.text(label));
+        expect(text.maxLines, 2);
+        expect(text.overflow, TextOverflow.ellipsis);
+      }
     },
   );
 }
