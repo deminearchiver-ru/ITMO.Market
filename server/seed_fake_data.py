@@ -11,7 +11,7 @@ from pathlib import Path
 from uuid import UUID
 
 from fastapi.testclient import TestClient
-from sqlalchemy import func, or_, select, text
+from sqlalchemy import func, select, text
 
 from src.configs import APPS_DIR
 from src.database import SessionLocal, init_db
@@ -628,6 +628,19 @@ def seed_database() -> dict[str, UUID]:
   seeded_app_ids: dict[str, UUID] = {}
 
   with SessionLocal() as db:
+    # Clear existing apps (cascades builds & FTS5 via triggers) and asset dirs; keep admins intact.
+    for existing_app in db.scalars(select(App)).all():
+      db.delete(existing_app)
+    db.flush()
+
+    shutil.rmtree(APPS_DIR, ignore_errors=True)
+    APPS_DIR.mkdir(parents=True, exist_ok=True)
+
+    valid_slugs = {slug for slug, _ in CATEGORIES}
+    for existing_cat in db.scalars(select(Category)).all():
+      if existing_cat.slug not in valid_slugs:
+        db.delete(existing_cat)
+
     category_by_slug: dict[str, Category] = {}
     for slug, name in CATEGORIES:
       category = db.scalar(select(Category).where(Category.slug == slug))
@@ -644,12 +657,6 @@ def seed_database() -> dict[str, UUID]:
     for index, fake_seed in enumerate(FAKE_APPS):
       category = category_by_slug[fake_seed.category_slug]
       created_at = base_time + timedelta(days=index)
-
-      existing = db.scalar(select(App).where(App.package_name == fake_seed.package_name))
-      if existing is not None:
-        shutil.rmtree(APPS_DIR / str(existing.id), ignore_errors=True)
-        db.delete(existing)
-        db.flush()
 
       app_row = App(
         name=fake_seed.name,
@@ -709,15 +716,6 @@ def seed_database() -> dict[str, UUID]:
         raise FileNotFoundError(f"Missing real app asset directory: {source_dir}")
 
       category = category_by_slug[real_seed.category_slug]
-
-      existing_rows = db.scalars(
-        select(App).where(or_(App.id == real_seed.id, App.package_name == real_seed.package_name))
-      ).all()
-      for existing in existing_rows:
-        shutil.rmtree(APPS_DIR / str(existing.id), ignore_errors=True)
-        db.delete(existing)
-      if existing_rows:
-        db.flush()
 
       app_row = App(
         id=real_seed.id,
