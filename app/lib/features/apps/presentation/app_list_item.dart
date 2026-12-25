@@ -36,8 +36,10 @@ class const AppListItem({
   final List<Uri>? screenshots,
   final bool isLoadingScreenshots = false,
   final bool expandable = true,
+  final bool initiallyExpanded = false,
   final VoidCallback? onTap,
   final VoidCallback? onExpanded,
+  final ValueChanged<bool>? onExpandedChanged,
   final VoidCallback? onCategoryTap,
 }) extends StatefulWidget {
   @override
@@ -123,7 +125,9 @@ class _AppListItemState extends State<AppListItem>
       .expanded => _AppListItemPhase.collapsed,
     };
     setState(() => _phase = nextPhase);
-    if (nextPhase == .expanded) {
+    final isExpanded = nextPhase == .expanded;
+    widget.onExpandedChanged?.call(isExpanded);
+    if (isExpanded) {
       widget.onExpanded?.call();
     }
     unawaited(_controller.goToPhase(_phase));
@@ -132,6 +136,7 @@ class _AppListItemState extends State<AppListItem>
   @override
   void initState() {
     super.initState();
+    _phase = widget.initiallyExpanded ? .expanded : .collapsed;
     _controller = PhaseTrackController<_AppListItemPhase>(
       vsync: this,
       velocityTracking: const .off(),

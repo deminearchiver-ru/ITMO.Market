@@ -55,7 +55,7 @@ class const _AppsView({
 }
 
 class _AppsViewState extends State<_AppsView> {
-  int _appBarRestartCount = 0;
+  final Set<String> _expandedAppIds = {};
   StreamSubscription<AppSettings>? _settingsSubscription;
   Uri? _lastCustomServerUri;
 
@@ -69,6 +69,7 @@ class _AppsViewState extends State<_AppsView> {
         final nextUri = settings.activeCustomServerUri;
         if (nextUri == _lastCustomServerUri || !mounted) return;
         _lastCustomServerUri = nextUri;
+        _expandedAppIds.clear();
         context.read<AppsBloc>().add(
           AppsStarted(categorySlug: widget.category?.slug, forceRefresh: true),
         );
@@ -175,12 +176,20 @@ class _AppsViewState extends State<_AppsView> {
                     iconUri: appRepository.getIconUri(app.id),
                     screenshots: state.screenshotsFor(app.id),
                     isLoadingScreenshots: state.isLoadingScreenshots(app.id),
+                    initiallyExpanded: _expandedAppIds.contains(app.id),
                     onTap: widget.onAppSelected != null
                         ? () => widget.onAppSelected!(app)
                         : null,
                     onExpanded: () => context.read<AppsBloc>().add(
                       AppsScreenshotsRequested(appId: app.id),
                     ),
+                    onExpandedChanged: (expanded) {
+                      if (expanded) {
+                        _expandedAppIds.add(app.id);
+                      } else {
+                        _expandedAppIds.remove(app.id);
+                      }
+                    },
                     onCategoryTap: widget.category == null && category != null
                         ? () => context.read<AppsBloc>().add(
                             AppsCategoryChanged(categorySlug: category.slug),
@@ -222,12 +231,6 @@ class _AppsViewState extends State<_AppsView> {
           label: "Настройки",
           icon: const Icon(MaterialSymbols.settings_rounded),
           onPressed: onSettingsPressed,
-        ),
-      if (widget.category == null)
-        (
-          label: "Перезапустить анимацию заголовка",
-          icon: const Icon(MaterialSymbols.replay_rounded),
-          onPressed: () => setState(() => _appBarRestartCount += 1),
         ),
       ...widget.extraMenuActions,
     ];
@@ -272,7 +275,6 @@ class _AppsViewState extends State<_AppsView> {
                             bottom: bottom,
                           ),
                           null => AnimatedHomeAppBar(
-                            restartTrigger: _appBarRestartCount,
                             actions: appBarActions,
                             bottom: bottom,
                           ),

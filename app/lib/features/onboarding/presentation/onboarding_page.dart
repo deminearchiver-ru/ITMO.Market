@@ -11,6 +11,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class const OnboardingPage({
   super.key,
   required final VoidCallback onCompleted,
+  final VoidCallback? onShown,
   final VoidCallback? onPrivacyPolicyPressed,
 }) extends StatelessWidget {
   @override
@@ -22,6 +23,7 @@ class const OnboardingPage({
     )..add(const OnboardingStarted()),
     child: _OnboardingFlow(
       onCompleted: onCompleted,
+      onShown: onShown,
       onPrivacyPolicyPressed: onPrivacyPolicyPressed,
     ),
   );
@@ -29,6 +31,7 @@ class const OnboardingPage({
 
 class const _OnboardingFlow({
   required final VoidCallback onCompleted,
+  final VoidCallback? onShown,
   final VoidCallback? onPrivacyPolicyPressed,
 }) extends StatefulWidget {
   @override
@@ -44,6 +47,11 @@ class _OnboardingFlowState extends State<_OnboardingFlow> {
   void initState() {
     super.initState();
     _popObserver = _OnboardingPopObserver(onStackChanged: _syncCanPopNested);
+    if (widget.onShown case final onShown?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) onShown();
+      });
+    }
   }
 
   void _syncCanPopNested() {

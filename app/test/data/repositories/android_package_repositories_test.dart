@@ -1281,6 +1281,62 @@ void main() {
         expect(fakeEngine.removedRecordIds, contains(taskId));
       },
     );
+
+    test(
+      "install checks missing unknown-apps permission before invoking PackageInstaller and preserves APK",
+      () async {
+        final taskId = AndroidPackageInstallRepository.taskIdFor(
+          app.packageName,
+          buildV2.id,
+        );
+        final apkFile = File("${tempDir.path}/needs_perm.apk")
+          ..writeAsBytesSync(const [1, 2, 3, 4, 5, 6, 7, 8]);
+        final fakeEngine = _FakeApkDownloadEngine()
+          ..initialSnapshots = [
+            ApkDownloadCompletedSnapshot(
+              taskId: taskId,
+              packageName: app.packageName,
+              buildId: buildV2.id,
+              file: apkFile,
+              versionCode: buildV2.versionCode,
+            ),
+          ];
+
+        final apiClient = VendingApiClient(
+          baseUri: Uri.parse("https://itmo.market"),
+          httpClient: MockClient((_) async => http.Response("{}", 200)),
+        );
+        addTearDown(apiClient.close);
+
+        final repo = AndroidPackageInstallRepository(
+          buildRepository: BuildRepository(apiClient: apiClient),
+          packageManagerRepository: AndroidPackageManagerRepository(
+            isAndroidPlatform: true,
+          ),
+          downloadEngine: fakeEngine,
+        );
+        addTearDown(repo.dispose);
+
+        await repo.initialize();
+        fakePlatform
+          ..canInstallPackages = false
+          ..onInstall = (_, _) async => .failureInvalid;
+
+        await repo.install(app: app, build: buildV2);
+
+        expect(fakePlatform.installCalls, isEmpty);
+        expect(apkFile.existsSync(), isTrue);
+        expect(fakeEngine.removedRecordIds, contains(taskId));
+        expect(
+          repo.statusOf(app.packageName),
+          isA<AppInstallFailed>().having(
+            (s) => s.message,
+            "message",
+            contains("Нет разрешения на установку неизвестных приложений"),
+          ),
+        );
+      },
+    );
   });
 
   group("BackgroundApkDownloader", () {

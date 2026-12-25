@@ -266,4 +266,49 @@ void main() {
       expect(find.text("LocalApp"), findsNothing);
     },
   );
+
+  testWidgets(
+    "SettingsPage renders theme mode buttons without overflow on narrow 360dp phones",
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(360.0, 800.0)
+        ..devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final settingsRepo = InMemorySettingsRepository(
+        initialSettings: const AppSettings(isFirstRun: false),
+      );
+      final bootstrap = VendingBootstrap(
+        baseUri: Uri.parse("http://45.88.177.236:8000"),
+        settingsRepository: settingsRepo,
+        httpClient: MockClient((request) async {
+          if (request.url.path == "/api/v1/categories/") {
+            return _json(const <Object>[]);
+          }
+          return _json({
+            "items": const <Object>[],
+            "total": 0,
+            "limit": 20,
+            "offset": 0,
+            "end": true,
+          });
+        }),
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(VendingApp(bootstrap: bootstrap));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(MoreVertIcon));
+      await tester.pumpAndSettle();
+      expect(find.text("Перезапустить анимацию заголовка"), findsNothing);
+      await tester.tap(find.text("Настройки"));
+      await tester.pumpAndSettle();
+
+      expect(find.text("Системная"), findsOneWidget);
+      expect(find.text("Светлая"), findsOneWidget);
+      expect(find.text("Тёмная"), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

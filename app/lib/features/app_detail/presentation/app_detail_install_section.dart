@@ -101,7 +101,7 @@ class const AppDetailInstallSection({
             child: OutlinedButton(
               style: buttonStyle(color: .outlined),
               onPressed: onSecondaryPressed,
-              child: Text(secondaryLabel),
+              child: Text(secondaryLabel, textAlign: .center),
             ),
           ),
         ),
@@ -115,7 +115,7 @@ class const AppDetailInstallSection({
                 contentColor: primaryContentColor,
               ),
               onPressed: onPrimaryPressed,
-              child: Text(primaryLabel),
+              child: Text(primaryLabel, textAlign: .center),
             ),
           ),
         ),

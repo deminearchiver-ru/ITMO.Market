@@ -526,23 +526,35 @@ class const _ThemeModeButton({
     return SizedTouchTarget(
       minimumSize: const .square(48.0),
       child: FilledButton(
-        style: LegacyThemeFactory.createButtonStyle(
-          colorTheme: colorTheme,
-          elevationTheme: elevationTheme,
-          shapeTheme: shapeTheme,
-          stateTheme: stateTheme,
-          typescaleTheme: typescaleTheme,
-          size: .extraSmall,
-          color: selected ? .filled : .tonal,
-          tapTargetSize: .shrinkWrap,
-        ),
+        style:
+            LegacyThemeFactory.createButtonStyle(
+              colorTheme: colorTheme,
+              elevationTheme: elevationTheme,
+              shapeTheme: shapeTheme,
+              stateTheme: stateTheme,
+              typescaleTheme: typescaleTheme,
+              size: .extraSmall,
+              color: selected ? .filled : .tonal,
+              tapTargetSize: .shrinkWrap,
+            ).copyWith(
+              padding: const WidgetStatePropertyAll(
+                .symmetric(horizontal: 8.0),
+              ),
+            ),
         onPressed: onPressed,
         child: Flex.horizontal(
           mainAxisSize: .min,
-          spacing: 6.0,
+          spacing: 4.0,
           children: [
             Icon(icon, size: 16.0, opticalSize: 18.0),
-            Text(label, maxLines: 1, overflow: .ellipsis),
+            Flexible.loose(
+              child: Text(
+                label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: .ellipsis,
+              ),
+            ),
           ],
         ),
       ),

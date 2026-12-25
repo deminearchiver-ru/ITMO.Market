@@ -280,4 +280,39 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    "VendingApp clears isFirstRun once onboarding is displayed so closing mid-flow does not repeat it",
+    (tester) async {
+      final settingsRepo = InMemorySettingsRepository(
+        initialSettings: const AppSettings(isFirstRun: true),
+      );
+      final bootstrap = VendingBootstrap(
+        baseUri: Uri.parse("https://itmo.market"),
+        settingsRepository: settingsRepo,
+        packageManagerRepository: _FakePackageManagerRepository(
+          isSupported: false,
+        ),
+        httpClient: MockClient(
+          (_) async => _json({
+            "items": const <Object>[],
+            "total": 0,
+            "limit": 50,
+            "offset": 0,
+            "end": true,
+          }),
+        ),
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(VendingApp(bootstrap: bootstrap));
+      await tester.pumpAndSettle();
+
+      // Still showing Welcome step on this launch, but first-run flag is
+      // already cleared so reopening without tapping the final button enters
+      // the store directly.
+      expect(find.byType(OnboardingPage), findsOneWidget);
+      expect(settingsRepo.currentSettings.isFirstRun, isFalse);
+    },
+  );
 }

@@ -50,6 +50,9 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
   bool _disposed = false;
 
   static final RegExp _unsafePathChars = RegExp(r"[^A-Za-z0-9._-]");
+  static const _missingInstallPermissionMessage =
+      "Нет разрешения на установку неизвестных приложений. "
+      "Разрешите установку для ITMO.Market в настройках Android.";
 
   @override
   Map<String, AppInstallStatus> get currentStatuses =>
@@ -389,6 +392,17 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
     }
 
     _rememberInstalledState(packageName);
+
+    if (!_packageManagerRepository.canRequestPackageInstalls()) {
+      await _downloadEngine.removeRecord(taskIdFor(packageName, build.id));
+      if (!_disposed) {
+        _setStatus(
+          packageName,
+          const .failed(message: _missingInstallPermissionMessage),
+        );
+      }
+      return;
+    }
 
     final apkFile = await _resolveApkFileForInstall(packageName, build);
     if (_disposed) return;
@@ -798,7 +812,7 @@ class AndroidPackageInstallRepository implements PackageInstallRepository {
   ) => switch (status) {
     .failureBlocked =>
       !_packageManagerRepository.canRequestPackageInstalls()
-          ? "Разрешите установку неизвестных приложений для ITMO.Market в настройках Android."
+          ? _missingInstallPermissionMessage
           : "Установка заблокирована политикой устройства.",
     .failureConflict => "Конфликт пакета с уже установленным приложением.",
     .failureInvalid => "Скачанный APK-файл повреждён или некорректен.",

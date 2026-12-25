@@ -190,4 +190,65 @@ void main() {
       expect(find.text("my.itmo"), findsWidgets);
     },
   );
+
+  testWidgets(
+    "AppsPage preserves expanded item state when scrolled off-screen and back",
+    (tester) async {
+      final manyApps = List<AppInfo>.generate(
+        20,
+        (i) => AppInfo(
+          id: "11111111-1111-4111-8111-${i.toString().padLeft(12, "0")}",
+          name: "App $i",
+          shortDescription: "Short description $i",
+          fullDescription: "Full description $i",
+          ageRating: 0,
+          categoryId: _eduCategory.id,
+          developer: "ITMO",
+          packageName: "ru.itmo.app$i",
+        ),
+      );
+
+      final bootstrap = VendingBootstrap(
+        baseUri: Uri.parse("https://itmo.market"),
+        httpClient: MockClient((request) async {
+          if (request.url.path == "/api/v1/categories/") {
+            return _json([_eduCategory.toJson()]);
+          }
+          if (request.url.path.endsWith("/screenshots/")) {
+            return _json(const <String>[]);
+          }
+          return _json({
+            "items": [for (final app in manyApps) app.toJson()],
+            "total": manyApps.length,
+            "limit": 20,
+            "offset": 0,
+            "end": true,
+          });
+        }),
+      );
+      addTearDown(bootstrap.dispose);
+
+      await tester.pumpWidget(
+        _buildTestApp(bootstrap: bootstrap, home: const AppsPage()),
+      );
+      await tester.pumpAndSettle();
+
+      // Expand the first item ("App 0").
+      await tester.tap(find.byTooltip("Развернуть").first);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip("Свернуть"), findsOneWidget);
+
+      // Scroll far down so "App 0" is recycled out of the sliver viewport.
+      final scrollable = find.byType(CustomScrollView);
+      await tester.drag(scrollable, const Offset(0.0, -2000.0));
+      await tester.pumpAndSettle();
+      expect(find.text("App 0"), findsNothing);
+
+      // Scroll back to the top -> "App 0" remains expanded.
+      await tester.drag(scrollable, const Offset(0.0, 2500.0));
+      await tester.pumpAndSettle();
+      expect(find.text("App 0"), findsWidgets);
+      expect(find.byTooltip("Свернуть"), findsOneWidget);
+    },
+  );
 }

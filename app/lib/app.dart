@@ -147,6 +147,7 @@ class _VendingAppState extends State<VendingApp> {
   );
 
   Widget _buildOnboarding(BuildContext context) => OnboardingPage(
+    onShown: () => unawaited(_bootstrap.settingsRepository.setFirstRun(false)),
     onCompleted: () {
       unawaited(_bootstrap.settingsRepository.setFirstRun(false));
       Navigator.of(context).pushReplacement(
