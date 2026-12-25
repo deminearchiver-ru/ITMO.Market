@@ -617,7 +617,7 @@ void main() {
   });
 
   testWidgets(
-    "AppDetailPage renders cold-rehydrated AppDownloaded as actionable instead of stuck Installing",
+    "AppDetailPage renders cold-rehydrated update AppDownloaded as actionable and supports cancel",
     (tester) async {
       final cachedUpdateApk = File("${tempDir.path}/rehydrated_update.apk")
         ..writeAsBytesSync(const [1, 2, 3, 4]);
@@ -626,7 +626,6 @@ void main() {
         _buildArm64.id,
       );
 
-      // Case 1: Older version installed + newer APK downloaded before relaunch.
       fakePlatform.installedPackages[_appInfo.packageName] = const PackageInfo(
         packageName: "ru.itmo.myitmo",
         versionName: "1.0.0",
@@ -652,7 +651,7 @@ void main() {
         downloadEngineBuilder: (_) => updateEngine,
       );
       addTearDown(updateBootstrap.dispose);
-      await updateBootstrap.initialize();
+      await updateBootstrap.packageInstallRepository.initialize();
 
       await tester.pumpWidget(
         _buildTestApp(
@@ -686,9 +685,16 @@ void main() {
       expect(updateEngine.removedRecordIds, contains(taskId));
       expect(find.text("Удалить"), findsOneWidget);
       expect(find.text("Обновить"), findsOneWidget);
+    },
+  );
 
-      // Case 2: Fresh install rehydrated as AppDownloaded installs without re-downloading.
-      fakePlatform.installedPackages.remove(_appInfo.packageName);
+  testWidgets(
+    "AppDetailPage installs cold-rehydrated fresh AppDownloaded without re-downloading",
+    (tester) async {
+      final taskId = AndroidPackageInstallRepository.taskIdFor(
+        _appInfo.packageName,
+        _buildArm64.id,
+      );
       final cachedFreshApk = File("${tempDir.path}/rehydrated_fresh.apk")
         ..writeAsBytesSync(const [1, 2, 3, 4]);
       final freshEngine = _RehydratingApkDownloadEngine(
@@ -709,7 +715,7 @@ void main() {
         downloadEngineBuilder: (_) => freshEngine,
       );
       addTearDown(freshBootstrap.dispose);
-      await freshBootstrap.initialize();
+      await freshBootstrap.packageInstallRepository.initialize();
 
       await tester.pumpWidget(
         _buildTestApp(

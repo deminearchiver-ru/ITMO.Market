@@ -170,12 +170,12 @@ void main() {
   testWidgets(
     "AppSearchPage renders rehydrated AppDownloaded as ready to install instead of Installing",
     (tester) async {
-      final tempDir = await Directory.systemTemp.createTemp(
+      final tempDir = Directory.systemTemp.createTempSync(
         "app_search_page_test_",
       );
-      addTearDown(() async {
+      addTearDown(() {
         if (tempDir.existsSync()) {
-          await tempDir.delete(recursive: true);
+          tempDir.deleteSync(recursive: true);
         }
       });
       final apkFile = File("${tempDir.path}/ready.apk")
@@ -183,6 +183,7 @@ void main() {
 
       final bootstrap = VendingBootstrap(
         baseUri: Uri.parse("https://itmo.market"),
+        settingsRepository: InMemorySettingsRepository(),
         httpClient: MockClient((request) async {
           if (request.url.path == "/api/v1/categories/") {
             return _json([_eduCategory.toJson()]);
@@ -209,7 +210,7 @@ void main() {
         ),
       );
       addTearDown(bootstrap.dispose);
-      await bootstrap.initialize();
+      await bootstrap.packageInstallRepository.initialize();
 
       await tester.pumpWidget(
         VendingTheme(

@@ -88,11 +88,10 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
             _autoInstallTargets.remove(packageName);
             _previousInstalled.remove(packageName);
           case AppInstallFailed():
-            _seedPreviousInstalledIfNeeded(packageName);
             _autoInstallTargets.remove(packageName);
-          case AppDownloading() || AppInstalling():
+          case AppDownloading():
             _seedPreviousInstalledIfNeeded(packageName);
-          case AppUninstalling():
+          case AppInstalling() || AppUninstalling():
             break;
         }
       }
@@ -340,10 +339,7 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
         packageManagerRepository.isSupported) {
       for (final entry in initialStatuses.entries) {
         switch (entry.value) {
-          case AppDownloading() ||
-              AppDownloaded() ||
-              AppInstalling() ||
-              AppInstallFailed():
+          case AppDownloading() || AppDownloaded() || AppInstallFailed():
             final info = packageManagerRepository.getPackageInfo(entry.key);
             if (info != null) {
               previousInstalled[entry.key] = AppInstalled(
@@ -351,7 +347,10 @@ class AppInstallBloc extends Bloc<AppInstallEvent, AppInstallState> {
                 installedVersionCode: info.effectiveVersionCode,
               );
             }
-          case AppNotInstalled() || AppInstalled() || AppUninstalling():
+          case AppNotInstalled() ||
+              AppInstalling() ||
+              AppInstalled() ||
+              AppUninstalling():
             break;
         }
       }
