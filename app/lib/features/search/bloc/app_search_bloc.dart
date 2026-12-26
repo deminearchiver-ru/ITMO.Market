@@ -8,14 +8,15 @@ part 'app_search_bloc.freezed.dart';
 part 'app_search_event.dart';
 part 'app_search_state.dart';
 
-/// Manages server-backed FTS5 application search (global or scoped to a
-/// category slug) with debounce, stale-request cancellation, pagination, and
-/// in-session recent search history.
+/// Manages server-backed semantic vector (and FTS5 fallback) application search
+/// (global or scoped to a category slug) with debounce, stale-request
+/// cancellation, pagination, and in-session recent search history.
 class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
   new({
     required this._appRepository,
     required this._categoryRepository,
     String? categorySlug,
+    this._useVectorSearch = true,
     Duration debounceDuration = const Duration(milliseconds: 300),
     this._pageSize = 20,
     this._maximumRecentQueries = 10,
@@ -43,6 +44,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
 
   final AppRepository _appRepository;
   final CategoryRepository _categoryRepository;
+  final bool _useVectorSearch;
   final int _pageSize;
   final int _maximumRecentQueries;
   int _generation = 0;
@@ -127,6 +129,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         offset: 0,
         categorySlug: state.categorySlug,
         searchQuery: trimmed,
+        useVectorSearch: _useVectorSearch,
       );
       final categories = await categoriesFuture;
       if (emit.isDone || generation != _generation) return;
@@ -180,6 +183,7 @@ class AppSearchBloc extends Bloc<AppSearchEvent, AppSearchState> {
         offset: state.nextOffset,
         categorySlug: state.categorySlug,
         searchQuery: state.query,
+        useVectorSearch: _useVectorSearch,
       );
       if (emit.isDone || generation != _generation) return;
 

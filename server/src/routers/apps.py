@@ -10,7 +10,7 @@ from ..auth import get_current_admin
 from ..configs import APPS_DIR
 from ..database import get_db
 from ..helpers import get_app
-from ..models import App, Category
+from ..models import App, AppEmbedding, Category
 from ..schemas import AppCreate, AppList, AppSchema, AppUpdate
 from ..search import fts5_search, vector_search
 
@@ -29,6 +29,17 @@ def _try_sync_embedding(db: Session, app: App) -> None:
     logger.exception("Failed to sync vector embedding for app %s", app.id)
 
 
+def _has_embeddings(db: Session, category: str | None) -> bool:
+  query = (
+    select(AppEmbedding.app_id)
+    .join(App, App.id == AppEmbedding.app_id)
+    .where(AppEmbedding.model_id == vector_search.MODEL_ID)
+  )
+  if category:
+    query = query.join(App.category).where(Category.slug == category)
+  return db.scalar(query.limit(1)) is not None
+
+
 @router.get("/", response_model=AppList)
 def get_apps(
   db: Session = Depends(get_db),
@@ -36,11 +47,14 @@ def get_apps(
   offset: int = Query(0, ge=0),
   category: str | None = None,
   search: str | None = None,
-  vector: bool = False,
+  vector: bool = True,
 ) -> AppList:
   if search and search.strip():
-    if vector:
-      return vector_search.search_apps(db, search, category, limit, offset)
+    if vector and _has_embeddings(db, category):
+      try:
+        return vector_search.search_apps(db, search, category, limit, offset)
+      except Exception:
+        logger.exception("Vector search failed for query %r; falling back to FTS5", search)
     return fts5_search.search_apps(db, search, category, limit, offset)
 
   query = select(App)

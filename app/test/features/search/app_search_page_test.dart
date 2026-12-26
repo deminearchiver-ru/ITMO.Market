@@ -77,6 +77,7 @@ void main() {
     "AppSearchPage searches backend, records recent queries, and opens selected app",
     (tester) async {
       AppInfo? selectedApp;
+      Uri? lastSearchUri;
 
       final bootstrap = VendingBootstrap(
         baseUri: Uri.parse("https://itmo.market"),
@@ -84,6 +85,7 @@ void main() {
           if (request.url.path == "/api/v1/categories/") {
             return _json([_eduCategory.toJson()]);
           }
+          lastSearchUri = request.url;
           final query = request.url.queryParameters["search"] ?? "";
           final matches = query.toLowerCase().contains("itmo")
               ? [_app]
@@ -141,9 +143,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(
-          "Ищите приложения по названию, разработчику или описанию.",
-        ),
+        find.text("Ищите приложения по названию, разработчику или описанию."),
         findsOneWidget,
       );
 
@@ -152,6 +152,8 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.search);
       await tester.pumpAndSettle();
 
+      expect(lastSearchUri?.queryParameters["search"], "itmo");
+      expect(lastSearchUri?.queryParameters["vector"], "true");
       expect(find.text("1 результат"), findsOneWidget);
       expect(find.text("my.itmo"), findsOneWidget);
 

@@ -1,25 +1,28 @@
 import 'package:app/data/api/vending_api_client.dart';
 import 'package:app/data/models/models.dart';
 
-/// Repository for querying the application catalog, full-text search, details,
-/// icons, and screenshots.
+/// Repository for querying the application catalog, semantic/full-text search,
+/// details, icons, and screenshots.
 ///
 /// Provide this repository via `RepositoryProvider<AppRepository>` for BLoCs
 /// powering the home feed, category listings, search, and app details screens.
 class const AppRepository({required final VendingApiClient _apiClient}) {
   /// Fetches a paginated slice of applications, optionally filtered by
-  /// [categorySlug] (matching `Category.slug` on the server) and/or full-text
-  /// [searchQuery].
+  /// [categorySlug] (matching `Category.slug` on the server) and/or
+  /// [searchQuery] (using semantic vector search when [useVectorSearch] is
+  /// `true`, or FTS5 full-text search when `false`).
   Future<PaginatedList<AppInfo>> getApps({
     int limit = 20,
     int offset = 0,
     String? categorySlug,
     String? searchQuery,
+    bool useVectorSearch = true,
   }) => _apiClient.getApps(
     limit: limit,
     offset: offset,
     categorySlug: categorySlug,
     searchQuery: searchQuery,
+    useVectorSearch: useVectorSearch,
   );
 
   /// Fetches a single application by its UUID [id].

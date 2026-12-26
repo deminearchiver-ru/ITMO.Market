@@ -211,7 +211,10 @@ def test_apps_crud_fts5_search_and_ordering_with_uuid(
   assert [item["id"] for item in list_resp.json()["items"]] == [str(app2_id), str(app1_id)]
 
   # Verify FTS5 search on insert.
-  search_resp = client.get("/api/v1/apps/", params={"category": "tools", "search": "calculator"})
+  search_resp = client.get(
+    "/api/v1/apps/",
+    params={"category": "tools", "search": "calculator", "vector": "false"},
+  )
   assert search_resp.status_code == 200
   assert [item["id"] for item in search_resp.json()["items"]] == [str(app1_id)]
 
@@ -223,8 +226,11 @@ def test_apps_crud_fts5_search_and_ordering_with_uuid(
   )
   assert patch_resp.status_code == 200
 
-  assert client.get("/api/v1/apps/", params={"search": "calculator"}).json()["total"] == 0
-  plotter_resp = client.get("/api/v1/apps/", params={"search": "plotter"})
+  assert (
+    client.get("/api/v1/apps/", params={"search": "calculator", "vector": "false"}).json()["total"]
+    == 0
+  )
+  plotter_resp = client.get("/api/v1/apps/", params={"search": "plotter", "vector": "false"})
   assert [item["id"] for item in plotter_resp.json()["items"]] == [str(app1_id)]
 
   # Verify invalid UUID -> 422 and unknown UUID -> 404.
@@ -233,7 +239,10 @@ def test_apps_crud_fts5_search_and_ordering_with_uuid(
 
   # Verify delete removes app and FTS5 entry cleanly.
   assert client.delete(f"/api/v1/apps/{app1_id}", headers=headers).status_code == 204
-  assert client.get("/api/v1/apps/", params={"search": "plotter"}).json()["total"] == 0
+  assert (
+    client.get("/api/v1/apps/", params={"search": "plotter", "vector": "false"}).json()["total"]
+    == 0
+  )
 
   with session_factory() as db:
     db.execute(text("INSERT INTO apps_fts(apps_fts) VALUES ('integrity-check')"))

@@ -16,8 +16,8 @@ String _formatResultCount(int count) {
   };
 }
 
-/// Server-backed FTS5 application search screen matching the prototype's
-/// expanded search view design.
+/// Server-backed semantic vector application search screen matching the
+/// prototype's expanded search view design.
 class const AppSearchPage({
   super.key,
   final AppCategory? category,
@@ -30,10 +30,7 @@ class const AppSearchPage({
       categoryRepository: context.read<CategoryRepository>(),
       categorySlug: category?.slug,
     ),
-    child: _AppSearchView(
-      category: category,
-      onAppSelected: onAppSelected,
-    ),
+    child: _AppSearchView(category: category, onAppSelected: onAppSelected),
   );
 }
 
@@ -203,7 +200,9 @@ class _AppSearchViewState extends State<_AppSearchView> {
                           itemBuilder: (context, index) {
                             final app = searchState.results[index];
                             final categoryName =
-                                searchState.categoryById(app.categoryId)?.name ??
+                                searchState
+                                    .categoryById(app.categoryId)
+                                    ?.name ??
                                 widget.category?.name ??
                                 "";
                             return SearchResultListItem(

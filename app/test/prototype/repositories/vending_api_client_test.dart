@@ -160,10 +160,19 @@ void main() {
           "offset": "5",
           "category": "tools",
           "search": "calculator",
+          "vector": "true",
         });
         expect(page.items, hasLength(1));
         expect(page.items.first.name, "SuperCalc");
         expect(page.items.clear, throwsUnsupportedError);
+
+        await client.getApps(searchQuery: "calculator", useVectorSearch: false);
+        expect(capturedUri?.queryParameters, {
+          "limit": "20",
+          "offset": "0",
+          "search": "calculator",
+          "vector": "false",
+        });
       },
     );
 

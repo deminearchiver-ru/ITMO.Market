@@ -69,7 +69,10 @@ export default function AppsListPage() {
           limit: pageSize,
           offset: (page - 1) * pageSize,
         };
-        if (search.trim()) params.search = search.trim();
+        if (search.trim()) {
+          params.search = search.trim();
+          params.vector = true;
+        }
         if (selectedCategory) params.category = selectedCategory;
         const response = await storeApi.getApps(params);
         if (!cancelled) {

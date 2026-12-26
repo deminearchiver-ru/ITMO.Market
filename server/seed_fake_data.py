@@ -17,6 +17,7 @@ from src.configs import APPS_DIR
 from src.database import SessionLocal, init_db
 from src.main import app
 from src.models import App, AppBuild, Category
+from src.search import vector_search
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -776,11 +777,20 @@ def seed_database() -> dict[str, UUID]:
 
     db.commit()
 
+    synced_embeddings = 0
+    try:
+      for app_row in db.scalars(select(App)).all():
+        synced_embeddings += vector_search.sync_embedding(db, app_row)
+      db.commit()
+    except Exception:
+      logger.exception("Failed to sync vector embeddings after seeding; continuing without them.")
+
   logger.info(
-    "Seeded %d categories, %d real apps, and %d fake ITMO apps.",
+    "Seeded %d categories, %d real apps, %d fake ITMO apps, and %d embeddings.",
     len(CATEGORIES),
     len(REAL_APPS),
     len(FAKE_APPS),
+    synced_embeddings,
   )
   return seeded_app_ids
 
@@ -864,7 +874,7 @@ def verify_seeded_database(seeded_app_ids: dict[str, UUID]) -> None:
       "стипендий": "ru.itmo.stipend",
     }
     for term, expected_pkg in search_checks.items():
-      res = client.get("/api/v1/apps/", params={"search": term})
+      res = client.get("/api/v1/apps/", params={"search": term, "vector": "false"})
       assert res.status_code == 200
       packages = {item["package_name"] for item in res.json()["items"]}
       assert expected_pkg in packages, f"Expected {expected_pkg} when searching '{term}'"

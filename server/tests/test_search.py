@@ -149,8 +149,20 @@ def test_vector_search_ranks_by_cosine_distance_and_filters_category(
       assert len(row.embedding) == 1024 * 4
 
   # Query "кошелек и деньги" has no exact FTS5 match with fin_app ("бюджет/финанс/стипендия"),
-  # yet vector search finds ONLY fin_app via sqlite-vec cosine distance + relevance cutoff.
-  assert client.get("/api/v1/apps/", params={"search": "кошелек"}).json()["total"] == 0
+  # yet vector search (enabled by default) finds ONLY fin_app via sqlite-vec cosine distance.
+  assert (
+    client.get("/api/v1/apps/", params={"search": "кошелек", "vector": "false"}).json()["total"]
+    == 0
+  )
+
+  default_vec_resp = client.get(
+    "/api/v1/apps/",
+    params={"search": "кошелек и деньги"},
+  )
+  assert default_vec_resp.status_code == 200
+  default_vec_data = default_vec_resp.json()
+  assert default_vec_data["total"] == 1
+  assert [item["id"] for item in default_vec_data["items"]] == [fin_app["id"]]
 
   vec_resp = client.get(
     "/api/v1/apps/",
@@ -287,7 +299,36 @@ def test_fts5_search_and_graceful_fallback_when_embedding_fails(
     assert [item["id"] for item in fts_resp.json()["items"]] == [created["id"]], query
 
   # Punctuation-only FTS5 query and blank vector query both succeed safely.
-  assert client.get("/api/v1/apps/", params={"search": "!!!"}).json()["total"] == 1
+  assert (
+    client.get("/api/v1/apps/", params={"search": "!!!", "vector": "false"}).json()["total"] == 1
+  )
   assert (
     client.get("/api/v1/apps/", params={"search": "   ", "vector": "true"}).json()["total"] == 1
   )
+
+
+def test_vector_search_falls_back_to_fts5_when_query_embedding_fails(
+  search_env: tuple[TestClient, sessionmaker[Session], dict[str, str]],
+  monkeypatch: pytest.MonkeyPatch,
+) -> None:
+  client, _, headers = search_env
+  cats = {c["slug"]: c["id"] for c in client.get("/api/v1/categories/").json()}
+
+  created = _create_app(
+    client,
+    headers,
+    name="Офлайн Навигатор",
+    short="Карты кампуса",
+    full="Маршруты по корпусам",
+    category_id=cats["transport"],
+    package_name="ru.itmo.fallback.test",
+  )
+
+  def broken_embedding(_text: str) -> bytes:
+    raise RuntimeError("ONNX runtime failure")
+
+  monkeypatch.setattr(vector_search, "get_embedding", broken_embedding)
+
+  resp = client.get("/api/v1/apps/", params={"search": "навигатор"})
+  assert resp.status_code == 200
+  assert [item["id"] for item in resp.json()["items"]] == [created["id"]]

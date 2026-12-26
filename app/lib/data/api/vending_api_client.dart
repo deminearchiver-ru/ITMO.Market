@@ -91,6 +91,7 @@ class VendingApiClient {
     int offset = 0,
     String? categorySlug,
     String? searchQuery,
+    bool useVectorSearch = true,
   }) async {
     _validatePagination(limit: limit, offset: offset);
     final query = <String, String>{"limit": "$limit", "offset": "$offset"};
@@ -101,6 +102,7 @@ class VendingApiClient {
     final normalizedSearchQuery = searchQuery?.trim();
     if (normalizedSearchQuery != null && normalizedSearchQuery.isNotEmpty) {
       query["search"] = normalizedSearchQuery;
+      query["vector"] = "$useVectorSearch";
     }
     final payload = await _getJsonObject("api/v1/apps/", query);
     return _decodeModel<PaginatedList<AppInfo>>(
@@ -309,7 +311,8 @@ class VendingApiClient {
       rethrow;
     } on TimeoutException catch (error, stackTrace) {
       throw VendingTimeoutException(
-        message: "Превышено время ожидания ответа сервера (${timeout.inSeconds} с).",
+        message:
+            "Превышено время ожидания ответа сервера (${timeout.inSeconds} с).",
         cause: error,
         stackTrace: stackTrace,
       );
